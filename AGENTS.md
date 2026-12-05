@@ -74,6 +74,12 @@ Aşağıdakiler sağlanmadan kullanıcıya **"bitti" deme**, kendiliğinden deva
 - Firestore yazımlarında `undefined` alan olmamalı (`stripUndefinedDeep`).
 - Gizli dosyalar (`*.jks`, `ios-certs/`, `google-services.json` anahtarları) asla commit edilmez/yazdırılmaz.
 
+## 7. Üç Sohbet Görev Ayrımı (Yayınlayıcı / Pazarlama / Geliştirici)
+Kullanıcı bu projeyi 3 ayrı sohbet rolüyle yönetir. Her sohbet yalnızca kendi alanını düzenler; işe başlamadan önce `git status` kontrol ederek başka bir sohbette yarım kalmış değişiklik olmadığından emin olur ve işi bitirince `STATE.md` + `BACKLOG.md` güncelleyip commit/push yapar:
+- **Yayınlayıcı (Release & Mağaza):** Sürüm numarası artırma (`build.gradle`, `deploy-ios.yml`), Android/iOS derleme (`stores:build:android`, `cap sync`), mağaza görselleri (`stores:screenshots`), 3 mağaza durum/vitrin/ana dil senkronizasyonu (`stores:status`, `stores:sync-listings`), Apple inceleme gönderimi ve Genel Müdürlük (`hq.mjs`) bildirimleri. Uygulama kaynak kodunda (`src/`) büyük özellik değişikliği yapmaz.
+- **Pazarlama (ASO & Büyüme):** Büyüme/sosyal medya/indirme stratejileri, ASO anahtar kelime & dönüşüm metinleri ve `store-metadata.json` güncellemesi. Uygulama koduna (`src/`, `ios/`, `android/`) dokunmaz ve mağazaya doğrudan yayın yapmaz (hazırladığı `store-metadata.json`'ı Yayınlayıcı'ya devreder).
+- **Geliştirici (Kod & Özellik & Hata Onarımı):** Uygulama kaynak kodu (`src/`, `public/`, `ios/`, `android/`, `tests/`), yeni özellikler, hata/güvenlik onarımları, performans ve `npm run check` doğrulaması. Mağazaya doğrudan yükleme/yayın yapmaz; sürüm hazır olunca Yayınlayıcı'ya devreder.
+
 <!-- HQ-PROTOKOL:BASLA -->
 ## 🏢 Genel Müdürlük Protokolü (ZORUNLU — otomatik yazıldı, silme)
 
