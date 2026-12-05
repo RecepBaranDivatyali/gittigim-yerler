@@ -3,8 +3,8 @@
 ## Özet
 - Uygulama: **Gezgin: Travel Scratch Map / Seyahat Haritası** (`com.gittigimyerler.app`)
 - Google Play: Sürüm **3.3** (vc **20**) 🟢 **Yayında (`completed`)** — ana dil **`en-US`**, EN+TR vitrin metinleri + 20 yeni görsel (ikon, telefon, tablet, 1024×500 banner) canlıda!
-- Apple App Store: Sürüm **3.2** (Derleme 68) yayında (`tr` tanıtım metni güncellendi); **3.3 Taslak (`PREPARE_FOR_SUBMISSION`)** EN-US + TR başlık/alt başlık/açıklama/anahtar kelimeler ve **30 yeni iPhone/iPad ekran görüntüsü** (`COMPLETE`) ile hazır 🍏
-- Huawei AppGallery: Sürüm **3.3** (Kod **20**) 🟡 **İncelemede (`State: 5`)** (inceleme sonrası EN+TR vitrin metinleri uygulanacak) 🌸
+- Apple App Store: Sürüm **3.2** (Derleme 68) yayında; **3.3 Taslak (`PREPARE_FOR_SUBMISSION`)** içine **Derleme 69 (`VALID`)** bağlandı, EN-US + TR başlık/alt başlık/açıklama/`supportUrl`/`privacyPolicyUrl` ve **30 yeni iPhone/iPad ekran görüntüsü** hazır 🍏 *(Not: Apple, canlı `3.2`'de EN görseli olmadığı için `primaryLocale: en-US` geçişini `3.3` onayından sonraya kilitliyor)*
+- Huawei AppGallery: Sürüm **3.3** (Kod **20**) 🟡 **İncelemede (`State: 5`)** (inceleme biter bitmez `stores:sync-listings -- --store=huawei` ile `defaultLang=en-US` + EN/TR vitrin uygulanacak) 🌸
 - Otomasyon: 3 Mağaza (`Apple + Google Play + Huawei`) canlı durum (`npm run stores:status`), vitrin senkronizasyonu (`npm run stores:sync-listings`), görsel üretici (`npm run stores:screenshots`) ve tek komutla imzalama aktif
 - Web: gittigim-yerler.vercel.app (main'den otomatik yayında, global EN varsayılan)
 

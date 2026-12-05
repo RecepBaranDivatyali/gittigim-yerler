@@ -1221,16 +1221,27 @@ async function syncAppleListing({ metadata, skipImages = false }) {
     targetAppInfo.relationships?.appInfoLocalizations?.data?.some(ref => ref.id === item.id)
   );
 
+  const fallbackPrivacyPolicyUrl = existingInfoLocs.find(l => l.attributes?.privacyPolicyUrl)?.attributes?.privacyPolicyUrl || null;
+  const fallbackPrivacyChoicesUrl = existingInfoLocs.find(l => l.attributes?.privacyChoicesUrl)?.attributes?.privacyChoicesUrl || null;
+
   let appInfoLocked = false;
   for (const locale of ['en-US', 'tr']) {
     const entry = metadata.apple[locale];
     const existing = existingInfoLocs.find(l => l.attributes?.locale === locale);
+    const infoAttrs = { name: entry.name, subtitle: entry.subtitle };
+    if (!existing?.attributes?.privacyPolicyUrl && fallbackPrivacyPolicyUrl) {
+      infoAttrs.privacyPolicyUrl = fallbackPrivacyPolicyUrl;
+    }
+    if (!existing?.attributes?.privacyChoicesUrl && fallbackPrivacyChoicesUrl) {
+      infoAttrs.privacyChoicesUrl = fallbackPrivacyChoicesUrl;
+    }
+
     if (existing) {
       const res = await httpRequest(
         `https://api.appstoreconnect.apple.com/v1/appInfoLocalizations/${existing.id}`,
         { method: 'PATCH', headers },
         Buffer.from(JSON.stringify({
-          data: { type: 'appInfoLocalizations', id: existing.id, attributes: { name: entry.name, subtitle: entry.subtitle } }
+          data: { type: 'appInfoLocalizations', id: existing.id, attributes: infoAttrs }
         }))
       );
       if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -1247,7 +1258,7 @@ async function syncAppleListing({ metadata, skipImages = false }) {
         Buffer.from(JSON.stringify({
           data: {
             type: 'appInfoLocalizations',
-            attributes: { locale, name: entry.name, subtitle: entry.subtitle },
+            attributes: { locale, ...infoAttrs },
             relationships: { appInfo: { data: { type: 'appInfos', id: targetAppInfo.id } } }
           }
         }))
@@ -1278,6 +1289,33 @@ async function syncAppleListing({ metadata, skipImages = false }) {
   }
   const existingVerLocs = locsRes.data?.data || [];
   const verLocIdsByLocale = {};
+  const fallbackSupportUrl = existingVerLocs.find(l => l.attributes?.supportUrl)?.attributes?.supportUrl || null;
+  const fallbackMarketingUrl = existingVerLocs.find(l => l.attributes?.marketingUrl)?.attributes?.marketingUrl || null;
+
+  // Düzenlenebilir sürümde bağlı build yoksa en son VALID derlemeyi bağla
+  if (isEditable) {
+    const linkedBuildRes = await httpRequest(
+      `https://api.appstoreconnect.apple.com/v1/appStoreVersions/${targetVersion.id}/build`,
+      { headers: { 'Authorization': `Bearer ${jwt}` } }
+    );
+    if (!linkedBuildRes.data?.data?.id) {
+      const buildsRes = await httpRequest(
+        `https://api.appstoreconnect.apple.com/v1/builds?filter[app]=${APPLE_APP_ID}&sort=-uploadedDate&limit=3`,
+        { headers: { 'Authorization': `Bearer ${jwt}` } }
+      );
+      const validBuild = (buildsRes.data?.data || []).find(b => b.attributes?.processingState === 'VALID');
+      if (validBuild) {
+        const linkRes = await httpRequest(
+          `https://api.appstoreconnect.apple.com/v1/appStoreVersions/${targetVersion.id}/relationships/build`,
+          { method: 'PATCH', headers },
+          Buffer.from(JSON.stringify({ data: { type: 'builds', id: validBuild.id } }))
+        );
+        if (linkRes.statusCode >= 200 && linkRes.statusCode < 300) {
+          console.log(`  ✓ v${targetVersion.attributes?.versionString} taslağına Build ${validBuild.attributes?.version} bağlandı.`);
+        }
+      }
+    }
+  }
 
   for (const locale of ['en-US', 'tr']) {
     const entry = metadata.apple[locale];
@@ -1290,6 +1328,12 @@ async function syncAppleListing({ metadata, skipImages = false }) {
         promotionalText: sanitizeAppleText(entry.promotionalText),
         whatsNew: sanitizeAppleText(entry.whatsNew)
       };
+      if (!existing?.attributes?.supportUrl && fallbackSupportUrl) {
+        attrs.supportUrl = fallbackSupportUrl;
+      }
+      if (!existing?.attributes?.marketingUrl && fallbackMarketingUrl) {
+        attrs.marketingUrl = fallbackMarketingUrl;
+      }
       if (existing) {
         const res = await httpRequest(
           `https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations/${existing.id}`,
@@ -1367,7 +1411,12 @@ async function syncAppleListing({ metadata, skipImages = false }) {
   if (primaryRes.statusCode >= 200 && primaryRes.statusCode < 300) {
     console.log('  ✓ Apple primaryLocale "en-US" olarak güncellendi.');
   } else {
-    console.warn(`  ⚠️ Apple primaryLocale "en-US" ayarlanamadı (${primaryRes.statusCode}): ${extractSafeApiError(primaryRes)}`);
+    const errCode = primaryRes.data?.errors?.[0]?.code;
+    if (errCode === 'ENTITY_ERROR.ATTRIBUTE.INVALID.INVALID_STATE.MISSING_SCREENSHOTS_PRIMARY_LOCALE') {
+      console.warn('  ℹ️ Apple primaryLocale şu an "tr" (409: yayındaki v3.2 sürümünde sadece "tr" ekran görüntüsü olduğu için Apple yeni sürüm yayına alınana kadar geçişi kilitliyor; v3.3 tüm en-US görselleri ve URL\'leriyle hazır, v3.3 yayınlandığında en-US birincil yapılabilir).');
+    } else {
+      console.warn(`  ⚠️ Apple primaryLocale "en-US" ayarlanamadı (${primaryRes.statusCode}): ${extractSafeApiError(primaryRes)}`);
+    }
   }
 }
 

@@ -6,8 +6,8 @@
 - Şu an açık P0 görev yok.
 
 ## P1
-- [ ] Huawei AppGallery: v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` ile EN-US + TR-TR mağaza vitrinini uygula.
-- [ ] Apple App Store: iOS 3.3 bulut derlemesi gelince App Store Connect'te `3.3` taslağına bağlayıp incelemeye gönder (ve `App Information -> Primary Language` alanını `English (U.S.)` yap); ardından gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
+- [ ] Apple App Store: Hazır olan **3.3 (Derleme 69)** taslağını incelemeye gönder; onaylanıp yayına girdikten sonra `npm run stores:sync-listings -- --store=apple --skip-images` çalıştırarak Apple ana dilini (`primaryLocale`) **`en-US`** yap ve gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
+- [ ] Huawei AppGallery: v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` çalıştırarak Huawei ana dilini (`defaultLang`) **`en-US`** + EN/TR vitrini uygula.
 
 ## P2
 - [ ] İleride isteğe bağlı Push / Yerel Bildirim (`@capacitor/local-notifications`) hatırlatıcıları.
