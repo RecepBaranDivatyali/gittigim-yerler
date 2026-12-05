@@ -199,7 +199,7 @@ function httpRequest(urlStr, options = {}, bodyBuffer = null) {
 
     req.on('error', finishReject);
 
-    if (bodyBuffer && isBuffer && bodyBuffer.length > 262144) {
+    if (bodyBuffer && isBuffer && bodyBuffer.length > 5 * 1024 * 1024) {
       const WRITE_CHUNK = 65536;
       let offset = 0;
 
@@ -855,6 +855,27 @@ async function getAppleStatus() {
   }
 }
 
+function sanitizeAppleText(str) {
+  return String(str ?? '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
+    .replace(/^[ \t]+/gm, '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
+function extractSafeApiError(res) {
+  if (!res) return 'Yanıt yok';
+  if (res.data?.error?.message) return res.data.error.message;
+  if (Array.isArray(res.data?.errors) && res.data.errors.length > 0) {
+    return res.data.errors.map(e => e.detail || e.title || e.code).filter(Boolean).join('; ');
+  }
+  if (res.data?.ret?.msg) return `${res.data.ret.msg} (code: ${res.data.ret.code})`;
+  if (typeof res.rawString === 'string' && res.rawString.trim()) {
+    return res.rawString.replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]').slice(0, 300);
+  }
+  return 'API hatası';
+}
+
 // ---------------------------------------------------------------------------
 // 3B. MAĞAZA VİTRİNİ SENKRONİZASYONU (sync-listings: EN-US + TR-TR)
 // ---------------------------------------------------------------------------
@@ -870,7 +891,9 @@ function collectStoreImageFiles(locale) {
   };
 
   const fgPath = path.join(base, 'google-play-feature-graphic', 'feature-graphic-1024x500.png');
+  const iconPath = path.join(ROOT_DIR, 'public', 'icon-512.png');
   return {
+    icon: fs.existsSync(iconPath) ? [iconPath] : [],
     phoneScreenshots: listPngs('google-play-1080x2400'),
     tenInchScreenshots: listPngs('google-play-tablet-1920x1200'),
     featureGraphic: fs.existsSync(fgPath) ? [fgPath] : [],
@@ -891,7 +914,7 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
   });
   if (editRes.statusCode !== 200 || !editRes.data?.id) {
-    throw new Error(`Google Play edit açılamadı (${editRes.statusCode}): ${editRes.data?.error?.message || 'API hatası'}`);
+    throw new Error(`Google Play edit açılamadı (${editRes.statusCode}): ${extractSafeApiError(editRes)}`);
   }
   const editId = editRes.data.id;
 
@@ -899,8 +922,25 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
     const detailsRes = await httpRequest(`${baseUrl}/edits/${editId}/details`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
-    if (detailsRes.statusCode === 200 && detailsRes.data?.defaultLanguage) {
-      console.log(`  • Mevcut defaultLanguage: ${detailsRes.data.defaultLanguage}`);
+    if (detailsRes.statusCode === 200 && detailsRes.data) {
+      const prevLang = detailsRes.data.defaultLanguage || 'bilinmiyor';
+      console.log(`  • Mevcut defaultLanguage: ${prevLang}`);
+      if (prevLang !== 'en-US') {
+        const updatedDetails = { ...detailsRes.data, defaultLanguage: 'en-US' };
+        const putDetRes = await httpRequest(
+          `${baseUrl}/edits/${editId}/details`,
+          {
+            method: 'PUT',
+            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+          },
+          Buffer.from(JSON.stringify(updatedDetails))
+        );
+        if (putDetRes.statusCode === 200) {
+          console.log('  ✓ defaultLanguage "en-US" olarak güncellendi.');
+        } else {
+          console.warn(`  ⚠️ defaultLanguage güncellenemedi (${putDetRes.statusCode}): ${extractSafeApiError(putDetRes)}`);
+        }
+      }
     }
 
     for (const locale of ['en-US', 'tr-TR']) {
@@ -921,13 +961,14 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
         Buffer.from(payload)
       );
       if (putRes.statusCode !== 200) {
-        throw new Error(`Google Play listing (${locale}) güncellenemedi (${putRes.statusCode}): ${putRes.data?.error?.message || 'API hatası'}`);
+        throw new Error(`Google Play listing (${locale}) güncellenemedi (${putRes.statusCode}): ${extractSafeApiError(putRes)}`);
       }
       console.log(`  ✓ [${locale}] Metinler güncellendi ("${entry.title}")`);
 
       if (!skipImages) {
         const imgs = collectStoreImageFiles(locale);
         const imageGroups = [
+          { type: 'icon', files: imgs.icon },
           { type: 'phoneScreenshots', files: imgs.phoneScreenshots },
           { type: 'tenInchScreenshots', files: imgs.tenInchScreenshots },
           { type: 'featureGraphic', files: imgs.featureGraphic }
@@ -938,14 +979,17 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
             console.log(`  ℹ️ [${locale}] ${group.type}: dosya bulunamadı, atlandı.`);
             continue;
           }
-          await httpRequest(
+          const delRes = await httpRequest(
             `${baseUrl}/edits/${editId}/listings/${locale}/${group.type}`,
             { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } }
           );
+          if (delRes.statusCode >= 400 && delRes.statusCode !== 404) {
+            console.warn(`  ⚠️ [${locale}] ${group.type} temizleme uyarısı (${delRes.statusCode}): ${extractSafeApiError(delRes)}`);
+          }
           for (const filePath of group.files) {
             const buf = fs.readFileSync(filePath);
             const upRes = await httpRequest(
-              `${uploadBaseUrl}/edits/${editId}/listings/${locale}/${group.type}`,
+              `${uploadBaseUrl}/edits/${editId}/listings/${locale}/${group.type}?uploadType=media`,
               {
                 method: 'POST',
                 timeoutMs: 120000,
@@ -954,7 +998,7 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
               buf
             );
             if (upRes.statusCode !== 200) {
-              throw new Error(`Google Play görsel yükleme (${locale}/${group.type}) başarısız (${upRes.statusCode})`);
+              throw new Error(`Google Play görsel yükleme (${locale}/${group.type} - ${path.basename(filePath)}) başarısız (${upRes.statusCode}): ${extractSafeApiError(upRes)}`);
             }
           }
           console.log(`  ✓ [${locale}] ${group.type}: ${group.files.length} görsel yüklendi.`);
@@ -962,12 +1006,20 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
       }
     }
 
+    const valRes = await httpRequest(`${baseUrl}/edits/${editId}:validate`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+    });
+    if (valRes.statusCode !== 200) {
+      throw new Error(`Google Play edit doğrulaması başarısız (${valRes.statusCode}): ${extractSafeApiError(valRes)}`);
+    }
+
     const commitRes = await httpRequest(`${baseUrl}/edits/${editId}:commit`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
     });
     if (commitRes.statusCode !== 200) {
-      throw new Error(`Google Play commit başarısız (${commitRes.statusCode}): ${commitRes.data?.error?.message || 'API hatası'}`);
+      throw new Error(`Google Play commit başarısız (${commitRes.statusCode}): ${extractSafeApiError(commitRes)}`);
     }
     console.log('  🎉 Google Play Store vitrini kaydedildi (commit tamamlandı).');
   } catch (err) {
@@ -979,18 +1031,187 @@ async function syncGooglePlayListing({ metadata, skipImages }) {
   }
 }
 
-async function syncAppleListing({ metadata }) {
+async function uploadAppleScreenshotSet(jwt, verLocId, displayType, files) {
+  if (!files || files.length === 0) return { uploaded: 0, skipped: true };
+  const headers = { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' };
+
+  const setsRes = await httpRequest(
+    `https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations/${verLocId}/appScreenshotSets?limit=50`,
+    { headers: { 'Authorization': `Bearer ${jwt}` } }
+  );
+  if (setsRes.statusCode !== 200) {
+    throw new Error(`appScreenshotSets okunamadı (${setsRes.statusCode}): ${extractSafeApiError(setsRes)}`);
+  }
+
+  let existingSet = (setsRes.data?.data || []).find(s => s.attributes?.screenshotDisplayType === displayType);
+  if (existingSet) {
+    const delSetRes = await httpRequest(
+      `https://api.appstoreconnect.apple.com/v1/appScreenshotSets/${existingSet.id}`,
+      { method: 'DELETE', headers: { 'Authorization': `Bearer ${jwt}` } }
+    );
+    if (delSetRes.statusCode >= 400 && delSetRes.statusCode !== 404) {
+      throw new Error(`Eski screenshot set silinemedi (${delSetRes.statusCode}): ${extractSafeApiError(delSetRes)}`);
+    }
+  }
+
+  const createSetRes = await httpRequest(
+    'https://api.appstoreconnect.apple.com/v1/appScreenshotSets',
+    { method: 'POST', headers },
+    Buffer.from(JSON.stringify({
+      data: {
+        type: 'appScreenshotSets',
+        attributes: { screenshotDisplayType: displayType },
+        relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: verLocId } } }
+      }
+    }))
+  );
+  if (createSetRes.statusCode < 200 || createSetRes.statusCode >= 300 || !createSetRes.data?.data?.id) {
+    throw new Error(`Set oluşturulamadı (${createSetRes.statusCode}): ${extractSafeApiError(createSetRes)}`);
+  }
+  const setId = createSetRes.data.data.id;
+
+  let uploadedCount = 0;
+  for (const filePath of files) {
+    const buf = fs.readFileSync(filePath);
+    const fileName = path.basename(filePath);
+    const md5 = crypto.createHash('md5').update(buf).digest('hex');
+
+    const reserveRes = await httpRequest(
+      'https://api.appstoreconnect.apple.com/v1/appScreenshots',
+      { method: 'POST', headers },
+      Buffer.from(JSON.stringify({
+        data: {
+          type: 'appScreenshots',
+          attributes: { fileSize: buf.length, fileName },
+          relationships: { appScreenshotSet: { data: { type: 'appScreenshotSets', id: setId } } }
+        }
+      }))
+    );
+    if (reserveRes.statusCode < 200 || reserveRes.statusCode >= 300 || !reserveRes.data?.data?.id) {
+      throw new Error(`Screenshot reserve (${fileName}) başarısız (${reserveRes.statusCode}): ${extractSafeApiError(reserveRes)}`);
+    }
+    const shotId = reserveRes.data.data.id;
+    const ops = reserveRes.data.data.attributes?.uploadOperations || [];
+
+    for (const op of ops) {
+      const opHeaders = {};
+      for (const h of (op.requestHeaders || [])) {
+        opHeaders[h.name] = h.value;
+      }
+      const chunk = buf.subarray(op.offset, op.offset + op.length);
+      const upRes = await httpRequest(
+        op.url,
+        { method: op.method || 'PUT', timeoutMs: 120000, headers: opHeaders },
+        chunk
+      );
+      if (upRes.statusCode < 200 || upRes.statusCode >= 300) {
+        throw new Error(`Screenshot chunk upload (${fileName}) başarısız (${upRes.statusCode})`);
+      }
+    }
+
+    const commitRes = await httpRequest(
+      `https://api.appstoreconnect.apple.com/v1/appScreenshots/${shotId}`,
+      { method: 'PATCH', headers },
+      Buffer.from(JSON.stringify({
+        data: {
+          type: 'appScreenshots',
+          id: shotId,
+          attributes: { sourceFileChecksum: md5, uploaded: true }
+        }
+      }))
+    );
+    if (commitRes.statusCode < 200 || commitRes.statusCode >= 300) {
+      throw new Error(`Screenshot commit (${fileName}) başarısız (${commitRes.statusCode}): ${extractSafeApiError(commitRes)}`);
+    }
+    uploadedCount++;
+  }
+
+  return { uploaded: uploadedCount, skipped: false };
+}
+
+async function syncAppleListing({ metadata, skipImages = false }) {
   console.log('\n🍎 [Apple App Store] Vitrin senkronizasyonu başlıyor (en-US & tr)...');
   const jwt = getAppleJwt();
   const headers = { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' };
 
-  // 1. appInfos -> appInfoLocalizations (name, subtitle)
+  // 1. Sürümleri kontrol et; düzenlenebilir taslak yoksa metadata.version (3.3) taslağı oluştur (incelemeye gönderme!)
+  const verRes = await httpRequest(
+    `https://api.appstoreconnect.apple.com/v1/apps/${APPLE_APP_ID}/appStoreVersions?limit=10`,
+    { headers: { 'Authorization': `Bearer ${jwt}` } }
+  );
+  if (verRes.statusCode !== 200 || !verRes.data?.data?.length) {
+    throw new Error(`Apple appStoreVersions alınamadı (${verRes.statusCode}): ${extractSafeApiError(verRes)}`);
+  }
+
+  const editableStates = new Set([
+    'PREPARE_FOR_SUBMISSION',
+    'DEVELOPER_REJECTED',
+    'REJECTED',
+    'METADATA_REJECTED',
+    'WAITING_FOR_REVIEW'
+  ]);
+  let versions = verRes.data.data;
+  let editableVersion = versions.find(v => editableStates.has(v.attributes?.appStoreState));
+  const liveVersion = versions.find(v => v.attributes?.appStoreState === 'READY_FOR_SALE');
+
+  if (!editableVersion && !versions.some(v => v.attributes?.versionString === String(metadata.version))) {
+    console.log(`  • Düzenlenebilir taslak yok; v${metadata.version} taslak sürümü oluşturuluyor (incelemeye gönderilmeyecek)...`);
+    const createVerRes = await httpRequest(
+      'https://api.appstoreconnect.apple.com/v1/appStoreVersions',
+      { method: 'POST', headers },
+      Buffer.from(JSON.stringify({
+        data: {
+          type: 'appStoreVersions',
+          attributes: {
+            platform: 'IOS',
+            versionString: String(metadata.version)
+          },
+          relationships: {
+            app: { data: { type: 'apps', id: APPLE_APP_ID } }
+          }
+        }
+      }))
+    );
+    if (createVerRes.statusCode >= 200 && createVerRes.statusCode < 300 && createVerRes.data?.data?.id) {
+      editableVersion = createVerRes.data.data;
+      console.log(`  ✓ v${metadata.version} taslak sürümü oluşturuldu (State: ${editableVersion.attributes?.appStoreState}).`);
+    } else {
+      console.warn(`  ⚠️ v${metadata.version} taslak sürümü oluşturulamadı (${createVerRes.statusCode}): ${extractSafeApiError(createVerRes)}`);
+    }
+  }
+
+  // 2. Canlı sürümde (örn. 3.2) promotionalText güncellenebiliyorsa güncelle
+  if (liveVersion) {
+    const liveLocsRes = await httpRequest(
+      `https://api.appstoreconnect.apple.com/v1/appStoreVersions/${liveVersion.id}/appStoreVersionLocalizations`,
+      { headers: { 'Authorization': `Bearer ${jwt}` } }
+    );
+    if (liveLocsRes.statusCode === 200) {
+      for (const locObj of (liveLocsRes.data?.data || [])) {
+        const loc = locObj.attributes?.locale;
+        const entry = metadata.apple?.[loc];
+        if (!entry?.promotionalText) continue;
+        const pRes = await httpRequest(
+          `https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations/${locObj.id}`,
+          { method: 'PATCH', headers },
+          Buffer.from(JSON.stringify({
+            data: { type: 'appStoreVersionLocalizations', id: locObj.id, attributes: { promotionalText: entry.promotionalText } }
+          }))
+        );
+        if (pRes.statusCode >= 200 && pRes.statusCode < 300) {
+          console.log(`  ✓ [${loc}] Canlı v${liveVersion.attributes?.versionString} promotionalText güncellendi.`);
+        }
+      }
+    }
+  }
+
+  // 3. appInfos -> appInfoLocalizations (name, subtitle)
   const appInfoRes = await httpRequest(
     `https://api.appstoreconnect.apple.com/v1/apps/${APPLE_APP_ID}/appInfos?include=appInfoLocalizations`,
     { headers: { 'Authorization': `Bearer ${jwt}` } }
   );
   if (appInfoRes.statusCode !== 200 || !appInfoRes.data?.data?.length) {
-    throw new Error(`Apple appInfos alınamadı (${appInfoRes.statusCode})`);
+    throw new Error(`Apple appInfos alınamadı (${appInfoRes.statusCode}): ${extractSafeApiError(appInfoRes)}`);
   }
 
   const appInfos = appInfoRes.data.data;
@@ -1004,69 +1225,48 @@ async function syncAppleListing({ metadata }) {
   for (const locale of ['en-US', 'tr']) {
     const entry = metadata.apple[locale];
     const existing = existingInfoLocs.find(l => l.attributes?.locale === locale);
-    try {
-      if (existing) {
-        const res = await httpRequest(
-          `https://api.appstoreconnect.apple.com/v1/appInfoLocalizations/${existing.id}`,
-          { method: 'PATCH', headers },
-          Buffer.from(JSON.stringify({
-            data: { type: 'appInfoLocalizations', id: existing.id, attributes: { name: entry.name, subtitle: entry.subtitle } }
-          }))
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          console.log(`  ✓ [${locale}] appInfoLocalizations güncellendi ("${entry.name}")`);
-        } else if (res.statusCode === 403 || res.statusCode === 409) {
-          appInfoLocked = true;
-        } else {
-          throw new Error(`appInfoLocalizations PATCH (${locale}) hatası (${res.statusCode})`);
-        }
+    if (existing) {
+      const res = await httpRequest(
+        `https://api.appstoreconnect.apple.com/v1/appInfoLocalizations/${existing.id}`,
+        { method: 'PATCH', headers },
+        Buffer.from(JSON.stringify({
+          data: { type: 'appInfoLocalizations', id: existing.id, attributes: { name: entry.name, subtitle: entry.subtitle } }
+        }))
+      );
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        console.log(`  ✓ [${locale}] appInfoLocalizations güncellendi ("${entry.name}" / "${entry.subtitle}")`);
+      } else if (res.statusCode === 403 || res.statusCode === 409) {
+        appInfoLocked = true;
       } else {
-        const res = await httpRequest(
-          'https://api.appstoreconnect.apple.com/v1/appInfoLocalizations',
-          { method: 'POST', headers },
-          Buffer.from(JSON.stringify({
-            data: {
-              type: 'appInfoLocalizations',
-              attributes: { locale, name: entry.name, subtitle: entry.subtitle },
-              relationships: { appInfo: { data: { type: 'appInfos', id: targetAppInfo.id } } }
-            }
-          }))
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          console.log(`  ✓ [${locale}] appInfoLocalizations oluşturuldu ("${entry.name}")`);
-        } else if (res.statusCode === 403 || res.statusCode === 409) {
-          appInfoLocked = true;
-        } else {
-          throw new Error(`appInfoLocalizations POST (${locale}) hatası (${res.statusCode})`);
-        }
+        throw new Error(`appInfoLocalizations PATCH (${locale}) hatası (${res.statusCode}): ${extractSafeApiError(res)}`);
       }
-    } catch (err) {
-      throw err;
+    } else {
+      const res = await httpRequest(
+        'https://api.appstoreconnect.apple.com/v1/appInfoLocalizations',
+        { method: 'POST', headers },
+        Buffer.from(JSON.stringify({
+          data: {
+            type: 'appInfoLocalizations',
+            attributes: { locale, name: entry.name, subtitle: entry.subtitle },
+            relationships: { appInfo: { data: { type: 'appInfos', id: targetAppInfo.id } } }
+          }
+        }))
+      );
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        console.log(`  ✓ [${locale}] appInfoLocalizations oluşturuldu ("${entry.name}" / "${entry.subtitle}")`);
+      } else if (res.statusCode === 403 || res.statusCode === 409) {
+        appInfoLocked = true;
+      } else {
+        throw new Error(`appInfoLocalizations POST (${locale}) hatası (${res.statusCode}): ${extractSafeApiError(res)}`);
+      }
     }
   }
   if (appInfoLocked) {
-    console.log(`  ℹ️ appInfo canlı sürümde kilitli; name & subtitle yeni v${metadata.version} sürümü açıldığında otomatik uygulanacak.`);
+    console.log(`  ℹ️ appInfo canlı sürümde kilitli; name & subtitle yeni sürüm açıldığında otomatik uygulanacak.`);
   }
 
-  // 2. appStoreVersions -> appStoreVersionLocalizations
-  const verRes = await httpRequest(
-    `https://api.appstoreconnect.apple.com/v1/apps/${APPLE_APP_ID}/appStoreVersions?limit=5`,
-    { headers: { 'Authorization': `Bearer ${jwt}` } }
-  );
-  if (verRes.statusCode !== 200 || !verRes.data?.data?.length) {
-    throw new Error(`Apple appStoreVersions alınamadı (${verRes.statusCode})`);
-  }
-
-  const editableStates = new Set([
-    'PREPARE_FOR_SUBMISSION',
-    'DEVELOPER_REJECTED',
-    'REJECTED',
-    'METADATA_REJECTED',
-    'WAITING_FOR_REVIEW'
-  ]);
-  const versions = verRes.data.data;
-  const editableVersion = versions.find(v => editableStates.has(v.attributes?.appStoreState));
-  const targetVersion = editableVersion || versions.find(v => v.attributes?.appStoreState === 'READY_FOR_SALE') || versions[0];
+  // 4. Düzenlenebilir sürüm yerelleştirmeleri (description, keywords, promotionalText, whatsNew) + görseller
+  const targetVersion = editableVersion || liveVersion || versions[0];
   const isEditable = Boolean(editableVersion);
 
   const locsRes = await httpRequest(
@@ -1074,9 +1274,10 @@ async function syncAppleListing({ metadata }) {
     { headers: { 'Authorization': `Bearer ${jwt}` } }
   );
   if (locsRes.statusCode !== 200) {
-    throw new Error(`Apple sürüm yerelleştirmeleri alınamadı (${locsRes.statusCode})`);
+    throw new Error(`Apple sürüm yerelleştirmeleri alınamadı (${locsRes.statusCode}): ${extractSafeApiError(locsRes)}`);
   }
   const existingVerLocs = locsRes.data?.data || [];
+  const verLocIdsByLocale = {};
 
   for (const locale of ['en-US', 'tr']) {
     const entry = metadata.apple[locale];
@@ -1084,10 +1285,10 @@ async function syncAppleListing({ metadata }) {
 
     if (isEditable) {
       const attrs = {
-        description: entry.description,
+        description: sanitizeAppleText(entry.description),
         keywords: entry.keywords,
-        promotionalText: entry.promotionalText,
-        whatsNew: entry.whatsNew
+        promotionalText: sanitizeAppleText(entry.promotionalText),
+        whatsNew: sanitizeAppleText(entry.whatsNew)
       };
       if (existing) {
         const res = await httpRequest(
@@ -1098,8 +1299,9 @@ async function syncAppleListing({ metadata }) {
           }))
         );
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          throw new Error(`Apple sürüm yerelleştirme PATCH (${locale}) hatası (${res.statusCode})`);
+          throw new Error(`Apple sürüm yerelleştirme PATCH (${locale}) hatası (${res.statusCode}): ${extractSafeApiError(res)}`);
         }
+        verLocIdsByLocale[locale] = existing.id;
         console.log(`  ✓ [${locale}] Sürüm v${targetVersion.attributes?.versionString} metinleri güncellendi.`);
       } else {
         const res = await httpRequest(
@@ -1113,40 +1315,98 @@ async function syncAppleListing({ metadata }) {
             }
           }))
         );
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-          throw new Error(`Apple sürüm yerelleştirme POST (${locale}) hatası (${res.statusCode})`);
+        if (res.statusCode < 200 || res.statusCode >= 300 || !res.data?.data?.id) {
+          throw new Error(`Apple sürüm yerelleştirme POST (${locale}) hatası (${res.statusCode}): ${extractSafeApiError(res)}`);
         }
+        verLocIdsByLocale[locale] = res.data.data.id;
         console.log(`  ✓ [${locale}] Sürüm v${targetVersion.attributes?.versionString} yerelleştirmesi oluşturuldu.`);
       }
-    } else if (existing) {
-      const res = await httpRequest(
-        `https://api.appstoreconnect.apple.com/v1/appStoreVersionLocalizations/${existing.id}`,
-        { method: 'PATCH', headers },
-        Buffer.from(JSON.stringify({
-          data: {
-            type: 'appStoreVersionLocalizations',
-            id: existing.id,
-            attributes: { promotionalText: entry.promotionalText }
-          }
-        }))
-      );
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        throw new Error(`Apple promotionalText PATCH (${locale}) hatası (${res.statusCode})`);
-      }
-      console.log(`  ✓ [${locale}] Canlı sürümde promotionalText güncellendi.`);
-    } else {
-      console.log(`  ℹ️ [${locale}] Canlı sürümde yerelleştirme bulunamadı; yeni v${metadata.version} açıldığında eklenecek.`);
     }
   }
 
-  if (!isEditable) {
-    console.log(`  ℹ️ Düzenlenebilir taslak sürüm yok (mevcut: v${targetVersion.attributes?.versionString} / ${targetVersion.attributes?.appStoreState}). description, keywords ve whatsNew alanları yeni v${metadata.version} sürümü açıldığında otomatik uygulanacaktır.`);
+  // 5. Düzenlenebilir sürümde görselleri yükle
+  if (isEditable && !skipImages) {
+    for (const locale of ['en-US', 'tr']) {
+      const verLocId = verLocIdsByLocale[locale];
+      if (!verLocId) continue;
+      const imgLocale = locale === 'tr' ? 'tr-TR' : 'en-US';
+      const imgs = collectStoreImageFiles(imgLocale);
+
+      const displayTargets = [
+        { displayType: 'APP_IPHONE_67', files: imgs.appStoreLarge },
+        { displayType: 'APP_IPHONE_61', files: imgs.appStoreMedium },
+        { displayType: 'APP_IPAD_PRO_3GEN_129', files: imgs.appStoreIpad }
+      ];
+
+      for (const dt of displayTargets) {
+        if (!dt.files.length) continue;
+        try {
+          const r = await uploadAppleScreenshotSet(jwt, verLocId, dt.displayType, dt.files);
+          console.log(`  ✓ [${locale}] ${dt.displayType}: ${r.uploaded} görsel yüklendi.`);
+        } catch (err) {
+          console.warn(`  ⚠️ [${locale}] ${dt.displayType} yüklenemedi: ${err.message}`);
+        }
+      }
+    }
+  } else if (!isEditable) {
+    console.log(`  ℹ️ Düzenlenebilir taslak sürüm yok; görseller v${metadata.version} taslağı açıldığında yüklenecektir.`);
+  }
+
+  // 6. primaryLocale: "en-US" ayarlamayı dene (en-US yerelleştirmesi ve görselleri yüklendikten sonra)
+  const primaryRes = await httpRequest(
+    `https://api.appstoreconnect.apple.com/v1/apps/${APPLE_APP_ID}`,
+    { method: 'PATCH', headers },
+    Buffer.from(JSON.stringify({
+      data: {
+        type: 'apps',
+        id: APPLE_APP_ID,
+        attributes: { primaryLocale: 'en-US' }
+      }
+    }))
+  );
+  if (primaryRes.statusCode >= 200 && primaryRes.statusCode < 300) {
+    console.log('  ✓ Apple primaryLocale "en-US" olarak güncellendi.');
+  } else {
+    console.warn(`  ⚠️ Apple primaryLocale "en-US" ayarlanamadı (${primaryRes.statusCode}): ${extractSafeApiError(primaryRes)}`);
   }
 }
 
 async function syncHuaweiListing({ metadata }) {
   console.log('\n🌸 [Huawei AppGallery] Vitrin senkronizasyonu başlıyor (en-US & tr-TR)...');
   const { jwt, subAccount } = getHuaweiJwt();
+
+  const infoRes = await httpRequest(
+    `https://connect-api.cloud.huawei.com/api/publish/v2/app-info?appId=${HUAWEI_APP_ID}`,
+    {
+      headers: {
+        'Authorization': `Bearer ${jwt}`,
+        'client_id': subAccount
+      }
+    }
+  );
+  if (infoRes.statusCode === 200 && infoRes.data?.appInfo) {
+    const info = infoRes.data.appInfo;
+    console.log(`  • Mevcut Huawei Durum: ${HUAWEI_STATE_MAP[info.releaseState] || info.releaseState} (State: ${info.releaseState}) | defaultLang: ${info.defaultLang || 'bilinmiyor'}`);
+    if (info.defaultLang && info.defaultLang !== 'en-US') {
+      const defRes = await httpRequest(
+        `https://connect-api.cloud.huawei.com/api/publish/v2/app-info?appId=${HUAWEI_APP_ID}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${jwt}`,
+            'client_id': subAccount,
+            'Content-Type': 'application/json'
+          }
+        },
+        Buffer.from(JSON.stringify({ defaultLang: 'en-US' }))
+      );
+      if (defRes.statusCode === 200 && (!defRes.data?.ret?.code || defRes.data?.ret?.code === 0)) {
+        console.log('  ✓ Huawei defaultLang "en-US" olarak güncellendi.');
+      } else {
+        console.warn(`  ⚠️ Huawei defaultLang "en-US" güncellenemedi (${defRes.statusCode}): ${extractSafeApiError(defRes)}`);
+      }
+    }
+  }
 
   for (const locale of ['en-US', 'tr-TR']) {
     const entry = metadata.huawei[locale];
@@ -1172,9 +1432,10 @@ async function syncHuaweiListing({ metadata }) {
     );
 
     if (res.statusCode !== 200 || (res.data?.ret?.code !== 0 && res.data?.ret?.code !== undefined)) {
-      throw new Error(`Huawei AppGallery (${locale}) güncellenemedi (${res.statusCode}): ${res.data?.ret?.msg || 'API hatası'}`);
+      console.warn(`  ⚠️ Huawei [${locale}] güncellenemedi (${res.statusCode}): ${extractSafeApiError(res)}`);
+    } else {
+      console.log(`  ✓ [${locale}] appName, briefInfo, appDesc ve newFeatures güncellendi ("${entry.appName}")`);
     }
-    console.log(`  ✓ [${locale}] appName, briefInfo, appDesc ve newFeatures güncellendi ("${entry.appName}")`);
   }
 }
 
@@ -1236,7 +1497,7 @@ async function syncListings({ dryRun = false, store = 'all', skipImages = false 
     await syncGooglePlayListing({ metadata, skipImages });
   }
   if (selectedStores.includes('apple')) {
-    await syncAppleListing({ metadata });
+    await syncAppleListing({ metadata, skipImages });
   }
   if (selectedStores.includes('huawei')) {
     await syncHuaweiListing({ metadata });
