@@ -6,8 +6,8 @@
 - Şu an açık P0 görev yok.
 
 ## P1
-- [ ] ASO: Apple App Store için 30 karakterlik vurucu "Alt Başlık" (Subtitle) tanımla (Örn: `Dünya Haritası & Gezi Notları`). (Henüz eklenmediyse bir sonraki sürümde).
-- [ ] iOS: Apple Sign-In'i mağaza onayı sonrası gerçek iPhone'da test et.
+- [ ] Mağaza Vitrini Canlı Senkronu: Kullanıcı onayıyla `npm run stores:sync-listings` çalıştırarak EN-US (birincil) + TR-TR başlık, App Store Alt Başlık (`Visited Countries & Passport` / `Gittiğin Yerler & Pasaport`), açıklamalar, anahtar kelimeler ve yeni 6 format ekran görüntülerini mağazalara uygula.
+- [ ] iOS: Sürüm 3.3 TestFlight/App Store'a düştükten sonra gerçek iPhone'da Apple ile Giriş + hesap silme yeniden doğrulama akışını son kez dene.
 
 ## P2
 - [ ] İleride isteğe bağlı Push / Yerel Bildirim (`@capacitor/local-notifications`) hatırlatıcıları.

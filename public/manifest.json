@@ -1,7 +1,7 @@
 {
-  "name": "Gezgin - Seyahat Haritası",
+  "name": "Gezgin — Travel Scratch Map",
   "short_name": "Gezgin",
-  "description": "Türkiye ve Dünya seyahat haritası. Gezdiğin ülkeleri, şehirleri ve illeri kaydet, madalyalar kazan, arkadaşlarınla karşılaştır!",
+  "description": "Interactive world travel & scratch map. Track visited countries, states, and cities, earn medals, log trip memories, and compare maps with friends!",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
@@ -39,6 +39,6 @@
     "utilities",
     "lifestyle"
   ],
-  "lang": "tr-TR",
+  "lang": "en",
   "dir": "ltr"
 }

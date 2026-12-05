@@ -394,16 +394,42 @@ const TRANSLATIONS = {
   }
 };
 
-let currentLang = 'tr';
+let currentLang = 'en';
 const langListeners = [];
+
+export function detectDefaultLanguage() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator) {
+      const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : (navigator.language ? [navigator.language] : []);
+      const primary = String(langs[0] || '').trim().toLowerCase();
+      if (primary.startsWith('tr')) return 'tr';
+    }
+  } catch {}
+  return 'en';
+}
+
+export function applyDocumentLanguage(lang = getLanguage()) {
+  if (typeof document === 'undefined' || !document) return;
+  const resolved = lang === 'tr' ? 'tr' : 'en';
+  if (document.documentElement) {
+    document.documentElement.lang = resolved;
+  }
+  document.title = resolved === 'tr'
+    ? 'Gezgin — İnteraktif Dünya & Türkiye Seyahat Haritası'
+    : 'Gezgin — Interactive World Travel Map';
+}
 
 export function getLanguage() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'tr' || saved === 'en') {
       currentLang = saved;
+      return currentLang;
     }
   } catch {}
+  currentLang = detectDefaultLanguage();
   return currentLang;
 }
 
@@ -413,6 +439,7 @@ export function setLanguage(lang) {
   try {
     localStorage.setItem(STORAGE_KEY, lang);
   } catch {}
+  applyDocumentLanguage(lang);
   langListeners.forEach(fn => {
     try { fn(lang); } catch {}
   });
@@ -428,7 +455,7 @@ export function onLanguageChange(fn) {
 
 export function t(key, params = {}) {
   const lang = getLanguage();
-  let str = TRANSLATIONS[lang]?.[key] || TRANSLATIONS.tr?.[key] || key;
+  let str = TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en?.[key] || TRANSLATIONS.tr?.[key] || key;
   Object.entries(params).forEach(([k, v]) => {
     str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), v);
   });

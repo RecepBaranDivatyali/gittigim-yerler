@@ -1,0 +1,130 @@
+{
+  "version": "3.3",
+  "primaryLocale": "en-US",
+  "apple": {
+    "en-US": {
+      "name": "Gezgin: Travel Scratch Map",
+      "subtitle": "Visited Countries & Passport",
+      "promotionalText": "Track 240+ countries & territories, log visas in your digital passport, earn 80+ travel badges, compare maps with friends & explore 10 themes, 100% free & ad-free.",
+      "keywords": "been,world,tracker,trip,journal,bucket,list,pin,stats,visa,budget,offline,cities,badges,atlas",
+      "description": "Turn every journey into a living world map. Gezgin is your all-in-one travel scratch map, visited countries tracker, virtual passport, and trip journal—crafted to be fast, offline-ready, and 100% free with zero ads.\n\nWhether you've been to 5 countries or 100+, Gezgin lets you track where you've traveled, plan your bucket list, log memories and expenses, and share stunning map posters with friends.\n\n🗺️ INTERACTIVE WORLD SCRATCH MAP & 240+ TERRITORIES\n• Mark 240+ countries and territories as Visited or Bucket List with a single tap.\n• Explore detailed sub-regions, states, and cities—including a dedicated map of all 81 provinces of Türkiye.\n• Instantly view your world completion percentage, continent breakdown, and travel stats.\n\n🛂 VIRTUAL PASSPORT & VISA TRACKER\n• Collect digital country stamps in your personal virtual passport.\n• Track active visas, entry types, and expiration dates in one organized view.\n\n🏆 80+ TRAVEL BADGES & MEDALS\n• Unlock 80+ achievements and medals as you explore new continents, island nations, capitals, and regional milestones.\n• Level up your traveler profile with every new destination on your pin map.\n\n📓 TRIP JOURNAL, PHOTO MEMORIES & BUDGET\n• Save travel notes, dates, star ratings, and photo memories directly on each country or city.\n• Log multi-currency trip expenses across stays, food, transport, and activities to keep your travel budget clear.\n\n🤝 COMPARE MAPS & SHARE POSTERS\n• Connect with friends and compare your visited countries side by side.\n• Export high-resolution travel map posters ready to share on social media or messaging apps.\n\n🎨 10 CUSTOM MAP THEMES & OFFLINE FREEDOM\n• Personalize your atlas with 10 handcrafted themes—from Dark, Light, and Ocean to Vintage, Emerald, and Atlas styles.\n• Works 100% offline on flights and remote adventures.\n• Optional cloud sync via Apple, Google, or Email keeps your travel history safe across devices.\n\n💎 100% FREE & AD-FREE\nNo subscriptions, no locked continents, and no annoying ads—just pure travel discovery.\n\nDownload Gezgin today and start mapping your world!",
+      "whatsNew": "What's New in Gezgin 3.3:\n• Global English Default: Automatic device language detection with instant English & Turkish switching in Settings.\n• Upgraded Apple Sign-In & Privacy: More reliable Apple Sign-In and streamlined in-app account deletion.\n• Polished Mobile UX: Faster map responsiveness, cleaner layouts across phones & tablets, and stability improvements."
+    },
+    "tr": {
+      "name": "Gezgin: Seyahat Haritası",
+      "subtitle": "Gittiğin Yerler & Pasaport",
+      "promotionalText": "240+ ülke, 81 il ve bölgeleri haritanda renklendir; sanal pasaport, vize takibi, 80+ madalya, gezi bütçesi ve 10 tema ile anılarını biriktir. Ücretsiz ve reklamsız!",
+      "keywords": "dünya,ülke,şehir,il,günlük,not,bütçe,vize,rozet,madalya,rota,istatistik,çevrimdışı,atlas,anı,tatil",
+      "description": "Gezdiğin her yeri yaşayan bir dünya haritasına dönüştür. Gezgin; ziyaret ettiğin ülkeleri, Türkiye'nin 81 ilini, eyaletleri ve şehirleri işaretleyebileceğin, sanal pasaportunu ve seyahat günlüğünü tutabileceğin ücretsiz ve reklamsız seyahat arkadaşıdır.\n\nİster yeni yola çıkan bir gezgin ol, ister kıtalar aşan bir kaşif; gittiğin yerleri haritada renklendir, gitmek istediklerini listele ve istatistiklerini arkadaşlarınla paylaş.\n\n🗺️ İNTERAKTİF DÜNYA HARİTASI (240+ ÜLKE & BÖLGE)\n• 240'tan fazla ülke ve bölgeyi \"Gittim\" veya \"Gitmek İstiyorum\" olarak tek dokunuşla işaretle.\n• Eyalet, şehir ve bölge katmanlarına in; Türkiye'nin 81 ilini özel detay haritasında tek tek renklendir.\n• Dünyanın yüzde kaçını gezdiğini, kıta dağılımını ve anlık seyahat istatistiklerini gör.\n\n🛂 SANAL PASAPORT & VİZE TAKİBİ\n• Ziyaret ettiğin ülkelere ait dijital mühürleri sanal pasaportunda biriktir.\n• Vizelerini, geçerlilik türlerini ve bitiş tarihlerini tek yerden kolayca takip et.\n\n🏆 80+ BAŞARIM, ROZET VE MADALYA\n• Yeni kıtalar, adalar, başkentler ve özel rotalar keşfettikçe 80'den fazla başarım ve madalya kazan.\n• Gezgin seviyeni yükselt, her yeni şehirle rozet koleksiyonunu büyüt.\n\n📓 SEYAHAT GÜNLÜĞÜ, FOTOĞRAF ANILARI & BÜTÇE\n• Her ülke ve şehir için gezi notları, tarihler, puanlar ve fotoğraf anıları ekle.\n• Çoklu para birimi destekli seyahat bütçesiyle konaklama, yeme-içme, ulaşım ve aktivite harcamalarını takip et.\n\n🤝 ARKADAŞLARLA HARİTA KIYASLAMA & POSTER PAYLAŞIMI\n• Arkadaşlarının haritasıyla kendi haritanı yan yana karşılaştır; ortak noktalarınızı ve yeni hedeflerinizi keşfet.\n• Tek dokunuşla yüksek çözünürlüklü seyahat haritası posteri oluştur ve sosyal medyada paylaş.\n\n🎨 10 FARKLI HARİTA TEMASI & ÇEVRİMDİŞİ KULLANIM\n• Karanlık, Aydınlık, Okyanus, Zümrüt, Nostalji ve Atlas dahil 10 özel tema ile haritanı kişiselleştir.\n• Uçakta veya internetsiz ortamlarda %100 çevrimdışı çalışır.\n• İsteğe bağlı bulut senkronizasyonu (Apple, Google veya E-posta) ile verilerin tüm cihazlarında güvende kalır.\n\n💎 TAMAMEN ÜCRETSİZ & REKLAMSIZ\nKilitli özellik yok, abonelik yok, rahatsız edici reklam yok.\n\nHemen Gezgin'i indir, dünyanı haritada renklendirmeye başla!",
+      "whatsNew": "Gezgin 3.3 Yenilikleri:\n• Global İngilizce Varsayılan & Tam Türkçe: Cihaz dilini otomatik algılama ve Ayarlar'dan tek dokunuşla dil değiştirme.\n• Güçlendirilmiş Apple ile Giriş & Gizlilik: Daha kararlı Apple girişi ve yenilenmiş uygulama içi hesap silme akışı.\n• Akıcı Mobil Deneyim: Daha hızlı harita tepkisi, telefon ve tabletlerde iyileştirilmiş arayüz ve kararlılık güncellemeleri."
+    }
+  },
+  "googlePlay": {
+    "en-US": {
+      "title": "Gezgin: Travel Scratch Map",
+      "shortDescription": "Track 240+ countries, visas, stats, badges & trip memories, free & ad-free.",
+      "fullDescription": "Turn every journey into a living world map. Gezgin is your all-in-one travel scratch map, visited countries tracker, virtual passport, and trip journal—crafted to be fast, offline-ready, and 100% free with zero ads.\n\nWhether you've been to 5 countries or 100+, Gezgin lets you track where you've traveled, plan your bucket list, log memories and expenses, and share stunning map posters with friends.\n\n🗺️ INTERACTIVE WORLD SCRATCH MAP & 240+ TERRITORIES\n• Mark 240+ countries and territories as Visited or Bucket List with a single tap.\n• Explore detailed sub-regions, states, and cities—including a dedicated map of all 81 provinces of Türkiye.\n• Instantly view your world completion percentage, continent breakdown, and travel stats.\n\n🛂 VIRTUAL PASSPORT & VISA TRACKER\n• Collect digital country stamps in your personal virtual passport.\n• Track active visas, entry types, and expiration dates in one organized view.\n\n🏆 80+ TRAVEL BADGES & MEDALS\n• Unlock 80+ achievements and medals as you explore new continents, island nations, capitals, and regional milestones.\n• Level up your traveler profile with every new destination on your pin map.\n\n📓 TRIP JOURNAL, PHOTO MEMORIES & BUDGET\n• Save travel notes, dates, star ratings, and photo memories directly on each country or city.\n• Log multi-currency trip expenses across stays, food, transport, and activities to keep your travel budget clear.\n\n🤝 COMPARE MAPS & SHARE POSTERS\n• Connect with friends and compare your visited countries side by side.\n• Export high-resolution travel map posters ready to share on social media or messaging apps.\n\n🎨 10 CUSTOM MAP THEMES & OFFLINE FREEDOM\n• Personalize your atlas with 10 handcrafted themes—from Dark, Light, and Ocean to Vintage, Emerald, and Atlas styles.\n• Works 100% offline on flights and remote adventures.\n• Optional cloud sync via Google or Email keeps your travel history safe across devices.\n\n💎 100% FREE & AD-FREE\nNo subscriptions, no locked continents, and no annoying ads—just pure travel discovery.\n\nDownload Gezgin today and start mapping your world!",
+      "releaseNotes": "What's New in Gezgin 3.3:\n• Global English Default: Automatic device language detection with instant English & Turkish switching in Settings.\n• Account & Privacy Upgrade: More reliable cloud sign-in and smoother in-app account deletion.\n• Smoother Mobile UX: Faster map interactions, refined layouts across phones & tablets, and stability improvements."
+    },
+    "tr-TR": {
+      "title": "Gezgin: Seyahat Haritası",
+      "shortDescription": "240+ ülke & 81 il haritası, pasaport, vize, rozet ve gezi günlüğü. Ücretsiz!",
+      "fullDescription": "Gezdiğin her yeri yaşayan bir dünya haritasına dönüştür. Gezgin; ziyaret ettiğin ülkeleri, Türkiye'nin 81 ilini, eyaletleri ve şehirleri işaretleyebileceğin, sanal pasaportunu ve seyahat günlüğünü tutabileceğin ücretsiz ve reklamsız seyahat arkadaşıdır.\n\nİster yeni yola çıkan bir gezgin ol, ister kıtalar aşan bir kaşif; gittiğin yerleri haritada renklendir, gitmek istediklerini listele ve istatistiklerini arkadaşlarınla paylaş.\n\n🗺️ İNTERAKTİF DÜNYA HARİTASI (240+ ÜLKE & BÖLGE)\n• 240'tan fazla ülke ve bölgeyi \"Gittim\" veya \"Gitmek İstiyorum\" olarak tek dokunuşla işaretle.\n• Eyalet, şehir ve bölge katmanlarına in; Türkiye'nin 81 ilini özel detay haritasında tek tek renklendir.\n• Dünyanın yüzde kaçını gezdiğini, kıta dağılımını ve anlık seyahat istatistiklerini gör.\n\n🛂 SANAL PASAPORT & VİZE TAKİBİ\n• Ziyaret ettiğin ülkelere ait dijital mühürleri sanal pasaportunda biriktir.\n• Vizelerini, geçerlilik türlerini ve bitiş tarihlerini tek yerden kolayca takip et.\n\n🏆 80+ BAŞARIM, ROZET VE MADALYA\n• Yeni kıtalar, adalar, başkentler ve özel rotalar keşfettikçe 80'den fazla başarım ve madalya kazan.\n• Gezgin seviyeni yükselt, her yeni şehirle rozet koleksiyonunu büyüt.\n\n📓 SEYAHAT GÜNLÜĞÜ, FOTOĞRAF ANILARI & BÜTÇE\n• Her ülke ve şehir için gezi notları, tarihler, puanlar ve fotoğraf anıları ekle.\n• Çoklu para birimi destekli seyahat bütçesiyle konaklama, yeme-içme, ulaşım ve aktivite harcamalarını takip et.\n\n🤝 ARKADAŞLARLA HARİTA KIYASLAMA & POSTER PAYLAŞIMI\n• Arkadaşlarının haritasıyla kendi haritanı yan yana karşılaştır; ortak noktalarınızı ve yeni hedeflerinizi keşfet.\n• Tek dokunuşla yüksek çözünürlüklü seyahat haritası posteri oluştur ve sosyal medyada paylaş.\n\n🎨 10 FARKLI HARİTA TEMASI & ÇEVRİMDİŞİ KULLANIM\n• Karanlık, Aydınlık, Okyanus, Zümrüt, Nostalji ve Atlas dahil 10 özel tema ile haritanı kişiselleştir.\n• Uçakta veya internetsiz ortamlarda %100 çevrimdışı çalışır.\n• İsteğe bağlı bulut senkronizasyonu (Google veya E-posta) ile verilerin tüm cihazlarında güvende kalır.\n\n💎 TAMAMEN ÜCRETSİZ & REKLAMSIZ\nKilitli özellik yok, abonelik yok, rahatsız edici reklam yok.\n\nHemen Gezgin'i indir, dünyanı haritada renklendirmeye başla!",
+      "releaseNotes": "Gezgin 3.3 Yenilikleri:\n• Global İngilizce Varsayılan & Tam Türkçe: Cihaz dilini otomatik algılama ve Ayarlar'dan tek dokunuşla dil değiştirme.\n• Gelişmiş Giriş & Gizlilik: Daha kararlı bulut hesap girişi ve yenilenmiş uygulama içi hesap silme akışı.\n• Akıcı Mobil Deneyim: Daha hızlı harita tepkisi, telefon ve tabletlerde iyileştirilmiş arayüz ve kararlılık güncellemeleri."
+    }
+  },
+  "huawei": {
+    "en-US": {
+      "appName": "Gezgin: Travel Scratch Map",
+      "briefInfo": "Track 240+ countries, visas, stats, badges & trip memories, free & ad-free.",
+      "appDesc": "Turn every journey into a living world map. Gezgin is your all-in-one travel scratch map, visited countries tracker, virtual passport, and trip journal—crafted to be fast, offline-ready, and 100% free with zero ads.\n\nWhether you've been to 5 countries or 100+, Gezgin lets you track where you've traveled, plan your bucket list, log memories and expenses, and share stunning map posters with friends.\n\n🗺️ INTERACTIVE WORLD SCRATCH MAP & 240+ TERRITORIES\n• Mark 240+ countries and territories as Visited or Bucket List with a single tap.\n• Explore detailed sub-regions, states, and cities—including a dedicated map of all 81 provinces of Türkiye.\n• Instantly view your world completion percentage, continent breakdown, and travel stats.\n\n🛂 VIRTUAL PASSPORT & VISA TRACKER\n• Collect digital country stamps in your personal virtual passport.\n• Track active visas, entry types, and expiration dates in one organized view.\n\n🏆 80+ TRAVEL BADGES & MEDALS\n• Unlock 80+ achievements and medals as you explore new continents, island nations, capitals, and regional milestones.\n• Level up your traveler profile with every new destination on your pin map.\n\n📓 TRIP JOURNAL, PHOTO MEMORIES & BUDGET\n• Save travel notes, dates, star ratings, and photo memories directly on each country or city.\n• Log multi-currency trip expenses across stays, food, transport, and activities to keep your travel budget clear.\n\n🤝 COMPARE MAPS & SHARE POSTERS\n• Connect with friends and compare your visited countries side by side.\n• Export high-resolution travel map posters ready to share on social media or messaging apps.\n\n🎨 10 CUSTOM MAP THEMES & OFFLINE FREEDOM\n• Personalize your atlas with 10 handcrafted themes—from Dark, Light, and Ocean to Vintage, Emerald, and Atlas styles.\n• Works 100% offline on flights and remote adventures.\n• Optional cloud sync keeps your travel history safe across devices.\n\n💎 100% FREE & AD-FREE\nNo subscriptions, no locked continents, and no annoying ads—just pure travel discovery.\n\nDownload Gezgin today and start mapping your world!",
+      "newFeatures": "What's New in Gezgin 3.3:\n• Global English Default: Automatic device language detection with instant English & Turkish switching in Settings.\n• Account & Privacy Upgrade: More reliable cloud sign-in and smoother in-app account deletion.\n• Smoother Mobile UX: Faster map interactions, refined layouts across phones & tablets, and stability improvements."
+    },
+    "tr-TR": {
+      "appName": "Gezgin: Seyahat Haritası",
+      "briefInfo": "240+ ülke & 81 il haritası, pasaport, vize, rozet ve gezi günlüğü. Ücretsiz!",
+      "appDesc": "Gezdiğin her yeri yaşayan bir dünya haritasına dönüştür. Gezgin; ziyaret ettiğin ülkeleri, Türkiye'nin 81 ilini, eyaletleri ve şehirleri işaretleyebileceğin, sanal pasaportunu ve seyahat günlüğünü tutabileceğin ücretsiz ve reklamsız seyahat arkadaşıdır.\n\nİster yeni yola çıkan bir gezgin ol, ister kıtalar aşan bir kaşif; gittiğin yerleri haritada renklendir, gitmek istediklerini listele ve istatistiklerini arkadaşlarınla paylaş.\n\n🗺️ İNTERAKTİF DÜNYA HARİTASI (240+ ÜLKE & BÖLGE)\n• 240'tan fazla ülke ve bölgeyi \"Gittim\" veya \"Gitmek İstiyorum\" olarak tek dokunuşla işaretle.\n• Eyalet, şehir ve bölge katmanlarına in; Türkiye'nin 81 ilini özel detay haritasında tek tek renklendir.\n• Dünyanın yüzde kaçını gezdiğini, kıta dağılımını ve anlık seyahat istatistiklerini gör.\n\n🛂 SANAL PASAPORT & VİZE TAKİBİ\n• Ziyaret ettiğin ülkelere ait dijital mühürleri sanal pasaportunda biriktir.\n• Vizelerini, geçerlilik türlerini ve bitiş tarihlerini tek yerden kolayca takip et.\n\n🏆 80+ BAŞARIM, ROZET VE MADALYA\n• Yeni kıtalar, adalar, başkentler ve özel rotalar keşfettikçe 80'den fazla başarım ve madalya kazan.\n• Gezgin seviyeni yükselt, her yeni şehirle rozet koleksiyonunu büyüt.\n\n📓 SEYAHAT GÜNLÜĞÜ, FOTOĞRAF ANILARI & BÜTÇE\n• Her ülke ve şehir için gezi notları, tarihler, puanlar ve fotoğraf anıları ekle.\n• Çoklu para birimi destekli seyahat bütçesiyle konaklama, yeme-içme, ulaşım ve aktivite harcamalarını takip et.\n\n🤝 ARKADAŞLARLA HARİTA KIYASLAMA & POSTER PAYLAŞIMI\n• Arkadaşlarının haritasıyla kendi haritanı yan yana karşılaştır; ortak noktalarınızı ve yeni hedeflerinizi keşfet.\n• Tek dokunuşla yüksek çözünürlüklü seyahat haritası posteri oluştur ve sosyal medyada paylaş.\n\n🎨 10 FARKLI HARİTA TEMASI & ÇEVRİMDİŞİ KULLANIM\n• Karanlık, Aydınlık, Okyanus, Zümrüt, Nostalji ve Atlas dahil 10 özel tema ile haritanı kişiselleştir.\n• Uçakta veya internetsiz ortamlarda %100 çevrimdışı çalışır.\n• İsteğe bağlı bulut senkronizasyonu ile verilerin tüm cihazlarında güvende kalır.\n\n💎 TAMAMEN ÜCRETSİZ & REKLAMSIZ\nKilitli özellik yok, abonelik yok, rahatsız edici reklam yok.\n\nHemen Gezgin'i indir, dünyanı haritada renklendirmeye başla!",
+      "newFeatures": "Gezgin 3.3 Yenilikleri:\n• Global İngilizce Varsayılan & Tam Türkçe: Cihaz dilini otomatik algılama ve Ayarlar'dan tek dokunuşla dil değiştirme.\n• Gelişmiş Giriş & Gizlilik: Daha kararlı bulut hesap girişi ve yenilenmiş uygulama içi hesap silme akışı.\n• Akıcı Mobil Deneyim: Daha hızlı harita tepkisi, telefon ve tabletlerde iyileştirilmiş arayüz ve kararlılık güncellemeleri."
+    }
+  },
+  "screenshots": {
+    "en-US": {
+      "featureGraphic": {
+        "badge": "100% FREE & AD-FREE",
+        "title": "Gezgin: Travel Scratch Map",
+        "subtitle": "240+ Countries • Virtual Passport • 80+ Badges • 10 Themes"
+      },
+      "scenes": [
+        {
+          "id": "01-world-map",
+          "eyebrow": "WORLD SCRATCH MAP",
+          "title": "How Much of the World Have You Explored?",
+          "subtitle": "Color 240+ countries & territories and track your global percentage"
+        },
+        {
+          "id": "02-regions-detail",
+          "eyebrow": "STATES, CITIES & 81 PROVINCES",
+          "title": "Zoom Into Every Region",
+          "subtitle": "Pin states, cities, and all 81 provinces of Türkiye with trip notes"
+        },
+        {
+          "id": "03-passport-visas",
+          "eyebrow": "VIRTUAL PASSPORT & VISAS",
+          "title": "Your Virtual Passport in Your Pocket",
+          "subtitle": "Collect country stamps and track active visas & expiry dates"
+        },
+        {
+          "id": "04-medals-stats",
+          "eyebrow": "80+ BADGES & TRAVEL STATS",
+          "title": "Unlock Medals as You Explore",
+          "subtitle": "Track continent milestones, travel stats & multi-currency trip budgets"
+        },
+        {
+          "id": "05-compare-share",
+          "eyebrow": "COMPARE & SHARE POSTERS",
+          "title": "Compare Maps & Share Your Story",
+          "subtitle": "Match visited countries with friends and export 10-theme map posters"
+        }
+      ]
+    },
+    "tr-TR": {
+      "featureGraphic": {
+        "badge": "%100 ÜCRETSİZ & REKLAMSIZ",
+        "title": "Gezgin: Seyahat Haritası",
+        "subtitle": "240+ Ülke & 81 İl • Sanal Pasaport • 80+ Madalya • 10 Tema"
+      },
+      "scenes": [
+        {
+          "id": "01-world-map",
+          "eyebrow": "DÜNYA SEYAHAT HARİTASI",
+          "title": "Dünyanın Yüzde Kaçını Gezdin?",
+          "subtitle": "240+ ülke ve bölgeyi renklendir, küresel seyahat oranını keşfet"
+        },
+        {
+          "id": "02-regions-detail",
+          "eyebrow": "81 İL, EYALET & ŞEHİRLER",
+          "title": "Her Bölgeyi Detaylı İşaretle",
+          "subtitle": "Türkiye'nin 81 ilini, eyaletleri ve şehirleri gezi notlarıyla kaydet"
+        },
+        {
+          "id": "03-passport-visas",
+          "eyebrow": "SANAL PASAPORT & VİZE TAKİBİ",
+          "title": "Sanal Pasaportun Cebinde",
+          "subtitle": "Ülke mühürlerini biriktir, aktif vizelerini ve bitiş tarihlerini takip et"
+        },
+        {
+          "id": "04-medals-stats",
+          "eyebrow": "80+ MADALYA & İSTATİSTİKLER",
+          "title": "Gezdikçe Yeni Madalyalar Kazan",
+          "subtitle": "Kıta başarılarını, seyahat oranını ve çoklu para birimli bütçeni gör"
+        },
+        {
+          "id": "05-compare-share",
+          "eyebrow": "KIYASLA & POSTER PAYLAŞ",
+          "title": "Arkadaşlarınla Haritanı Kıyasla",
+          "subtitle": "Ortak ülkeleri keşfet, 10 farklı temayla paylaşılabilir poster oluştur"
+        }
+      ]
+    }
+  }
+}

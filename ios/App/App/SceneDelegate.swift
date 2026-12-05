@@ -25,7 +25,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, WKNavigationDelegate {
+class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, WKNavigationDelegate, UIAdaptivePresentationControllerDelegate {
 
     private let googleWebClientId = "272484411443-ooum1jv00m9ih5do7s9htevmc0vrvn69.apps.googleusercontent.com"
     private let firebaseRedirectUri = "https://gezgin-app-c269d.firebaseapp.com/__/auth/handler"
@@ -96,6 +96,11 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
                 idToken = tokenStr
             }
 
+            if idToken.isEmpty {
+                sendJsonToJs(fnName: "__onNativeAppleAuthResult", dict: ["error": "APPLE_EMPTY_TOKEN"])
+                return
+            }
+
             let payload: [String: Any] = [
                 "userIdentifier": userId,
                 "email": email ?? "",
@@ -120,11 +125,12 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
 
     // MARK: - Native iOS Google OAuth Sheet
     private func startGoogleOAuthSheet() {
+        let isTurkish = Locale.preferredLanguages.first?.lowercased().hasPrefix("tr") == true
         let vc = UIViewController()
         vc.view.backgroundColor = .systemBackground
-        vc.title = "Google ile Oturum Açın"
+        vc.title = isTurkish ? "Google ile Oturum Açın" : "Sign in with Google"
         vc.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "Vazgeç",
+            title: isTurkish ? "Vazgeç" : "Cancel",
             style: .done,
             target: self,
             action: #selector(closeGoogleOAuthSheet)
@@ -139,6 +145,7 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
 
         let nav = UINavigationController(rootViewController: vc)
         nav.modalPresentationStyle = .pageSheet
+        nav.presentationController?.delegate = self
         self.googleModalNav = nav
         self.present(nav, animated: true)
 
@@ -159,6 +166,11 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
 
     @objc private func closeGoogleOAuthSheet() {
         self.googleModalNav?.dismiss(animated: true)
+        self.googleModalNav = nil
+        sendJsonToJs(fnName: "__onNativeGoogleAuthResult", dict: ["cancelled": true])
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         self.googleModalNav = nil
         sendJsonToJs(fnName: "__onNativeGoogleAuthResult", dict: ["cancelled": true])
     }

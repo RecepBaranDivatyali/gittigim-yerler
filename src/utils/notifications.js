@@ -1,5 +1,7 @@
 // notifications.js - Achievement Unlock Toast Notifications (Sequential Single Toast Queue)
 import confetti from 'canvas-confetti';
+import { getLanguage } from './i18n.js';
+import { escapeHtml } from './security.js';
 
 let toastContainer = null;
 const notificationQueue = [];
@@ -54,19 +56,24 @@ function showToast(achievement, onComplete) {
   // Clear any leftover toast element
   container.innerHTML = '';
 
+  const isTr = getLanguage() === 'tr';
+  const badgeText = isTr ? '🎉 YENİ BAŞARIM AÇILDI!' : '🎉 NEW ACHIEVEMENT UNLOCKED!';
+  const titleText = escapeHtml(isTr ? (achievement.title || achievement.titleEn || 'Yeni Başarım') : (achievement.titleEn || achievement.title || 'New Achievement'));
+  const descText = escapeHtml(isTr ? (achievement.desc || achievement.descEn || '') : (achievement.descEn || achievement.desc || ''));
+
   const toast = document.createElement('div');
   toast.className = 'achievement-toast';
   toast.innerHTML = `
     <div class="ach-toast-glow"></div>
     <div class="ach-toast-icon-wrap">
-      <span class="ach-toast-icon">${achievement.icon || '🏆'}</span>
+      <span class="ach-toast-icon">${escapeHtml(achievement.icon || '🏆')}</span>
     </div>
     <div class="ach-toast-content">
       <div class="ach-toast-header">
-        <span class="ach-toast-badge">🎉 YENİ BAŞARIM AÇILDI!</span>
+        <span class="ach-toast-badge">${badgeText}</span>
       </div>
-      <div class="ach-toast-title">${achievement.title}</div>
-      <div class="ach-toast-desc">${achievement.desc || ''}</div>
+      <div class="ach-toast-title">${titleText}</div>
+      <div class="ach-toast-desc">${descText}</div>
     </div>
   `;
 

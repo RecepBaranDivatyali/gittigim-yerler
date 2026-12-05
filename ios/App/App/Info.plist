@@ -6,6 +6,11 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>tr</string>
+	</array>
 	<key>CFBundleDisplayName</key>
         <string>Gezgin</string>
 	<key>CFBundleExecutable</key>
@@ -67,8 +72,8 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Seyahat anılarınıza ve profilinize fotoğraf ekleyebilmeniz için fotoğraf galerinize erişim izni gereklidir.</string>
+	<string>Gezgin needs access to your photo library so you can attach travel photos to your trips and profile.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Seyahat fotoğrafları çekip kaydedebilmeniz için kamera erişim izni gereklidir.</string>
+	<string>Gezgin needs access to your camera so you can capture and save travel photos.</string>
 </dict>
 </plist>

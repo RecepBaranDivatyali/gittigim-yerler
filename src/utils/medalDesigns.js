@@ -1,5 +1,6 @@
 // medalDesigns.js - 3D Commemorative Medal Tokens & Spotlight Modal
 import { escapeHtml } from './security.js';
+import { getLanguage } from './i18n.js';
 import { ACHIEVEMENT_SVGS } from '../data/achievementIcons.js';
 
 // Highest legendary tier achievements get gold border & ambient shine
@@ -39,9 +40,12 @@ export function renderMedalEmblemContent(ach, size = 'md') {
 export function renderMedalTokenHtml(ach, options = {}) {
   const size = options.size || 'md'; // sm, md, lg, xl
   const isLocked = Boolean(options.isLocked);
+  const lang = options.lang || getLanguage();
   const tierClass = isLocked ? 'locked' : getMedalTierClass(ach);
-  const title = escapeHtml(ach.title || 'Madalya');
-  const desc = escapeHtml(ach.desc || '');
+  const rawTitle = lang === 'en' ? (ach.titleEn || ach.title) : (ach.title || ach.titleEn);
+  const rawDesc = lang === 'en' ? (ach.descEn || ach.desc) : (ach.desc || ach.descEn);
+  const title = escapeHtml(rawTitle || (lang === 'tr' ? 'Madalya' : 'Medal'));
+  const desc = escapeHtml(rawDesc || '');
 
   return `
     <div class="medal-token size-${size} ${tierClass}" 
@@ -61,7 +65,7 @@ export function renderMedalTokenHtml(ach, options = {}) {
   `;
 }
 
-export function openMedalSpotlightModal(ach, isLocked = false, currentLang = 'tr') {
+export function openMedalSpotlightModal(ach, isLocked = false, currentLang = getLanguage()) {
   if (!ach) return;
 
   const existing = document.querySelector('.medal-spotlight-overlay');
@@ -88,7 +92,7 @@ export function openMedalSpotlightModal(ach, isLocked = false, currentLang = 'tr
 
   modal.innerHTML = `
     <div class="medal-spotlight-dialog">
-      <button type="button" class="medal-spotlight-close" id="btn-close-spotlight" aria-label="Kapat">&times;</button>
+      <button type="button" class="medal-spotlight-close" id="btn-close-spotlight" aria-label="${currentLang === 'tr' ? 'Kapat' : 'Close'}">&times;</button>
       
       <div class="medal-spotlight-halo">
         <div class="medal-token size-xl ${tierClass}">
@@ -132,7 +136,7 @@ export function openMedalSpotlightModal(ach, isLocked = false, currentLang = 'tr
   window.addEventListener('keydown', onKeyDown);
 }
 
-export function attachMedalSpotlightListeners(container, achievementsList = [], currentLang = 'tr') {
+export function attachMedalSpotlightListeners(container, achievementsList = [], currentLang = getLanguage()) {
   if (!container) return;
   const achMap = new Map((achievementsList || []).map(a => [a.id, a]));
 

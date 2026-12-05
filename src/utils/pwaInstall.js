@@ -1,5 +1,6 @@
 // pwaInstall.js - PWA & Mobile App Installation Engine
 // Smart platform detection (iOS Safari vs Android Chrome vs Native Capacitor / Standalone PWA)
+import { getLanguage } from './i18n.js';
 
 /**
  * Checks if the app is already installed or running natively
@@ -43,7 +44,7 @@ export function isIosDevice() {
 /**
  * Shows visual step-by-step installation guide for iPhone/iPad (iOS Safari)
  */
-export function showIosInstallGuideModal(currentLang = 'tr') {
+export function showIosInstallGuideModal(currentLang = getLanguage()) {
   const existing = document.getElementById('ios-install-guide-modal');
   if (existing) existing.remove();
 
@@ -122,7 +123,7 @@ export function showIosInstallGuideModal(currentLang = 'tr') {
 /**
  * Triggers installation flow based on platform
  */
-export async function triggerAppInstallation(currentLang = 'tr') {
+export async function triggerAppInstallation(currentLang = getLanguage()) {
   // 1. If on iOS (Safari) -> Show visual step-by-step guide
   if (isIosDevice()) {
     showIosInstallGuideModal(currentLang);

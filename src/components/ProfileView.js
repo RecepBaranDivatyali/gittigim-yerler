@@ -20,9 +20,10 @@ import { auth } from '../services/firebase.js';
 import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoStorage.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, getEarnedAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
-import { WORLD_COUNTRIES } from '../data/worldData.js';
+import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
-import { t, getLanguage, setLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
+import { getAirlineCountryLabel } from '../data/airlineData.js';
+import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
 import { THEMES, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme } from '../utils/theme.js';
 import { toPng } from 'html-to-image';
 import { escapeHtml, sanitizeText, sanitizePhotoUrl } from '../utils/security.js';
@@ -32,7 +33,7 @@ import {
   registerOrUpdateCurrentUser, getAllCommunityTravelers,
   isUsernameAvailable, isUsernameAvailableAsync
 } from '../utils/userDatabase.js';
-import { getSyncStatus, onSyncStatusChange, queueCloudSync, deleteUserCloudAccountData } from '../services/syncService.js';
+import { getSyncStatus, onSyncStatusChange, queueCloudSync, deleteUserCloudAccountData, reauthenticateCurrentUser } from '../services/syncService.js';
 import { getCountryStampStyle, STAMP_SHAPES } from '../utils/stampStyles.js';
 import { isAppInstalledOrNative, isIosDevice, triggerAppInstallation } from '../utils/pwaInstall.js';
 import { fetchGeoDataWithCache } from '../utils/geoDataCache.js';
@@ -44,14 +45,16 @@ import { isSimulatorAllowed } from './PhoneSimulator.js';
 
 // Friendly Place Name helper for Photo Album & Showcase
 function getFriendlyPlaceName(targetId) {
-  if (!targetId) return { name: 'Seyahat Hatırası', flag: '📸', sub: '' };
+  const lang = getLanguage();
+  if (!targetId) return { name: lang === 'tr' ? 'Seyahat Hatırası' : 'Travel Memory', flag: '📸', sub: '' };
 
   // Turkey province: "TR::34" or "34"
   if (targetId.startsWith('TR::') || (/^\d{1,2}$/.test(targetId) && parseInt(targetId, 10) >= 1 && parseInt(targetId, 10) <= 81)) {
     const pId = targetId.startsWith('TR::') ? targetId.replace('TR::', '') : targetId;
     const prov = TURKEY_PROVINCES.find(p => String(p.id).padStart(2, '0') === String(pId).padStart(2, '0'));
-    if (prov) return { name: prov.name, flag: '🇹🇷', sub: 'Türkiye' };
-    return { name: `İl #${pId}`, flag: '🇹🇷', sub: 'Türkiye' };
+    const trCountryLabel = lang === 'tr' ? 'Türkiye' : 'Turkey';
+    if (prov) return { name: prov.name, flag: '🇹🇷', sub: trCountryLabel };
+    return { name: lang === 'tr' ? `İl #${pId}` : `Province #${pId}`, flag: '🇹🇷', sub: trCountryLabel };
   }
 
   // Country: "TR", "FR", "DE"
@@ -80,8 +83,9 @@ function getFriendlyPlaceName(targetId) {
 
 function normalizeJournalStr(str) {
   if (!str || typeof str !== 'string') return '';
+  const locale = getLanguage() === 'tr' ? 'tr-TR' : 'en-US';
   return str
-    .toLocaleLowerCase('tr-TR')
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
@@ -155,7 +159,7 @@ function getTravelJournalNotes(storageData, currentLang) {
     if (!cNote && !hasExplicitRating) return;
 
     const p = TURKEY_PROVINCES.find(x => String(x.id).padStart(2, '0') === String(pid).padStart(2, '0') || String(x.id) === String(pid));
-    const name = p ? p.name : `İl #${pid}`;
+    const name = p ? p.name : (currentLang === 'tr' ? `İl #${pid}` : `Province #${pid}`);
     const date = v.entryDate || v.date || '';
     const transKey = v.entryTransport || 'car';
     const transIcon = transportIcons[transKey] || '🚗';
@@ -425,7 +429,7 @@ export function renderProfileView(container, onBack) {
 
   function renderProfileTab(contentArea) {
     const currentLang = getLanguage();
-    let profile = { username: 'Kullanıcı', avatar: '🧭', bio: '' };
+    let profile = { username: currentLang === 'tr' ? 'Kullanıcı' : 'Traveler', avatar: '🧭', bio: '' };
     try {
       const profileStr = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
       if (profileStr) {
@@ -448,13 +452,20 @@ export function renderProfileView(container, onBack) {
 
     const totalPlacesCount = getTotalPlacesCount();
     const currentHomeCountry = getHomeCountry();
-    const homeCountryObj = WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || { code: 'TR', flag: '🇹🇷', name: 'Türkiye' };
-    const homeFlagHtml = getCountryFlagHtml(homeCountryObj.code, homeCountryObj.flag, { width: 20, height: 14 });
+    const homeCountryObj = currentHomeCountry
+      ? (WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || null)
+      : null;
+    const homeFlagHtml = homeCountryObj
+      ? getCountryFlagHtml(homeCountryObj.code, homeCountryObj.flag, { width: 20, height: 14 })
+      : '🌐';
     let isGermanHome = currentHomeCountry === 'DE';
     let homeStateCount = 0;
     let homeSubdivisionCount = 0;
-    let homeSubdivisionLabel = t('provincesVisited');
-    if (currentHomeCountry === 'TR') {
+    let homeSubdivisionLabel = t('regionsVisited');
+    if (!currentHomeCountry) {
+      homeSubdivisionCount = Object.entries(storageData.worldVisits || {}).filter(([k, v]) => k.includes('::') && v?.status === 'visited').length;
+      homeSubdivisionLabel = `🌐 ${t('regionsVisited')}`;
+    } else if (currentHomeCountry === 'TR') {
       homeSubdivisionCount = baseStats.turkeyCount || 0;
       homeSubdivisionLabel = `${homeFlagHtml} ${t('provincesVisited')}`;
     } else if (isGermanHome) {
@@ -471,14 +482,22 @@ export function renderProfileView(container, onBack) {
       const prefix = `${currentHomeCountry}::`;
       homeSubdivisionCount = Object.entries(storageData.worldVisits || {}).filter(([k, v]) => k.startsWith(prefix) && v?.status === 'visited').length;
       const label = ['US', 'AU', 'BR', 'MX', 'IN', 'CA', 'AT', 'CH', 'NG'].includes(currentHomeCountry)
-        ? (t('statesVisited') || 'Eyalet Gezildi')
-        : (t('regionsVisited') || 'Bölge Gezildi');
+        ? (t('statesVisited') || (currentLang === 'tr' ? 'Eyalet Gezildi' : 'States Visited'))
+        : (t('regionsVisited') || (currentLang === 'tr' ? 'Bölge Gezildi' : 'Regions Visited'));
       homeSubdivisionLabel = `${homeFlagHtml} ${label}`;
     }
 
     const currentPassportType = getPassportType();
     const isYesilPassport = currentPassportType === 'yesil';
     const lightMode = isLightTheme(getTheme());
+    const heroPassportFlagHtml = currentHomeCountry === 'TR'
+      ? getCountryFlagHtml('TR', '🇹🇷', { width: 24, height: 16 })
+      : (homeCountryObj
+        ? getCountryFlagHtml(homeCountryObj.code, homeCountryObj.flag, { width: 24, height: 16 })
+        : '<span style="font-size:1.2rem;line-height:1;">🌐</span>');
+    const heroPassportChip = currentHomeCountry === 'TR'
+      ? (isYesilPassport ? (currentLang === 'tr' ? 'YEŞİL' : 'GREEN') : (currentLang === 'tr' ? 'BORDO' : 'BURGUNDY'))
+      : (homeCountryObj ? escapeHtml(homeCountryObj.code) : 'GLOBAL');
 
     contentArea.innerHTML = `
       <div class="profile-main">
@@ -506,8 +525,8 @@ export function renderProfileView(container, onBack) {
           <div class="profile-passport-full-row">
             <button id="btn-trigger-passport" class="profile-hero-passport-btn ${isYesilPassport ? 'yesil' : 'bordo'}" title="${currentLang === 'tr' ? 'Sanal Gezgin Pasaportu' : 'Virtual Passport'}">
               <div class="passport-hero-badge-icon">
-                <span class="hero-emblem-flag">${getCountryFlagHtml('TR', '🇹🇷', { width: 24, height: 16 })}</span>
-                <span class="hero-p-chip">${isYesilPassport ? (currentLang === 'tr' ? 'YEŞİL' : 'GREEN') : (currentLang === 'tr' ? 'BORDO' : 'BURGUNDY')}</span>
+                <span class="hero-emblem-flag">${heroPassportFlagHtml}</span>
+                <span class="hero-p-chip">${heroPassportChip}</span>
               </div>
               <div class="passport-hero-info">
                 <div class="passport-hero-title">
@@ -614,7 +633,7 @@ export function renderProfileView(container, onBack) {
                       <span style="font-weight:600; font-size:0.9rem; color:var(--theme-text-main, #f8fafc);">${escapeHtml(title)}</span>
                     </div>
                     <span style="font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:99px; background:${isCompleted ? 'rgba(16,185,129,0.2)' : 'rgba(59,130,246,0.15)'}; color:${isCompleted ? (lightMode ? '#059669' : '#10b981') : (lightMode ? '#2563eb' : '#60a5fa')};">
-                      ${progress.visited}/${progress.total} (%${progress.percentage})
+                      ${progress.visited}/${progress.total} (${currentLang === 'tr' ? `%${progress.percentage}` : `${progress.percentage}%`})
                     </span>
                   </div>
 
@@ -770,7 +789,7 @@ export function renderProfileView(container, onBack) {
       syncPill.addEventListener('click', async () => {
         const cur = getSyncStatus();
         if (cur.status === 'error') {
-          alert((currentLang === 'tr' ? 'Bulut eşitleme hatası:\n\n' : 'Cloud sync error:\n\n') + (cur.error || 'Bilinmeyen hata') + (currentLang === 'tr' ? '\n\nTekrar deneniyor...' : '\n\nRetrying...'));
+          alert((currentLang === 'tr' ? 'Bulut eşitleme hatası:\n\n' : 'Cloud sync error:\n\n') + (cur.error || (currentLang === 'tr' ? 'Bilinmeyen hata' : 'Unknown error')) + (currentLang === 'tr' ? '\n\nTekrar deneniyor...' : '\n\nRetrying...'));
         } else if (cur.status === 'local') {
           alert(currentLang === 'tr'
             ? 'Seyahatleriniz ve vizeleriniz bu cihazda güvenle saklanmaktadır.\n\nGoogle Firebase bulutunda yedeklemek ve diğer cihazlarınızla eşitlemek için lütfen Google veya E-posta ile giriş yapın.'
@@ -1059,7 +1078,7 @@ export function renderProfileView(container, onBack) {
                         </span>
                         <span class="budget-cat-amount-wrap">
                           <span class="budget-cat-amount">${formatMoney(cat.total, mainCurr, isExpensesHidden)}</span>
-                          <span class="budget-cat-pct">%${cat.percentage}</span>
+                          <span class="budget-cat-pct">${currentLang === 'tr' ? `%${cat.percentage}` : `${cat.percentage}%`}</span>
                         </span>
                       </div>
                       <div class="budget-cat-bar-bg">
@@ -1115,8 +1134,9 @@ export function renderProfileView(container, onBack) {
 
     function normalizeStr(str) {
       if (!str || typeof str !== 'string') return '';
+      const locale = currentLang === 'tr' ? 'tr-TR' : 'en-US';
       return str
-        .toLocaleLowerCase('tr-TR')
+        .toLocaleLowerCase(locale)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
@@ -1136,7 +1156,7 @@ export function renderProfileView(container, onBack) {
           return pNorm === term || term.includes(pNorm) || (term.length >= 4 && pNorm.includes(term));
         });
         if (prov) {
-          return { type: 'turkey', id: prov.id, name: prov.name, display: `${prov.name} (Türkiye)` };
+          return { type: 'turkey', id: prov.id, name: prov.name, display: `${prov.name} (${currentLang === 'tr' ? 'Türkiye' : 'Turkey'})` };
         }
       }
 
@@ -1288,14 +1308,14 @@ export function renderProfileView(container, onBack) {
         // Check Turkey
         for (const p of TURKEY_PROVINCES) {
           if (!qNorm || normalizeStr(p.name).includes(qNorm)) {
-            matches.push({ type: 'turkey', id: p.id, title: p.name, sub: 'Türkiye İli' });
+            matches.push({ type: 'turkey', id: p.id, title: p.name, sub: currentLang === 'tr' ? 'Türkiye İli' : 'Turkish Province' });
             if (matches.length >= 8) break;
           }
         }
         // Check World
         for (const c of WORLD_COUNTRIES) {
           if (!qNorm || normalizeStr(c.name).includes(qNorm) || normalizeStr(c.nameEn).includes(qNorm) || (c.code || '').toLowerCase().includes(qNorm)) {
-            matches.push({ type: 'world', code: c.code, title: `${c.flag || '🌍'} ${c.name}`, sub: c.nameEn });
+            matches.push({ type: 'world', code: c.code, title: `${c.flag || '🌍'} ${getCountryDisplayName(c)}`, sub: getContinentName(c.continent, currentLang) || c.code });
             if (matches.length >= 25) break;
           }
         }
@@ -1394,7 +1414,7 @@ export function renderProfileView(container, onBack) {
                   <span class="trip-arrived-sparkle">✨</span>
                 </div>
                 <div class="trip-arrived-details">
-                  <div class="trip-arrived-title">${escapeHtml(upcomingTrip.destination || 'Seyahat')}</div>
+                  <div class="trip-arrived-title">${escapeHtml(upcomingTrip.destination || (currentLang === 'tr' ? 'Seyahat' : 'Trip'))}</div>
                   <div class="trip-arrived-sub">
                     ${currentLang === 'tr' 
                       ? 'İyi yolculuklar! Bu rotayı şimdi haritana ve pasaportuna mühürleyebilirsin.' 
@@ -1491,7 +1511,7 @@ export function renderProfileView(container, onBack) {
           <div class="trip-target-info">
             <span class="trip-trans-icon">${transIcon}</span>
             <div style="flex:1;min-width:0;">
-              <div class="trip-dest-name">${escapeHtml(upcomingTrip.destination || 'Yeni Rota')}</div>
+              <div class="trip-dest-name">${escapeHtml(upcomingTrip.destination || (currentLang === 'tr' ? 'Yeni Rota' : 'New Trip'))}</div>
               <div class="trip-target-meta">📅 ${new Date(upcomingTrip.date).toLocaleString(currentLang === 'tr' ? 'tr-TR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })}${upcomingTrip.notes ? ` • <i>"${escapeHtml(upcomingTrip.notes)}"</i>` : ''}</div>
             </div>
           </div>
@@ -1670,8 +1690,15 @@ export function renderProfileView(container, onBack) {
       }
     } catch (e) {}
 
-    const homeCountryObj = WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || { code: 'TR', flag: '🇹🇷', name: 'Türkiye' };
-    const homeCountryFlagHtml = getCountryFlagHtml(currentHomeCountry, homeCountryObj?.flag, { width: 34, height: 24 });
+    const homeCountryObj = currentHomeCountry
+      ? (WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || null)
+      : null;
+    const homeCountryFlagHtml = homeCountryObj
+      ? getCountryFlagHtml(homeCountryObj.code, homeCountryObj.flag, { width: 34, height: 24 })
+      : '<span style="font-size:1.35rem;line-height:1;">🌍</span>';
+    const homeCountryLabel = homeCountryObj
+      ? (currentLang === 'tr' ? (homeCountryObj.name || homeCountryObj.nameEn) : (homeCountryObj.nameEn || homeCountryObj.name))
+      : (currentLang === 'tr' ? 'Seçilmedi' : 'Not selected — choose in Settings');
 
     const sortedCountries = [...WORLD_COUNTRIES].sort((a, b) => {
       const nameA = currentLang === 'tr' ? (a.name || a.nameEn) : (a.nameEn || a.name);
@@ -1863,7 +1890,7 @@ export function renderProfileView(container, onBack) {
             <button type="button" class="country-picker-trigger" id="country-picker-trigger" aria-expanded="false" aria-haspopup="listbox">
               <div class="country-picker-trigger-content">
                 <span class="country-picker-trigger-flag">${homeCountryFlagHtml}</span>
-                <span class="country-picker-trigger-name">${currentLang === 'tr' ? (homeCountryObj?.name || homeCountryObj?.nameEn) : (homeCountryObj?.nameEn || homeCountryObj?.name)}</span>
+                <span class="country-picker-trigger-name" style="${!homeCountryObj ? 'color:var(--theme-text-muted,#94a3b8);font-weight:500;' : ''}">${escapeHtml(homeCountryLabel)}</span>
               </div>
               <span class="country-picker-trigger-chevron">▾</span>
             </button>
@@ -2261,7 +2288,9 @@ export function renderProfileView(container, onBack) {
     // 4. Language Selection
     contentArea.querySelectorAll('.lang-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        setLanguage(btn.getAttribute('data-lang'));
+        const nextLang = btn.getAttribute('data-lang');
+        setLanguage(nextLang);
+        applyDocumentLanguage(nextLang);
         render();
       });
     });
@@ -2439,11 +2468,13 @@ export function renderProfileView(container, onBack) {
               </label>
             </div>
 
+            <div id="delete-account-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:0.82rem;line-height:1.45;"></div>
+
             <div style="display:flex;gap:10px;">
-              <button type="button" id="delete-account-cancel-btn" style="flex:1;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.9rem;font-weight:600;cursor:pointer;">
+              <button type="button" id="delete-account-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.9rem;font-weight:600;cursor:pointer;">
                 ${currentLang === 'tr' ? 'Vazgeç' : 'Cancel'}
               </button>
-              <button type="button" id="delete-account-confirm-btn" disabled style="flex:1.3;padding:12px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;font-size:0.9rem;font-weight:700;cursor:not-allowed;opacity:0.45;transition:all 0.2s;">
+              <button type="button" id="delete-account-confirm-btn" disabled style="flex:1.3;min-height:44px;padding:12px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;font-size:0.9rem;font-weight:700;cursor:not-allowed;opacity:0.45;transition:all 0.2s;">
                 ${currentLang === 'tr' ? 'Hesabımı Kalıcı Sil' : 'Permanently Delete'}
               </button>
             </div>
@@ -2457,44 +2488,24 @@ export function renderProfileView(container, onBack) {
       const confirmBtn = backdrop.querySelector('#delete-account-confirm-btn');
       const cancelBtn = backdrop.querySelector('#delete-account-cancel-btn');
       const bodyEl = backdrop.querySelector('#delete-account-modal-body');
+      const initialErrEl = backdrop.querySelector('#delete-account-error');
+      let isProcessingDelete = false;
 
-      checkEl?.addEventListener('change', () => {
-        if (checkEl.checked) {
-          confirmBtn.disabled = false;
-          confirmBtn.style.opacity = '1';
-          confirmBtn.style.cursor = 'pointer';
-        } else {
-          confirmBtn.disabled = true;
-          confirmBtn.style.opacity = '0.45';
-          confirmBtn.style.cursor = 'not-allowed';
-        }
-      });
+      const closeModalSafe = () => {
+        if (!isProcessingDelete) backdrop.remove();
+      };
 
-      cancelBtn?.addEventListener('click', () => backdrop.remove());
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.remove();
-      });
-
-      confirmBtn?.addEventListener('click', async () => {
-        if (!checkEl?.checked) return;
-        confirmBtn.disabled = true;
-        cancelBtn.disabled = true;
-        confirmBtn.textContent = currentLang === 'tr' ? 'Siliniyor...' : 'Deleting...';
-
+      const finalizeLocalAccountDeletion = async () => {
         try {
-          await deleteUserCloudAccountData();
-        } catch (err) {
-          console.warn('Account deletion cloud cleanup warning:', err);
-        }
-
-        try {
-          await resetTravelData();
+          await resetTravelData({ skipCloudSync: true });
           localStorage.removeItem('gv_logged_in');
           localStorage.removeItem('gv_profile');
+          localStorage.removeItem('gv_admin_active');
+          localStorage.removeItem('gv_data_owner_key');
           sessionStorage.removeItem('gv_logged_in');
           sessionStorage.removeItem('gv_profile');
-        } catch (err) {
-          console.warn('Local storage cleanup warning:', err);
+        } catch (cleanupErr) {
+          console.warn('Local storage cleanup warning:', cleanupErr);
         }
 
         if (bodyEl) {
@@ -2509,7 +2520,7 @@ export function renderProfileView(container, onBack) {
                   ? 'Hesabınız ve tüm kişisel verileriniz sunucularımızdan ve bu cihazdan başarıyla kaldırıldı.'
                   : 'Your account and all personal data have been permanently removed from our servers and this device.'}
               </p>
-              <button type="button" id="delete-account-done-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#22c55e;color:#052e16;font-size:0.92rem;font-weight:800;cursor:pointer;">
+              <button type="button" id="delete-account-done-btn" style="width:100%;min-height:44px;padding:12px 16px;border-radius:12px;border:none;background:#22c55e;color:#052e16;font-size:0.92rem;font-weight:800;cursor:pointer;">
                 ${currentLang === 'tr' ? 'Tamam (Giriş Ekranına Dön)' : 'Done (Return to Sign In)'}
               </button>
             </div>
@@ -2519,6 +2530,257 @@ export function renderProfileView(container, onBack) {
           });
         } else {
           window.location.reload();
+        }
+      };
+
+      const getReauthProviderId = () => {
+        const providerIds = (auth?.currentUser?.providerData || []).map(p => p?.providerId).filter(Boolean);
+        if (providerIds.includes('apple.com')) return 'apple.com';
+        if (providerIds.includes('google.com')) return 'google.com';
+        if (providerIds.includes('password')) return 'password';
+        const rawProvider = String(userProfile?.authProvider || '').toLowerCase();
+        if (rawProvider.includes('apple')) return 'apple.com';
+        if (rawProvider.includes('google')) return 'google.com';
+        return 'password';
+      };
+
+      const getReauthErrorMessage = (err) => {
+        const code = String(err?.code || '').toLowerCase();
+        const msg = String(err?.message || '').toLowerCase();
+        if (err?.message === 'OFFLINE_REQUIRED') {
+          return currentLang === 'tr'
+            ? 'Bulut hesabınızı kalıcı olarak silmek için internet bağlantısı gereklidir.'
+            : 'An internet connection is required to permanently delete your cloud account.';
+        }
+        if (err?.message === 'AUTH_SESSION_EXPIRED' || code === 'auth/no-current-user' || err?.message === 'NO_CURRENT_USER') {
+          return currentLang === 'tr'
+            ? 'Oturum süreniz doldu. Bulut hesabınızı kalıcı olarak silmek için lütfen çıkış yapıp tekrar giriş yapın.'
+            : 'Your sign-in session has expired. Please sign out and sign in again to permanently delete your cloud account.';
+        }
+        if (
+          code.includes('cancelled') ||
+          code.includes('popup-closed-by-user') ||
+          code.includes('cancelled-popup-request') ||
+          msg.includes('cancelled')
+        ) {
+          return currentLang === 'tr'
+            ? 'Kimlik doğrulama iptal edildi. Hesabınız silinmedi ve verileriniz güvende.'
+            : 'Verification was cancelled. Your account was not deleted and your data remains safe.';
+        }
+        if (
+          code.includes('wrong-password') ||
+          code.includes('invalid-credential') ||
+          code.includes('invalid-login-credentials') ||
+          code === 'auth/password-required' ||
+          msg === 'password_required'
+        ) {
+          return currentLang === 'tr'
+            ? 'Girilen şifre hatalı. Lütfen şifrenizi kontrol edip tekrar deneyin.'
+            : 'Incorrect password. Please check your password and try again.';
+        }
+        if (code.includes('too-many-requests')) {
+          return currentLang === 'tr'
+            ? 'Çok fazla başarısız deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.'
+            : 'Too many failed attempts. Please wait a moment and try again.';
+        }
+        if (code.includes('network-request-failed')) {
+          return currentLang === 'tr'
+            ? 'İnternet bağlantısı hatası. Bağlantınızı kontrol edip tekrar deneyin.'
+            : 'Network error. Please check your internet connection and try again.';
+        }
+        return currentLang === 'tr'
+          ? 'Kimlik doğrulama tamamlanamadı. Hesabınız korunuyor; lütfen tekrar deneyin.'
+          : 'Identity verification could not be completed. Your account remains safe; please try again.';
+      };
+
+      const renderReauthStep = () => {
+        if (!bodyEl) return;
+        const providerId = getReauthProviderId();
+        const isApple = providerId === 'apple.com';
+        const isGoogle = providerId === 'google.com';
+        const isPassword = !isApple && !isGoogle;
+
+        const titleText = isApple
+          ? (currentLang === 'tr' ? 'Güvenlik için Apple ile kimliğinizi doğrulayın' : 'Verify your identity with Apple to complete deletion')
+          : isGoogle
+            ? (currentLang === 'tr' ? 'Güvenlik için Google ile kimliğinizi doğrulayın' : 'Verify your identity with Google to complete deletion')
+            : (currentLang === 'tr' ? 'Güvenlik için mevcut şifrenizi girin' : 'Enter your current password to verify');
+
+        const descText = currentLang === 'tr'
+          ? 'Hesabınızı kalıcı olarak silmeden önce güvenliğiniz için yakın zamanda giriş yaptığınızı doğrulamamız gerekiyor.'
+          : 'For your security, please verify your recent sign-in before permanently deleting your account.';
+
+        const actionBtnLabel = isApple
+          ? (currentLang === 'tr' ? '🍎 Apple ile Doğrula & Sil' : '🍎 Verify with Apple & Delete')
+          : isGoogle
+            ? (currentLang === 'tr' ? '🔐 Google ile Doğrula & Sil' : '🔐 Verify with Google & Delete')
+            : (currentLang === 'tr' ? 'Doğrula ve Hesabı Sil' : 'Verify & Delete Account');
+
+        bodyEl.innerHTML = `
+          <div>
+            <div style="display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);margin-bottom:14px;">
+              <span style="font-size:1.25rem;line-height:1.2;">🔐</span>
+              <div>
+                <div style="font-size:0.9rem;font-weight:700;color:#fbbf24;margin-bottom:4px;">${escapeHtml(titleText)}</div>
+                <div style="font-size:0.8rem;color:#cbd5e1;line-height:1.45;">${escapeHtml(descText)}</div>
+              </div>
+            </div>
+
+            ${isPassword ? `
+              <div style="margin-bottom:14px;">
+                <label for="delete-reauth-password" style="display:block;font-size:0.8rem;font-weight:600;color:#cbd5e1;margin-bottom:6px;">
+                  ${currentLang === 'tr' ? 'Mevcut Şifreniz' : 'Current Password'}
+                </label>
+                <input type="password" id="delete-reauth-password" autocomplete="current-password" placeholder="${currentLang === 'tr' ? 'Şifrenizi girin...' : 'Enter your password...'}" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.95);color:#f8fafc;font-size:0.92rem;outline:none;" />
+              </div>
+            ` : ''}
+
+            <div id="delete-reauth-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:0.82rem;line-height:1.45;"></div>
+
+            <div style="display:flex;gap:10px;">
+              <button type="button" id="delete-reauth-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.88rem;font-weight:600;cursor:pointer;">
+                ${currentLang === 'tr' ? 'Vazgeç' : 'Cancel'}
+              </button>
+              <button type="button" id="delete-reauth-submit-btn" style="flex:1.4;min-height:44px;padding:12px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;font-size:0.88rem;font-weight:700;cursor:pointer;">
+                ${actionBtnLabel}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const pwdInput = bodyEl.querySelector('#delete-reauth-password');
+        const reauthErrEl = bodyEl.querySelector('#delete-reauth-error');
+        const reauthCancelBtn = bodyEl.querySelector('#delete-reauth-cancel-btn');
+        const reauthSubmitBtn = bodyEl.querySelector('#delete-reauth-submit-btn');
+
+        if (pwdInput) setTimeout(() => pwdInput.focus(), 50);
+
+        reauthCancelBtn?.addEventListener('click', closeModalSafe);
+
+        const handleReauthSubmit = async () => {
+          if (isProcessingDelete) return;
+          if (reauthErrEl) {
+            reauthErrEl.style.display = 'none';
+            reauthErrEl.textContent = '';
+          }
+
+          let passwordVal = '';
+          if (isPassword) {
+            passwordVal = pwdInput?.value || '';
+            if (!passwordVal) {
+              if (reauthErrEl) {
+                reauthErrEl.textContent = currentLang === 'tr' ? 'Lütfen mevcut şifrenizi girin.' : 'Please enter your current password.';
+                reauthErrEl.style.display = 'block';
+              }
+              pwdInput?.focus();
+              return;
+            }
+          }
+
+          isProcessingDelete = true;
+          if (reauthSubmitBtn) {
+            reauthSubmitBtn.disabled = true;
+            reauthSubmitBtn.style.opacity = '0.7';
+            reauthSubmitBtn.textContent = currentLang === 'tr' ? 'Doğrulanıyor...' : 'Verifying...';
+          }
+          if (reauthCancelBtn) reauthCancelBtn.disabled = true;
+          if (pwdInput) pwdInput.disabled = true;
+
+          try {
+            await reauthenticateCurrentUser(isPassword ? { password: passwordVal } : {});
+            if (reauthSubmitBtn) {
+              reauthSubmitBtn.textContent = currentLang === 'tr' ? 'Hesap Siliniyor...' : 'Deleting Account...';
+            }
+            await deleteUserCloudAccountData({ skipFreshnessCheck: true });
+            isProcessingDelete = false;
+            await finalizeLocalAccountDeletion();
+          } catch (reauthErr) {
+            isProcessingDelete = false;
+            if (reauthSubmitBtn) {
+              reauthSubmitBtn.disabled = false;
+              reauthSubmitBtn.style.opacity = '1';
+              reauthSubmitBtn.textContent = actionBtnLabel;
+            }
+            if (reauthCancelBtn) reauthCancelBtn.disabled = false;
+            if (pwdInput) {
+              pwdInput.disabled = false;
+              pwdInput.focus();
+            }
+            if (reauthErrEl) {
+              reauthErrEl.textContent = getReauthErrorMessage(reauthErr);
+              reauthErrEl.style.display = 'block';
+            }
+          }
+        };
+
+        reauthSubmitBtn?.addEventListener('click', handleReauthSubmit);
+        pwdInput?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleReauthSubmit();
+          }
+        });
+      };
+
+      checkEl?.addEventListener('change', () => {
+        if (checkEl.checked) {
+          confirmBtn.disabled = false;
+          confirmBtn.style.opacity = '1';
+          confirmBtn.style.cursor = 'pointer';
+        } else {
+          confirmBtn.disabled = true;
+          confirmBtn.style.opacity = '0.45';
+          confirmBtn.style.cursor = 'not-allowed';
+        }
+      });
+
+      cancelBtn?.addEventListener('click', closeModalSafe);
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeModalSafe();
+      });
+
+      confirmBtn?.addEventListener('click', async () => {
+        if (!checkEl?.checked || isProcessingDelete) return;
+        isProcessingDelete = true;
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        confirmBtn.textContent = currentLang === 'tr' ? 'Siliniyor...' : 'Deleting...';
+        if (initialErrEl) {
+          initialErrEl.style.display = 'none';
+          initialErrEl.textContent = '';
+        }
+
+        try {
+          await deleteUserCloudAccountData();
+          isProcessingDelete = false;
+          await finalizeLocalAccountDeletion();
+        } catch (err) {
+          isProcessingDelete = false;
+          if (err?.message === 'RECENT_LOGIN_REQUIRED' || err?.code === 'auth/requires-recent-login') {
+            renderReauthStep();
+            return;
+          }
+          console.warn('Account deletion failed; local session preserved:', err);
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+          confirmBtn.style.opacity = '1';
+          confirmBtn.textContent = currentLang === 'tr' ? 'Hesabımı Kalıcı Sil' : 'Permanently Delete';
+          if (initialErrEl) {
+            if (err?.message === 'OFFLINE_REQUIRED') {
+              initialErrEl.textContent = currentLang === 'tr'
+                ? 'Bulut hesabınızı kalıcı olarak silmek için internet bağlantısı gereklidir.'
+                : 'An internet connection is required to permanently delete your cloud account.';
+            } else if (err?.message === 'AUTH_SESSION_EXPIRED') {
+              initialErrEl.textContent = currentLang === 'tr'
+                ? 'Oturum süreniz doldu. Bulut hesabınızı kalıcı olarak silmek için lütfen çıkış yapıp tekrar giriş yapın.'
+                : 'Your sign-in session has expired. Please sign out and sign in again to permanently delete your cloud account.';
+            } else {
+              initialErrEl.textContent = currentLang === 'tr'
+                ? 'Hesap silme işlemi tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin; verileriniz korundu.'
+                : 'Account deletion could not be completed. Please check your connection and try again; your data remains safe.';
+            }
+            initialErrEl.style.display = 'block';
+          }
         }
       });
     };
@@ -2616,7 +2878,7 @@ export function renderProfileView(container, onBack) {
                     </div>
                     <div class="challenge-progress-labels">
                       <span class="ch-count">${ch.count} / ${ch.total} ${currentLang === 'tr' ? 'Ülke' : 'Countries'}</span>
-                      <span class="ch-percent">%${ch.percentage}</span>
+                      <span class="ch-percent">${currentLang === 'tr' ? `%${ch.percentage}` : `${ch.percentage}%`}</span>
                     </div>
                   </div>
 
@@ -2692,11 +2954,12 @@ export function renderProfileView(container, onBack) {
     // Turkey provinces
     Object.entries(storageData.turkeyVisits || {}).forEach(([pid, data]) => {
       if (data.status === 'planned' || data.status === 'wishlist' || data.status === 'target') {
-        const prov = TURKEY_PROVINCES.find(p => p.id === pid) || { id: pid, name: `İl ${pid}` };
+        const prov = TURKEY_PROVINCES.find(p => String(p.id) === String(pid) || String(p.id).padStart(2, '0') === String(pid).padStart(2, '0'))
+          || { id: pid, name: currentLang === 'tr' ? `İl ${pid}` : `Province ${pid}` };
         bucketItems.push({
           id: `TR::${pid}`,
           name: prov.name,
-          sub: 'Türkiye',
+          sub: currentLang === 'tr' ? 'Türkiye' : 'Turkey',
           flag: '🇹🇷',
           status: data.status === 'target' ? 'planned' : data.status,
           type: 'province'
@@ -2711,7 +2974,7 @@ export function renderProfileView(container, onBack) {
         bucketItems.push({
           id: code,
           name: getCountryDisplayName(c),
-          sub: c.continent || 'Dünya',
+          sub: getContinentName(c.continent, currentLang) || (currentLang === 'tr' ? 'Dünya' : 'World'),
           flag: code.toUpperCase() === 'IL' ? '' : `https://flagcdn.com/w40/${code.toLowerCase()}.png`,
           status: data.status === 'target' ? 'planned' : data.status,
           type: 'country'
@@ -2764,8 +3027,8 @@ export function renderProfileView(container, onBack) {
                     </div>
                     ${statusBadge}
                     <div class="bucket-order-btns">
-                      <button type="button" class="bucket-move-btn btn-up" data-idx="${index}" ${index === 0 ? 'disabled' : ''} title="Yukarı">▲</button>
-                      <button type="button" class="bucket-move-btn btn-down" data-idx="${index}" ${index === bucketItems.length - 1 ? 'disabled' : ''} title="Aşağı">▼</button>
+                      <button type="button" class="bucket-move-btn btn-up" data-idx="${index}" ${index === 0 ? 'disabled' : ''} title="${currentLang === 'tr' ? 'Yukarı' : 'Move Up'}">▲</button>
+                      <button type="button" class="bucket-move-btn btn-down" data-idx="${index}" ${index === bucketItems.length - 1 ? 'disabled' : ''} title="${currentLang === 'tr' ? 'Aşağı' : 'Move Down'}">▼</button>
                       <button type="button" class="bucket-delete-btn" data-id="${escapeHtml(item.id)}" title="${currentLang === 'tr' ? 'Listeden Çıkar' : 'Remove from List'}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:6px;color:#ef4444;padding:4px 8px;cursor:pointer;font-size:0.9rem;">🗑</button>
                     </div>
                   </div>
@@ -2924,21 +3187,24 @@ export function renderProfileView(container, onBack) {
                     ${allianceAirlines.map(airline => {
                       const uData = userAirlines[airline.id] || {};
                       const isFlown = !!uData.flown;
+                      const airlineDisplayName = currentLang === 'en'
+                        ? ({ 'Türk Hava Yolları': 'Turkish Airlines', 'Pegasus Hava Yolları': 'Pegasus Airlines' }[airline.name] || airline.nameEn || airline.name)
+                        : airline.name;
                       return `
                         <div class="airline-card ${isFlown ? 'active' : ''}" data-id="${airline.id}" style="cursor:pointer;">
                           <div class="airline-top">
                             <div class="airline-logo-badge">
                               <img src="https://images.kiwi.com/airlines/64/${airline.code}.png"
-                                   alt="${escapeHtml(airline.name)}"
+                                   alt="${escapeHtml(airlineDisplayName)}"
                                    class="airline-logo-img"
                                    loading="lazy"
                                    onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" />
                               <span class="airline-flag-fallback" style="display:none;">${airline.flag}</span>
                             </div>
                             <span class="airline-code">${airline.code}</span>
-                            <button type="button" class="airline-check-btn ${isFlown ? 'checked' : ''}" aria-label="Seç">${isFlown ? '✓' : ''}</button>
+                            <button type="button" class="airline-check-btn ${isFlown ? 'checked' : ''}" aria-label="${currentLang === 'tr' ? 'Seç' : 'Select'}">${isFlown ? '✓' : ''}</button>
                           </div>
-                          <div class="airline-name">${escapeHtml(airline.name)}</div>
+                          <div class="airline-name">${escapeHtml(airlineDisplayName)}</div>
                         </div>
                       `;
                     }).join('')}
@@ -2991,10 +3257,22 @@ export function renderProfileView(container, onBack) {
                     ${familyModels.map(model => {
                       const isFlown = !!userAircraft[model.id]?.flown;
                       const isDetailOpen = expandedAircraftDetails.has(model.id);
-                      const blueprintSvg = getAircraftBlueprint(model.id);
-                      const shortType = model.type
-                        ? model.type.replace(' Yolcu Uçağı', '').replace('Çift Motorlu ', '').replace('Dört Motorlu ', '')
+                      const blueprintSvg = getAircraftBlueprint(model.id, currentLang);
+                      const rawModelType = currentLang === 'en' ? (model.typeEn || model.type) : model.type;
+                      const shortType = rawModelType
+                        ? rawModelType
+                          .replace(' Yolcu Uçağı', '')
+                          .replace('Çift Motorlu ', '')
+                          .replace('Dört Motorlu ', '')
+                          .replace(' Airliner', '')
+                          .replace('Twin-Engine ', '')
+                          .replace('Quad-Engine ', '')
                         : '';
+                      const modelCountry = currentLang === 'en'
+                        ? (model.countryEn || getAirlineCountryLabel(model.country, currentLang) || '-')
+                        : (model.country || '-');
+                      const modelBadge = currentLang === 'en' ? (model.badgeEn || model.badge) : model.badge;
+                      const modelDesc = currentLang === 'en' ? (model.descEn || model.desc) : model.desc;
 
                       return `
                         <div class="aircraft-row-wrapper">
@@ -3023,7 +3301,7 @@ export function renderProfileView(container, onBack) {
                               <div class="aircraft-detail-header-row">
                                 <div class="aircraft-detail-header-left">
                                   <span class="hud-tech-badge">✈️ ${currentLang === 'tr' ? 'TEKNİK VERİLER & KROKİ' : 'TECHNICAL SPECS'}</span>
-                                  <span class="hud-country-pill">${model.country || '-'}</span>
+                                  <span class="hud-country-pill">${escapeHtml(modelCountry)}</span>
                                 </div>
                                 <button type="button" class="aircraft-tech-flown-btn ${isFlown ? 'flown' : ''}" data-action="toggle-flown" data-model="${model.id}" title="${isFlown ? (currentLang === 'tr' ? 'Bu uçak modeline bindin (+)' : 'Flown (+)') : (currentLang === 'tr' ? 'Bu uçak modeline binilmedi (–)' : 'Not flown (–)')}">
                                   <span class="aircraft-flown-symbol">${isFlown ? '+' : '–'}</span>
@@ -3033,7 +3311,7 @@ export function renderProfileView(container, onBack) {
                               <div class="aircraft-blueprint-wrap">
                                 <div class="aircraft-blueprint-art">
                                   ${blueprintSvg}
-                                  <div class="aircraft-badge" style="color:${model.color};border-color:${model.color}44;">${model.badge}</div>
+                                  <div class="aircraft-badge" style="color:${model.color};border-color:${model.color}44;">${escapeHtml(modelBadge || '')}</div>
                                 </div>
                                 <div class="aircraft-telemetry-hud">
                                   <div class="hud-grid-compact">
@@ -3065,7 +3343,7 @@ export function renderProfileView(container, onBack) {
                                 </div>
                               </div>
                               <div class="aircraft-card-content" style="padding:12px;">
-                                <div class="aircraft-desc" style="font-size:0.8rem;color:var(--theme-text-muted,#94a3b8);line-height:1.4;">${model.desc}</div>
+                                <div class="aircraft-desc" style="font-size:0.8rem;color:var(--theme-text-muted,#94a3b8);line-height:1.4;">${escapeHtml(modelDesc || '')}</div>
                               </div>
                             </div>
                           ` : ''}
@@ -3232,8 +3510,8 @@ export function renderProfileView(container, onBack) {
 
             <!-- Demographics Highlight Row -->
             <div class="poster-demographics-row">
-              <span>🌐 ${currentLang === 'tr' ? 'Karasal Alan' : 'Land Area'}: <strong>%${stats.landAreaPercent || 0}</strong></span>
-              <span>👥 ${currentLang === 'tr' ? 'Dünya Nüfusu' : 'World Population'}: <strong>%${stats.populationPercent || 0}</strong></span>
+              <span>🌐 ${currentLang === 'tr' ? 'Karasal Alan' : 'Land Area'}: <strong>${currentLang === 'tr' ? `%${stats.landAreaPercent || 0}` : `${stats.landAreaPercent || 0}%`}</strong></span>
+              <span>👥 ${currentLang === 'tr' ? 'Dünya Nüfusu' : 'World Population'}: <strong>${currentLang === 'tr' ? `%${stats.populationPercent || 0}` : `${stats.populationPercent || 0}%`}</strong></span>
             </div>
 
             <!-- Visited Countries Flags Grid (Sadece Bayraklar) -->
@@ -3322,7 +3600,9 @@ export function renderProfileView(container, onBack) {
       try {
         const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
-        const fileName = `Gezgin-Seyahat-Posteri-${cleanName}.png`;
+        const fileName = currentLang === 'tr'
+          ? `Gezgin-Seyahat-Posteri-${cleanName}.png`
+          : `Gezgin-Travel-Poster-${cleanName}.png`;
 
         // Mobil / iOS: Eğer navigator.canShare ile dosya paylaşımı destekleniyorsa doğrudan sistem paylaşım/kaydet menüsünü aç
         const isMobileOrIos = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || isIosDevice();
@@ -3333,7 +3613,7 @@ export function renderProfileView(container, onBack) {
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
               await navigator.share({
                 files: [file],
-                title: 'Gezgin Seyahat Haritam'
+                title: currentLang === 'tr' ? 'Gezgin Seyahat Haritam' : 'My Gezgin Travel Map'
               });
               return;
             }
@@ -3360,18 +3640,24 @@ export function renderProfileView(container, onBack) {
       try {
         const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], 'gezgin-posteri.png', { type: 'image/png' });
+        const file = new File([blob], currentLang === 'tr' ? 'gezgin-posteri.png' : 'gezgin-poster.png', { type: 'image/png' });
+        const shareTitle = currentLang === 'tr'
+          ? `${profile.username} - Gezgin Seyahat Haritası`
+          : `${profile.username} - Gezgin Travel Map`;
+        const shareText = currentLang === 'tr'
+          ? 'Gezdiğim yerleri incele! 🌍'
+          : 'Check out the places I\'ve traveled! 🌍';
         if (navigator.canShare && !navigator.canShare({ files: [file] })) {
           // Fallback to text/url sharing
           await navigator.share({
-            title: `${profile.username} - Gezgin Seyahat Haritası`,
-            text: `Gezdiğim yerleri incele! 🌍`,
+            title: shareTitle,
+            text: shareText,
             url: window.location.href
           });
         } else {
           await navigator.share({
-            title: `${profile.username} - Gezgin Seyahat Haritası`,
-            text: `Gezdiğim yerleri incele! 🌍`,
+            title: shareTitle,
+            text: shareText,
             files: [file]
           });
         }
@@ -3401,6 +3687,87 @@ export function renderProfileView(container, onBack) {
     }
 
     const isYesil = passportType === 'yesil';
+    const currentHomeCountry = getHomeCountry();
+    const homeCountryObj = currentHomeCountry
+      ? (WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || null)
+      : null;
+    const isTurkishHome = currentHomeCountry === 'TR';
+    const isTurkishClassicCover = isTurkishHome && currentLang === 'tr';
+    const passportLocale = currentLang === 'tr' ? 'tr-TR' : 'en-US';
+    const homeCountryUpper = homeCountryObj
+      ? getCountryDisplayName(homeCountryObj).toLocaleUpperCase(passportLocale)
+      : '';
+
+    const passportCoverCountry = isTurkishClassicCover
+      ? 'TÜRKİYE CUMHURİYETİ'
+      : (homeCountryObj ? homeCountryUpper : 'WORLD TRAVELER');
+    const passportCoverSub = currentLang === 'tr' ? 'PASAPORT' : 'PASSPORT';
+    const passportCoverBadge = isTurkishHome
+      ? (isYesil
+        ? (currentLang === 'tr' ? 'HUSUSİ DAMGALI (YEŞİL)' : 'SPECIAL PASSPORT (GREEN)')
+        : (currentLang === 'tr' ? 'UMUMA MAHSUS (BORDO)' : 'ORDINARY PASSPORT (BURGUNDY)'))
+      : (homeCountryObj
+        ? `${homeCountryObj.code} • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'TRAVELER PASSPORT'}`
+        : (currentLang === 'tr' ? 'KÜRESEL GEZGİN PASAPORTU' : 'GLOBAL TRAVELER PASSPORT'));
+    const passportCoverBottomLeft = isTurkishClassicCover ? 'REPUBLIC OF TÜRKIYE' : 'GEZGİN';
+    const passportCoverBottomRight = isTurkishClassicCover
+      ? 'PASSPORT'
+      : (homeCountryObj ? `${homeCountryObj.code} • PASSPORT` : 'INTL • PASSPORT');
+    const passportIdTitle = isTurkishClassicCover
+      ? 'TÜRKİYE CUMHURİYETİ • BİYOMETRİK KİMLİK'
+      : (homeCountryObj
+        ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'BİYOMETRİK KİMLİK' : 'BIOMETRIC ID'}`
+        : `WORLD TRAVELER • ${currentLang === 'tr' ? 'BİYOMETRİK KİMLİK' : 'BIOMETRIC ID'}`);
+    const passportIsoCode = isTurkishClassicCover
+      ? 'TUR'
+      : (homeCountryObj ? homeCountryObj.code : 'GLOBAL');
+    const passportIdType = `${isTurkishClassicCover ? 'TUR' : (homeCountryObj ? homeCountryObj.code : 'INTL')} / P`;
+    const passportMrzCountry = isTurkishHome
+      ? 'TUR'
+      : (homeCountryObj ? homeCountryObj.code.toUpperCase().padEnd(3, '<').slice(0, 3) : 'INT');
+    const passportFooterTitle = isTurkishClassicCover
+      ? 'TÜRKİYE CUMHURİYETİ PASAPORTU'
+      : (homeCountryObj
+        ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'TRAVELER PASSPORT'}`
+        : `WORLD TRAVELER • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'GEZGİN PASSPORT'}`);
+    const passportCoverCrestSvg = isTurkishHome
+      ? `<svg viewBox="130 130 444 340" class="passport-cover-crest-svg" width="96" height="74">
+          <defs>
+            <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
+            </filter>
+          </defs>
+          <path fill="#facc15" filter="url(#goldShadow)" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
+        </svg>`
+      : `<svg viewBox="0 0 100 100" class="passport-cover-crest-svg" width="84" height="84">
+          <defs>
+            <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
+            </filter>
+          </defs>
+          <g fill="none" stroke="#facc15" stroke-width="2.6" filter="url(#goldShadow)">
+            <circle cx="50" cy="50" r="36"/>
+            <ellipse cx="50" cy="50" rx="18" ry="36"/>
+            <line x1="14" y1="50" x2="86" y2="50"/>
+            <path d="M19 32 Q50 40 81 32"/>
+            <path d="M19 68 Q50 60 81 68"/>
+            <polygon points="50,6 53,13 50,11 47,13" fill="#facc15" stroke="none"/>
+            <polygon points="50,94 53,87 50,89 47,87" fill="#facc15" stroke="none"/>
+          </g>
+        </svg>`;
+    const passportWatermarkSvg = isTurkishHome
+      ? `<svg viewBox="130 130 444 340" class="passport-id-security-crest">
+          <path fill="#0f172a" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
+        </svg>`
+      : `<svg viewBox="0 0 100 100" class="passport-id-security-crest">
+          <g fill="none" stroke="#0f172a" stroke-width="3">
+            <circle cx="50" cy="50" r="38"/>
+            <ellipse cx="50" cy="50" rx="19" ry="38"/>
+            <line x1="12" y1="50" x2="88" y2="50"/>
+            <path d="M18 32 Q50 40 82 32"/>
+            <path d="M18 68 Q50 60 82 68"/>
+          </g>
+        </svg>`;
 
     const userHash = Math.abs(
       (profile.username || 'GEZGIN').split('').reduce((acc, c) => ((acc << 5) - acc) + c.charCodeAt(0), 5381)
@@ -3480,8 +3847,8 @@ export function renderProfileView(container, onBack) {
     };
 
     const safeUserUpper = (profile.username || 'GEZGIN').toUpperCase().replace(/[^A-Z0-9]/g, '').padEnd(20, '<').slice(0, 20);
-    const mrzLine1 = `P<TUR${safeUserUpper}<<<<<<<<<<<<<<<<<<<<<<<<`;
-    const mrzLine2 = `${passportNo}4TUR9501018M3001015<<<<<<<<<<<<<<04`;
+    const mrzLine1 = `P<${passportMrzCountry}${safeUserUpper}<<<<<<<<<<<<<<<<<<<<<<<<`;
+    const mrzLine2 = `${passportNo}4${passportMrzCountry}9501018M3001015<<<<<<<<<<<<<<04`;
 
     // ─── Collect user visas (all of them, not just active) ──
     const userVisas = getUserVisas();
@@ -3514,22 +3881,14 @@ export function renderProfileView(container, onBack) {
                     <div class="passport-cover-top-row">
                       <div class="passport-cover-stars">✦ ✦ ✦</div>
                     </div>
-                    <div class="passport-cover-country">TÜRKİYE CUMHURİYETİ</div>
+                    <div class="passport-cover-country">${escapeHtml(passportCoverCountry)}</div>
 
                     <div class="passport-cover-crest-wrap">
-                      <svg viewBox="130 130 444 340" class="passport-cover-crest-svg" width="96" height="74">
-                        <defs>
-                          <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
-                          </filter>
-                        </defs>
-                        <!-- Authentic Official Republic of Turkey Crescent & Star (Ay-Yıldız) in Gold -->
-                        <path fill="#facc15" filter="url(#goldShadow)" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
-                      </svg>
+                      ${passportCoverCrestSvg}
                     </div>
 
-                    <div class="passport-cover-sub">PASAPORT</div>
-                    <div class="passport-cover-badge">${isYesil ? 'HUSUSİ DAMGALI (YEŞİL)' : 'UMUMA MAHSUS (BORDO)'}</div>
+                    <div class="passport-cover-sub">${passportCoverSub}</div>
+                    <div class="passport-cover-badge">${escapeHtml(passportCoverBadge)}</div>
 
                     <div class="passport-cover-chip-row">
                       <svg viewBox="0 0 32 20" class="passport-cover-chip-svg" width="30" height="18">
@@ -3547,8 +3906,8 @@ export function renderProfileView(container, onBack) {
                     </div>
 
                     <div class="passport-cover-bottom-row">
-                      <span>REPUBLIC OF TÜRKIYE</span>
-                      <span>PASSPORT</span>
+                      <span>${escapeHtml(passportCoverBottomLeft)}</span>
+                      <span>${escapeHtml(passportCoverBottomRight)}</span>
                     </div>
                   </div>
                 </div>
@@ -3558,13 +3917,11 @@ export function renderProfileView(container, onBack) {
                   <!-- Identity Page Pane — High Security Biometric Reproduction -->
                   <div class="passport-id-page">
                     <!-- Background watermark crest -->
-                    <svg viewBox="130 130 444 340" class="passport-id-security-crest">
-                      <path fill="#0f172a" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
-                    </svg>
+                    ${passportWatermarkSvg}
 
                     <div class="passport-id-header">
-                      <span class="id-title">TÜRKİYE CUMHURİYETİ • BİYOMETRİK KİMLİK</span>
-                      <span class="id-type">TUR / P</span>
+                      <span class="id-title">${escapeHtml(passportIdTitle)}</span>
+                      <span class="id-type">${escapeHtml(passportIdType)}</span>
                     </div>
 
                     <div class="passport-id-content">
@@ -3580,7 +3937,7 @@ export function renderProfileView(container, onBack) {
                             <circle cx="12" cy="8" r="3" fill="#facc15"/>
                           </svg>
                         </div>
-                        <div class="passport-photo-watermark">GEZGİN</div>
+                        <div class="passport-photo-watermark">${currentLang === 'tr' ? 'GEZGİN' : 'GEZGIN'}</div>
                       </div>
 
                       <div class="passport-fields-grid">
@@ -3590,15 +3947,15 @@ export function renderProfileView(container, onBack) {
                         </div>
                         <div class="passport-field-item">
                           <span class="f-label">${currentLang === 'tr' ? 'UYRUK / NATIONALITY' : 'NATIONALITY'}</span>
-                          <span class="f-val">TUR</span>
+                          <span class="f-val">${escapeHtml(passportIsoCode)}</span>
                         </div>
                         <div class="passport-field-item full">
                           <span class="f-label">${currentLang === 'tr' ? 'AD SOYAD / FULL NAME' : 'FULL NAME'}</span>
-                          <span class="f-val">${escapeHtml((profile.username || 'GEZGİN').toUpperCase())}</span>
+                          <span class="f-val">${escapeHtml((profile.username || (currentLang === 'tr' ? 'GEZGİN' : 'TRAVELER')).toLocaleUpperCase(passportLocale))}</span>
                         </div>
                         <div class="passport-field-item">
                           <span class="f-label">${currentLang === 'tr' ? 'DÜZENLEYEN / AUTHORITY' : 'AUTHORITY'}</span>
-                          <span class="f-val">GEZGİN APP</span>
+                          <span class="f-val">${currentLang === 'tr' ? 'GEZGİN APP' : 'GEZGIN APP'}</span>
                         </div>
                         <div class="passport-field-item">
                           <span class="f-label">${currentLang === 'tr' ? 'GEÇERLİLİK / VALID UNTIL' : 'VALID UNTIL'}</span>
@@ -3618,7 +3975,7 @@ export function renderProfileView(container, onBack) {
                         <span class="pstat-label">${currentLang === 'tr' ? 'Şehir' : 'Cities'}</span>
                       </div>
                       <div class="passport-stat-card">
-                        <span class="pstat-num">%${stats.worldPercentage}</span>
+                        <span class="pstat-num">${currentLang === 'tr' ? `%${stats.worldPercentage}` : `${stats.worldPercentage}%`}</span>
                         <span class="pstat-label">${currentLang === 'tr' ? 'Dünya' : 'World'}</span>
                       </div>
                       <div class="passport-stat-card">
@@ -3650,7 +4007,7 @@ export function renderProfileView(container, onBack) {
                     japan: { title: 'JAPAN - SHORT STAY VISA', flag: '🇯🇵', color: '#bc002d' },
                     australia: { title: 'AUSTRALIA - VISITOR VISA (600)', flag: '🇦🇺', color: '#00008b' },
                     uae: { title: 'UNITED ARAB EMIRATES', flag: '🇦🇪', color: '#007a3d' },
-                    other: { title: 'VISA / VİZE', flag: '🌍', color: '#374151' }
+                    other: { title: currentLang === 'tr' ? 'VİZE / VISA' : 'VISA', flag: '🌍', color: '#374151' }
                   };
 
                   if (!visa) {
@@ -3669,7 +4026,7 @@ export function renderProfileView(container, onBack) {
                           </button>
                         </div>
                         <div class="passport-page-sheet-footer">
-                          <span>TÜRKİYE CUMHURİYETİ PASAPORTU</span>
+                          <span>${escapeHtml(passportFooterTitle)}</span>
                           <span>${sheetIndex + 1}</span>
                         </div>
                       </div>
@@ -3692,9 +4049,11 @@ export function renderProfileView(container, onBack) {
                   const visaMetadata = {
                     schengen: {
                       countryCode: 'EU',
-                      docTypeEyebrow: 'OFFICIAL VISA • VİZE • SCHENGEN VISUM',
+                      docTypeEyebrow: currentLang === 'tr' ? 'OFFICIAL VISA • VİZE • SCHENGEN VISUM' : 'OFFICIAL VISA • SCHENGEN VISUM',
                       docTitle: 'SCHENGENER STAATEN / SCHENGEN STATES',
-                      consulate: issuingLabel ? `${issuingLabel.toUpperCase()} GENERALKONSULAT` : 'DEUTSCHES GENERALKONSULAT · İSTANBUL',
+                      consulate: issuingLabel
+                        ? `${issuingLabel.toUpperCase()} GENERALKONSULAT`
+                        : (currentLang === 'tr' ? 'DEUTSCHES GENERALKONSULAT · İSTANBUL' : 'DEUTSCHES GENERALKONSULAT'),
                       validFor: 'SCHENGENER STAATEN (SCHENGEN STATES)',
                       typeCode: 'C',
                       headerGrad: isExpired
@@ -3710,9 +4069,9 @@ export function renderProfileView(container, onBack) {
                     },
                     us: {
                       countryCode: 'USA',
-                      docTypeEyebrow: 'NONIMMIGRANT VISA • VİZE',
+                      docTypeEyebrow: currentLang === 'tr' ? 'NONIMMIGRANT VISA • VİZE' : 'NONIMMIGRANT VISA',
                       docTitle: 'UNITED STATES OF AMERICA',
-                      consulate: 'EMBASSY OF THE UNITED STATES · ANKARA',
+                      consulate: isTurkishHome ? 'EMBASSY OF THE UNITED STATES · ANKARA' : 'U.S. DEPARTMENT OF STATE · CONSULAR SECTION',
                       validFor: 'UNITED STATES',
                       typeCode: 'R / B1-B2',
                       headerGrad: isExpired
@@ -3746,7 +4105,7 @@ export function renderProfileView(container, onBack) {
                     },
                     canada: {
                       countryCode: 'CAN',
-                      docTypeEyebrow: 'TEMPORARY RESIDENT VISA • VİZE',
+                      docTypeEyebrow: currentLang === 'tr' ? 'TEMPORARY RESIDENT VISA • VİZE' : 'TEMPORARY RESIDENT VISA',
                       docTitle: 'CANADA / IMMIGRATION',
                       consulate: 'EMBASSY OF CANADA · VISA SECTION',
                       validFor: 'CANADA',
@@ -3766,7 +4125,7 @@ export function renderProfileView(container, onBack) {
                       countryCode: 'JPN',
                       docTypeEyebrow: 'JAPAN VISA • 日本国査証',
                       docTitle: 'JAPAN / SHORT STAY VISA',
-                      consulate: 'CONSULATE-GENERAL OF JAPAN · ISTANBUL',
+                      consulate: isTurkishHome ? 'CONSULATE-GENERAL OF JAPAN · ISTANBUL' : 'MINISTRY OF FOREIGN AFFAIRS OF JAPAN',
                       validFor: 'JAPAN',
                       typeCode: 'AS-1',
                       headerGrad: isExpired
@@ -3818,10 +4177,10 @@ export function renderProfileView(container, onBack) {
                     },
                     other: {
                       countryCode: (visa.singleCountry || 'INT').toUpperCase().slice(0, 3),
-                      docTypeEyebrow: (otherCountryName ? `${otherCountryName.toUpperCase()} · ` : '') + 'OFFICIAL VISA • VİZE',
-                      docTitle: otherCountryName ? `${otherCountryName.toUpperCase()} VISA` : (vTypeInfo.title || 'INTERNATIONAL VISA'),
-                      consulate: otherCountryName ? `EMBASSY / CONSULATE OF ${otherCountryName.toUpperCase()}` : (issuingLabel || 'CONSULAR SECTION'),
-                      validFor: otherCountryName ? otherCountryName.toUpperCase() : (vTypeInfo.title || 'DESTINATION STATE'),
+                      docTypeEyebrow: (otherCountryName ? `${otherCountryName.toLocaleUpperCase(passportLocale)} · ` : '') + (currentLang === 'tr' ? 'OFFICIAL VISA • VİZE' : 'OFFICIAL VISA'),
+                      docTitle: otherCountryName ? `${otherCountryName.toLocaleUpperCase(passportLocale)} VISA` : (vTypeInfo.title || 'INTERNATIONAL VISA'),
+                      consulate: otherCountryName ? `EMBASSY / CONSULATE OF ${otherCountryName.toLocaleUpperCase(passportLocale)}` : (issuingLabel || 'CONSULAR SECTION'),
+                      validFor: otherCountryName ? otherCountryName.toLocaleUpperCase(passportLocale) : (vTypeInfo.title || 'DESTINATION STATE'),
                       typeCode: 'V',
                       headerGrad: isExpired
                         ? 'linear-gradient(135deg, #4b5563 0%, #374151 100%)'
@@ -3829,20 +4188,20 @@ export function renderProfileView(container, onBack) {
                       starsRing: '★ ★ ★',
                       watermark: (otherCountryObj && otherCountryObj.code !== 'IL' && otherCountryObj.flag) ? otherCountryObj.flag : '🌍',
                       stampColor: '#1e293b',
-                      stampTop: otherCountryName ? `${otherCountryName.toUpperCase()} EMBASSY` : 'CONSULAR OFFICE',
+                      stampTop: otherCountryName ? `${otherCountryName.toLocaleUpperCase(passportLocale)} EMBASSY` : 'CONSULAR OFFICE',
                       stampCenter: (otherCountryObj && otherCountryObj.code !== 'IL' && otherCountryObj.flag) ? otherCountryObj.flag : '🏛️',
                       stampBottom: 'VISA SECTION',
                       flagSvg: (otherCountryObj && otherCountryObj.code !== 'IL' && otherCountryObj.flag) ? `<span style="font-size:1.6rem;line-height:1;">${escapeHtml(otherCountryObj.flag)}</span>` : `<span style="font-size:1.5rem;line-height:1;">🌍</span>`
                     }
                   };
                   const vMeta = visaMetadata[(visa.visaType || 'other').toLowerCase()] || visaMetadata.other;
-                  const issuingCity = visa.issuingCity || (currentLang === 'tr' ? 'İSTANBUL' : 'ISTANBUL');
+                  const issuingCity = visa.issuingCity || (isTurkishHome ? (currentLang === 'tr' ? 'İSTANBUL' : 'ISTANBUL') : (homeCountryObj ? homeCountryUpper : 'CONSULATE'));
                   const issueDateFmt = formatDate(visa.issueDate || visa.validFrom || '');
-                  const remarksText = visa.notes || (visa.visaType === 'schengen' ? 'TOURISM · BİREYSEL TURİSTİK · NO WORK' : (visa.visaType === 'us' ? 'B1/B2 · BUSINESS & PLEASURE' : 'TOURIST / VISITOR'));
-                  const fullName = (profile.username || 'GEZGİN').toUpperCase();
+                  const remarksText = visa.notes || (visa.visaType === 'schengen' ? (currentLang === 'tr' ? 'TOURISM · BİREYSEL TURİSTİK · NO WORK' : 'TOURISM · VISITOR · NO WORK') : (visa.visaType === 'us' ? 'B1/B2 · BUSINESS & PLEASURE' : 'TOURIST / VISITOR'));
+                  const fullName = (profile.username || (currentLang === 'tr' ? 'GEZGİN' : 'TRAVELER')).toLocaleUpperCase(passportLocale);
                   const mrzVCode = (visaNo || 'D00000000').replace(/[^A-Z0-9]/g, '').padEnd(9, '<').slice(0, 9);
                   const mrzLine1V = `VN<${vMeta.countryCode.padEnd(3,'<').slice(0,3)}${safeUserUpper.slice(0,8)}<<${fullName.replace(/[^A-Z]/g,'').padEnd(16,'<').slice(0,16)}<<<<<<<<<<<<<<<<<<`.slice(0, 44);
-                  const mrzLine2V = `${mrzVCode}0TUR9501018${entriesLabel.slice(0,1)}${durationLabel}<<<<<<<<<<<<<<02`.slice(0, 44);
+                  const mrzLine2V = `${mrzVCode}0${passportMrzCountry}9501018${entriesLabel.slice(0,1)}${durationLabel}<<<<<<<<<<<<<<02`.slice(0, 44);
 
                   return `
                     <div class="passport-page-sheet passport-visa-sheet pv3-sheet" data-page-index="${sheetIndex}">
@@ -3911,7 +4270,7 @@ export function renderProfileView(container, onBack) {
                                 ? `<img src="${sanitizePhotoUrl(profile.photoUrl)}" alt="" class="pv-photo-img"/>`
                                 : `<div class="pv-avatar-fallback">${escapeHtml(profile.avatar || '🧭')}</div>`
                               }
-                              <div class="pv-photo-label">PHOTO / FOTOĞRAF</div>
+                              <div class="pv-photo-label">${currentLang === 'tr' ? 'FOTOĞRAF / PHOTO' : 'PHOTO'}</div>
                             </div>
 
                             <!-- Consular Ink Stamp (Overlapping corner of photo) -->
@@ -4010,7 +4369,7 @@ export function renderProfileView(container, onBack) {
                           </div>
                           <div class="pv-security-legal-note">
                             <span>VALID ONLY WITH OFFICIAL PASSPORT</span>
-                            <span>SADECE RESMİ PASAPORT İLE BİRLİKTE GEÇERLİDİR</span>
+                            ${currentLang === 'tr' ? '<span>SADECE RESMİ PASAPORT İLE BİRLİKTE GEÇERLİDİR</span>' : ''}
                           </div>
                         </div>
 
@@ -4021,11 +4380,11 @@ export function renderProfileView(container, onBack) {
                         </div>
 
                         <!-- Expired Stamp Overlay -->
-                        ${isExpired ? `<div class="pv-expired-stamp-overlay"><span>EXPIRED</span><span>SÜRESİ DOLDU</span></div>` : ''}
+                        ${isExpired ? `<div class="pv-expired-stamp-overlay"><span>EXPIRED</span>${currentLang === 'tr' ? '<span>SÜRESİ DOLDU</span>' : ''}</div>` : ''}
                       </div>
 
                       <div class="passport-page-sheet-footer">
-                        <span>TÜRKİYE CUMHURİYETİ PASAPORTU</span>
+                        <span>${escapeHtml(passportFooterTitle)}</span>
                         <span>${sheetIndex + 1}</span>
                       </div>
                     </div>
@@ -4075,7 +4434,7 @@ export function renderProfileView(container, onBack) {
                             return `
                               <div class="passport-stamp-cell ${visitCount > 1 ? 'has-multi-visits' : ''}" data-ccode="${cCode}" title="${visitCount > 1 ? (currentLang === 'tr' ? `${visitCount} farklı seyahat — Damgaları görmek ve seçmek için tıkla` : `${visitCount} visits — Click to inspect and select stamp`) : (currentLang === 'tr' ? 'Damgayı yakından incele' : 'Inspect stamp')}">
                                 ${visitCount > 1 ? `
-                                  <div class="stamp-multiplier-badge" data-ccode="${cCode}" title="${visitCount} farklı ziyaret">
+                                  <div class="stamp-multiplier-badge" data-ccode="${cCode}" title="${visitCount} ${currentLang === 'tr' ? 'farklı ziyaret' : 'visits'}">
                                     <span class="multiplier-x">x</span><span class="multiplier-num">${visitCount}</span>
                                   </div>
                                 ` : ''}
@@ -4124,7 +4483,7 @@ export function renderProfileView(container, onBack) {
                       `}
 
                       <div class="passport-page-sheet-footer">
-                        <span>TÜRKİYE CUMHURİYETİ PASAPORTU</span>
+                        <span>${escapeHtml(passportFooterTitle)}</span>
                         <span>${pageNum}</span>
                       </div>
                     </div>
@@ -4146,7 +4505,7 @@ export function renderProfileView(container, onBack) {
             </div>
             <div class="passport-dots-row" id="passport-dots-row">
               ${Array.from({ length: totalPages }).map((_, i) => `
-                <button type="button" class="passport-dot-btn ${i === 0 ? 'active' : ''}" data-page="${i}" aria-label="Sayfa ${i + 1}"></button>
+                <button type="button" class="passport-dot-btn ${i === 0 ? 'active' : ''}" data-page="${i}" aria-label="${currentLang === 'tr' ? 'Sayfa' : 'Page'} ${i + 1}"></button>
               `).join('')}
             </div>
           </div>
@@ -4375,7 +4734,9 @@ export function renderProfileView(container, onBack) {
         const dataUrl = await toPng(activeSheet, { quality: 0.95, pixelRatio: 2 });
         const link = document.createElement('a');
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
-        link.download = `Gezgin-Pasaportum-${cleanName}-Sayfa${currentPage + 1}.png`;
+        link.download = currentLang === 'tr'
+          ? `Gezgin-Pasaportum-${cleanName}-Sayfa${currentPage + 1}.png`
+          : `Gezgin-Passport-${cleanName}-Page${currentPage + 1}.png`;
         link.href = dataUrl;
         link.click();
       } catch (err) {
@@ -4391,17 +4752,23 @@ export function renderProfileView(container, onBack) {
       try {
         const dataUrl = await toPng(activeSheet, { quality: 0.95, pixelRatio: 2 });
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], 'gezgin-pasaportum.png', { type: 'image/png' });
+        const file = new File([blob], currentLang === 'tr' ? 'gezgin-pasaportum.png' : 'gezgin-passport.png', { type: 'image/png' });
+        const passportShareTitle = currentLang === 'tr'
+          ? `${profile.username} - Sanal Gezgin Pasaportu`
+          : `${profile.username} - Virtual Traveler Passport`;
+        const passportShareText = currentLang === 'tr'
+          ? 'Damgalarımı ve gezdiğim ülkeleri incele! 🛂✈️'
+          : 'Check out my passport stamps and visited countries! 🛂✈️';
         if (navigator.canShare && !navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: `${profile.username} - Sanal Gezgin Pasaportu`,
-            text: `Damgalarımı ve gezdiğim ülkeleri incele! 🛂✈️`,
+            title: passportShareTitle,
+            text: passportShareText,
             url: window.location.href
           });
         } else {
           await navigator.share({
-            title: `${profile.username} - Sanal Gezgin Pasaportu`,
-            text: `Damgalarımı ve gezdiğim ülkeleri incele! 🛂✈️`,
+            title: passportShareTitle,
+            text: passportShareText,
             files: [file]
           });
         }
@@ -4419,68 +4786,57 @@ export function renderProfileView(container, onBack) {
       const lang = currentLang;
       const formDialog = document.createElement('div');
       formDialog.className = 'passport-visa-form-overlay';
-      const issuingOpts = [
-        ['DEUTSCHLAND', '🇩🇪 Almanya'],
-        ['AUSTRIA', '🇦🇹 Avusturya'],
-        ['BELGIUM', '🇧🇪 Belçika'],
-        ['BULGARIA', '🇧🇬 Bulgaristan'],
-        ['CZECHIA', '🇨🇿 Çekya'],
-        ['DENMARK', '🇩🇰 Danimarka'],
-        ['ESTONIA', '🇪🇪 Estonya'],
-        ['FINLAND', '🇫🇮 Finlandiya'],
-        ['FRANCE', '🇫🇷 Fransa'],
-        ['CROATIA', '🇭🇷 Hırvatistan'],
-        ['NETHERLANDS', '🇳🇱 Hollanda'],
-        ['SPAIN', '🇪🇸 İspanya'],
-        ['SWEDEN', '🇸🇪 İsveç'],
-        ['SWITZERLAND', '🇨🇭 İsviçre'],
-        ['ITALY', '🇮🇹 İtalya'],
-        ['ICELAND', '🇮🇸 İzlanda'],
-        ['LATVIA', '🇱🇻 Letonya'],
-        ['LIECHTENSTEIN', '🇱🇮 Lihtenştayn'],
-        ['LITHUANIA', '🇱🇹 Litvanya'],
-        ['LUXEMBOURG', '🇱🇺 Lüksemburg'],
-        ['HUNGARY', '🇭🇺 Macaristan'],
-        ['MALTA', '🇲🇹 Malta'],
-        ['NORWAY', '🇳🇴 Norveç'],
-        ['POLAND', '🇵🇱 Polonya'],
-        ['PORTUGAL', '🇵🇹 Portekiz'],
-        ['ROMANIA', '🇷🇴 Romanya'],
-        ['SLOVAKIA', '🇸🇰 Slovakya'],
-        ['SLOVENIA', '🇸🇮 Slovenya'],
-        ['GREECE', '🇬🇷 Yunanistan']
+      const schengenPairs = [
+        ['DEUTSCHLAND', 'DE', 'Germany'],
+        ['AUSTRIA', 'AT', 'Austria'],
+        ['BELGIUM', 'BE', 'Belgium'],
+        ['BULGARIA', 'BG', 'Bulgaria'],
+        ['CZECHIA', 'CZ', 'Czechia'],
+        ['DENMARK', 'DK', 'Denmark'],
+        ['ESTONIA', 'EE', 'Estonia'],
+        ['FINLAND', 'FI', 'Finland'],
+        ['FRANCE', 'FR', 'France'],
+        ['CROATIA', 'HR', 'Croatia'],
+        ['NETHERLANDS', 'NL', 'Netherlands'],
+        ['SPAIN', 'ES', 'Spain'],
+        ['SWEDEN', 'SE', 'Sweden'],
+        ['SWITZERLAND', 'CH', 'Switzerland'],
+        ['ITALY', 'IT', 'Italy'],
+        ['ICELAND', 'IS', 'Iceland'],
+        ['LATVIA', 'LV', 'Latvia'],
+        ['LIECHTENSTEIN', 'LI', 'Liechtenstein'],
+        ['LITHUANIA', 'LT', 'Lithuania'],
+        ['LUXEMBOURG', 'LU', 'Luxembourg'],
+        ['HUNGARY', 'HU', 'Hungary'],
+        ['MALTA', 'MT', 'Malta'],
+        ['NORWAY', 'NO', 'Norway'],
+        ['POLAND', 'PL', 'Poland'],
+        ['PORTUGAL', 'PT', 'Portugal'],
+        ['ROMANIA', 'RO', 'Romania'],
+        ['SLOVAKIA', 'SK', 'Slovakia'],
+        ['SLOVENIA', 'SI', 'Slovenia'],
+        ['GREECE', 'GR', 'Greece']
       ];
-      const evt = (existing, val) => existing === val ? ' selected' : '';
-      const iopt = issuingOpts.map(([v,l]) => '<option value="' + v + '"' + evt(existingVisa?.issuingCountry, v) + '>' + l + '</option>').join('');
-
       const allWorldSorted = WORLD_COUNTRIES.slice().sort((a, b) => getCountryDisplayName(a).localeCompare(getCountryDisplayName(b), lang === 'tr' ? 'tr' : 'en'));
 
       const typeList = [
         { value: 'schengen', label: 'Schengen', flagHtml: getCountryFlagHtml('EU') },
-        { value: 'us', label: 'ABD / USA (B1/B2)', flagHtml: getCountryFlagHtml('US') },
-        { value: 'uk', label: 'İngiltere / UK', flagHtml: getCountryFlagHtml('GB') },
-        { value: 'canada', label: 'Kanada', flagHtml: getCountryFlagHtml('CA') },
-        { value: 'japan', label: 'Japonya', flagHtml: getCountryFlagHtml('JP') },
-        { value: 'australia', label: 'Avustralya', flagHtml: getCountryFlagHtml('AU') },
-        { value: 'uae', label: 'BAE / UAE', flagHtml: getCountryFlagHtml('AE') },
+        { value: 'us', label: lang === 'tr' ? 'ABD (B1/B2)' : 'USA (B1/B2)', flagHtml: getCountryFlagHtml('US') },
+        { value: 'uk', label: lang === 'tr' ? 'İngiltere / UK' : 'United Kingdom', flagHtml: getCountryFlagHtml('GB') },
+        { value: 'canada', label: lang === 'tr' ? 'Kanada' : 'Canada', flagHtml: getCountryFlagHtml('CA') },
+        { value: 'japan', label: lang === 'tr' ? 'Japonya' : 'Japan', flagHtml: getCountryFlagHtml('JP') },
+        { value: 'australia', label: lang === 'tr' ? 'Avustralya' : 'Australia', flagHtml: getCountryFlagHtml('AU') },
+        { value: 'uae', label: lang === 'tr' ? 'BAE / UAE' : 'UAE', flagHtml: getCountryFlagHtml('AE') },
         { value: 'other', label: lang === 'tr' ? 'Diğer Ülke' : 'Other Country', flagHtml: '<span style="font-size:1.15rem;line-height:1;">🌐</span>' }
       ];
 
-      const cMap = {
-        DEUTSCHLAND: 'DE', GERMANY: 'DE', FRANCE: 'FR', ITALY: 'IT', SPAIN: 'ES', NETHERLANDS: 'NL',
-        AUSTRIA: 'AT', BELGIUM: 'BE', SWITZERLAND: 'CH', CZECHIA: 'CZ', POLAND: 'PL',
-        PORTUGAL: 'PT', SWEDEN: 'SE', NORWAY: 'NO', DENMARK: 'DK', FINLAND: 'FI',
-        HUNGARY: 'HU', SLOVAKIA: 'SK', SLOVENIA: 'SI', GREECE: 'GR', ESTONIA: 'EE',
-        LATVIA: 'LV', LITHUANIA: 'LT', LUXEMBOURG: 'LU', MALTA: 'MT', CROATIA: 'HR',
-        BULGARIA: 'BG', ROMANIA: 'RO', ICELAND: 'IS', LIECHTENSTEIN: 'LI'
-      };
-
-      const issuingList = issuingOpts.map(([code, name]) => {
-        const cCode = cMap[code] || 'EU';
+      const issuingList = schengenPairs.map(([code, isoCode, fallbackEn]) => {
+        const cObj = WORLD_COUNTRIES.find(c => c.code === isoCode);
+        const label = cObj ? getCountryDisplayName(cObj) : fallbackEn;
         return {
           value: code,
-          label: name.replace(/^[^\s]+\s+/, ''),
-          flagHtml: getCountryFlagHtml(cCode)
+          label,
+          flagHtml: getCountryFlagHtml(isoCode, cObj?.flag || '🇪🇺')
         };
       });
 
@@ -4979,7 +5335,7 @@ export function renderProfileView(container, onBack) {
                     <span class="sf-avatar">${sanitizePhotoUrl(f.photoUrl) ? `<img src="${sanitizePhotoUrl(f.photoUrl)}" class="avatar-custom-img" alt="Avatar" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span style="display:none;">${escapeHtml(f.avatar || '🌍')}</span>` : escapeHtml(f.avatar || '🌍')}</span>
                   </div>
                   <div class="sf-info">
-                    <span class="sf-name">${escapeHtml(f.username || 'Arkadaş')}</span>
+                    <span class="sf-name">${escapeHtml(f.username || (currentLang === 'tr' ? 'Arkadaş' : 'Friend'))}</span>
                     ${worldCount > 0 ? `<span class="sf-sub">${worldCount} ${currentLang === 'tr' ? 'ülke' : 'countries'}</span>` : ''}
                   </div>
                   <button type="button" class="sf-del-btn" data-id="${escapeHtml(f.id)}" title="${currentLang === 'tr' ? 'Listeden Kaldır' : 'Remove'}">✕</button>
@@ -5014,7 +5370,7 @@ export function renderProfileView(container, onBack) {
     `;
 
     // Render my profile in compare
-    let myProfile = { username: 'Sen', avatar: '🧭', bio: '' };
+    let myProfile = { username: currentLang === 'tr' ? 'Sen' : 'You', avatar: '🧭', bio: '' };
     try {
       const myProfileStr = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
       if (myProfileStr) {
@@ -5034,7 +5390,7 @@ export function renderProfileView(container, onBack) {
           <div class="profile-avatar">${sanitizePhotoUrl(myProfile.photoUrl) ? `<img src="${sanitizePhotoUrl(myProfile.photoUrl)}" class="avatar-custom-img" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span style="display:none;">${escapeHtml(myProfile.avatar || '🧭')}</span>` : escapeHtml(myProfile.avatar || '🧭')}</div>
           <div class="profile-user-info">
             <div class="profile-user-title-row">
-              <span class="profile-username">${escapeHtml(myProfile.username || 'Sen')}</span>
+              <span class="profile-username">${escapeHtml(myProfile.username || (currentLang === 'tr' ? 'Sen' : 'You'))}</span>
               <span class="profile-card-label" style="background:rgba(59,130,246,0.2);border-color:rgba(59,130,246,0.3);color:#3b82f6;">${currentLang === 'tr' ? 'SENİN PROFİLİN' : 'YOUR PROFILE'}</span>
             </div>
             <div class="profile-bio">${escapeHtml(myProfile.bio || '')}</div>
@@ -5051,7 +5407,7 @@ export function renderProfileView(container, onBack) {
 
     // Function to load and render decoded friend data
     function applyFriendComparison(otherProfile, otherWorldVisits, otherTurkeyVisits, otherCities, rawCode = '') {
-      const safeProfile = otherProfile || { username: 'Arkadaş', avatar: '✈️', bio: '' };
+      const safeProfile = otherProfile || { username: currentLang === 'tr' ? 'Arkadaş' : 'Friend', avatar: '✈️', bio: '' };
       const safeWorldVisits = (otherWorldVisits && typeof otherWorldVisits === 'object') ? otherWorldVisits : {};
       const safeTurkeyVisits = (otherTurkeyVisits && typeof otherTurkeyVisits === 'object') ? otherTurkeyVisits : {};
       const safeCities = Array.isArray(otherCities) ? otherCities : [];
@@ -5077,7 +5433,7 @@ export function renderProfileView(container, onBack) {
             <div class="profile-avatar">${sanitizePhotoUrl(safeProfile.photoUrl) ? `<img src="${sanitizePhotoUrl(safeProfile.photoUrl)}" class="avatar-custom-img" alt="Avatar" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span style="display:none;">${escapeHtml(safeProfile.avatar || '✈️')}</span>` : escapeHtml(safeProfile.avatar || '✈️')}</div>
             <div class="profile-user-info">
               <div class="profile-user-title-row">
-                <span class="profile-username ${safeProfile.username && safeProfile.username.length > 14 ? 'profile-username-long' : ''}">${escapeHtml(safeProfile.username || 'Arkadaş')}</span>
+                <span class="profile-username ${safeProfile.username && safeProfile.username.length > 14 ? 'profile-username-long' : ''}">${escapeHtml(safeProfile.username || (currentLang === 'tr' ? 'Arkadaş' : 'Friend'))}</span>
                 <span class="profile-card-label" style="background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.3);color:#10b981;">${currentLang === 'tr' ? 'ARKADAŞININ PROFİLİ' : 'FRIEND\'S PROFILE'}</span>
               </div>
               <div class="profile-bio">${escapeHtml(safeProfile.bio || '')}</div>
@@ -5148,7 +5504,7 @@ export function renderProfileView(container, onBack) {
 
       const getPName = (pid) => {
         const p = TURKEY_PROVINCES.find(x => String(x.id) === String(pid));
-        return p ? p.name : `İl ${pid}`;
+        return p ? p.name : (currentLang === 'tr' ? `İl ${pid}` : `Province ${pid}`);
       };
 
       // ── Calculate World Cities Comparison ──
@@ -5317,7 +5673,7 @@ export function renderProfileView(container, onBack) {
                       if (v && (hasExplicitRating || cNote)) {
                         const p = TURKEY_PROVINCES.find(x => String(x.id) === String(pid));
                         reviews.push({ 
-                          name: p?.name || `İl ${pid}`, 
+                          name: p?.name || (currentLang === 'tr' ? `İl ${pid}` : `Province ${pid}`), 
                           flag: '🇹🇷', 
                           rating: hasExplicitRating ? r : 0, 
                           notes: cNote 
@@ -5365,7 +5721,7 @@ export function renderProfileView(container, onBack) {
                       if (v && (hasExplicitRating || cNote)) {
                         const p = TURKEY_PROVINCES.find(x => String(x.id) === String(pid));
                         reviews.push({ 
-                          name: p?.name || `İl ${pid}`, 
+                          name: p?.name || (currentLang === 'tr' ? `İl ${pid}` : `Province ${pid}`), 
                           flag: '🇹🇷', 
                           rating: hasExplicitRating ? r : 0, 
                           notes: cNote 

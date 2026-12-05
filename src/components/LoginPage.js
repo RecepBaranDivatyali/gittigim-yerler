@@ -1,5 +1,5 @@
 import { t, getLanguage, setLanguage } from '../utils/i18n.js';
-import { sanitizeText, escapeHtml } from '../utils/security.js';
+import { sanitizeText, escapeHtml, sha256Hex } from '../utils/security.js';
 import { registerOrUpdateCurrentUser } from '../utils/userDatabase.js';
 import { auth } from '../services/firebase.js';
 import {
@@ -369,14 +369,14 @@ export function renderLoginPage(container, onLogin) {
 
             <div class="input-group">
               <label for="auth-email">${authMode === 'login' ? (currentLang === 'tr' ? 'E-Posta veya Kullanıcı Adı' : 'Email or Username') : (currentLang === 'tr' ? 'E-Posta Adresi' : 'Email Address')}</label>
-              <input type="text" inputmode="email" id="auth-email" placeholder="${authMode === 'login' ? (currentLang === 'tr' ? 'ornek@email.com veya kullaniciadi' : 'example@email.com or username') : 'ornek@email.com'}" value="${escapeHtml(emailVal)}" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="${authMode === 'login' ? 'username' : 'email'}" />
+              <input type="text" inputmode="email" id="auth-email" placeholder="${authMode === 'login' ? (currentLang === 'tr' ? 'ornek@email.com veya kullaniciadi' : 'example@email.com or username') : (currentLang === 'tr' ? 'ornek@email.com' : 'example@email.com')}" value="${escapeHtml(emailVal)}" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="${authMode === 'login' ? 'username' : 'email'}" />
             </div>
 
             <div class="input-group">
               <label for="auth-password">${currentLang === 'tr' ? 'Şifre' : 'Password'}</label>
               <div style="position:relative;">
                 <input type="password" id="auth-password" style="padding-right:44px;" placeholder="${authMode === 'register' ? (currentLang === 'tr' ? 'En az 6 karakter' : 'At least 6 characters') : '••••••••'}" value="${escapeHtml(passwordVal)}" autocomplete="${authMode === 'register' ? 'new-password' : 'current-password'}" />
-                <button type="button" id="btn-toggle-password" tabindex="-1" title="Şifreyi Göster/Gizle" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:1.1rem;padding:4px;line-height:1;">👁</button>
+                <button type="button" id="btn-toggle-password" tabindex="-1" title="${currentLang === 'tr' ? 'Şifreyi Göster/Gizle' : 'Show/Hide Password'}" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;font-size:1.1rem;padding:4px;line-height:1;">👁</button>
               </div>
             </div>
 
@@ -640,6 +640,16 @@ export function renderLoginPage(container, onLogin) {
 
     const socialErrorMessage = (err, providerLabel) => {
       const code = String(err?.code || '');
+      if (code === 'native/APPLE_1000') {
+        return currentLang === 'tr'
+          ? 'Apple ile Giriş başlatılamadı (Hata 1000). Cihazınızın Ayarlar > Apple Hesabı oturumunu kontrol edip tekrar deneyin.'
+          : 'Sign in with Apple could not be started (Error 1000). Please check your Apple Account in device Settings and try again.';
+      }
+      if (code === 'native/APPLE_EMPTY_TOKEN') {
+        return currentLang === 'tr'
+          ? 'Apple kimlik doğrulama belirteci alınamadı. Lütfen tekrar deneyin.'
+          : 'Could not retrieve the Apple authentication token. Please try again.';
+      }
       if (code === 'auth/operation-not-allowed') {
         return currentLang === 'tr'
           ? `${providerLabel} ile giriş şu anda etkin değil. Lütfen e-posta ile giriş yapın.`
@@ -676,8 +686,11 @@ export function renderLoginPage(container, onLogin) {
     const finishFirebaseSocialLogin = async (user, providerName, nameHint = '') => {
       if (!user) throw new Error('No Firebase user');
       const email = String(user.email || user.providerData?.find(p => p?.email)?.email || '').trim().toLowerCase();
-      const rawName = user.displayName || nameHint || (email ? email.split('@')[0] : '') || 'Gezgin';
-      const username = sanitizeText(String(rawName).slice(0, 20), 20) || 'Gezgin';
+      const defaultFallback = currentLang === 'tr' ? 'Gezgin' : 'Explorer';
+      const isPrivateRelay = email.endsWith('@privaterelay.appleid.com');
+      const emailPrefix = (!isPrivateRelay && email) ? email.split('@')[0] : '';
+      const rawName = user.displayName || nameHint || emailPrefix || defaultFallback;
+      const username = sanitizeText(String(rawName).slice(0, 20), 20) || defaultFallback;
       if (!user.displayName && nameHint) {
         await updateProfile(user, { displayName: username }).catch(() => {});
       }
@@ -712,17 +725,13 @@ export function renderLoginPage(container, onLogin) {
       crypto.getRandomValues(bytes);
       return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     };
-    const sha256Hex = async (text) => {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-    };
 
     const requestNativeAppleToken = (hashedNonce) => new Promise((resolve, reject) => {
       window.__onNativeAppleAuthResult = (res) => {
         window.__onNativeAppleAuthResult = null;
         if (res?.identityToken) return resolve(res);
         const err = new Error(res?.error || 'cancelled');
-        err.code = res?.error ? 'native/error' : 'native/cancelled';
+        err.code = res?.error ? `native/${res.error}` : 'native/cancelled';
         reject(err);
       };
       window.webkit.messageHandlers.nativeAuth.postMessage({ action: 'signInWithApple', nonce: hashedNonce });

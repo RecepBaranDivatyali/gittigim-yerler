@@ -1,12 +1,34 @@
 // worldData.js - Tam Dünya Ülkeleri ve Kıtaları Veri Seti (241 Ülke)
+import { getLanguage } from '../utils/i18n.js';
+
 export const WORLD_CONTINENTS = [
-  { id: 'europe', name: 'Avrupa', color: '#6366f1' },
-  { id: 'asia', name: 'Asya', color: '#f59e0b' },
-  { id: 'africa', name: 'Afrika', color: '#10b981' },
-  { id: 'north_america', name: 'Kuzey Amerika', color: '#ef4444' },
-  { id: 'south_america', name: 'Güney Amerika', color: '#ec4899' },
-  { id: 'oceania', name: 'Okyanusya', color: '#06b6d4' }
+  { id: 'europe', name: 'Avrupa', nameEn: 'Europe', color: '#6366f1' },
+  { id: 'asia', name: 'Asya', nameEn: 'Asia', color: '#f59e0b' },
+  { id: 'africa', name: 'Afrika', nameEn: 'Africa', color: '#10b981' },
+  { id: 'north_america', name: 'Kuzey Amerika', nameEn: 'North America', color: '#ef4444' },
+  { id: 'south_america', name: 'Güney Amerika', nameEn: 'South America', color: '#ec4899' },
+  { id: 'oceania', name: 'Okyanusya', nameEn: 'Oceania', color: '#06b6d4' }
 ];
+
+const EXTRA_CONTINENT_NAMES = {
+  antarctica: { name: 'Antarktika', nameEn: 'Antarctica' }
+};
+
+export function getContinentName(continentKey, lang = getLanguage()) {
+  if (!continentKey) return '';
+  const normalized = String(continentKey).trim();
+  const lower = normalized.toLowerCase();
+  const match = WORLD_CONTINENTS.find(
+    c => c.id === lower || c.name.toLowerCase() === lower || c.nameEn.toLowerCase() === lower
+  ) || EXTRA_CONTINENT_NAMES[lower];
+  if (match) {
+    return lang === 'en' ? match.nameEn : match.name;
+  }
+  if (lower === 'antarktika' || lower === 'antarctica') {
+    return lang === 'en' ? 'Antarctica' : 'Antarktika';
+  }
+  return normalized;
+}
 
 export const TOTAL_WORLD_COUNTRIES_BENCHMARK = 195;
 

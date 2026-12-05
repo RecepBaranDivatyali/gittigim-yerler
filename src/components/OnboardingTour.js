@@ -277,7 +277,7 @@ export function openQuickCountryWizard(onComplete) {
 
     gridEl.innerHTML = list.map(c => {
       const isSelected = selectedCodes.has(c.code);
-      const name = isTr ? c.name : (c.nameEn || c.name);
+      const name = getCountryDisplayName(c);
       return `
         <button type="button" class="qw-chip wizard-country-chip ${isSelected ? 'selected' : ''}" data-code="${c.code}" style="
           background: ${isSelected ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.35))' : 'var(--theme-card-bg, rgba(148, 163, 184, 0.12))'};

@@ -1,13 +1,24 @@
 // Türkiye 81 İl Veri Seti (Plaka No, İl Adı, Coğrafi Bölge, Koordinatlar)
+import { getLanguage } from '../utils/i18n.js';
+
 export const TURKEY_REGIONS = [
-  { id: 'marmara', name: 'Marmara Bölgesi', color: '#6366f1' },
-  { id: 'ege', name: 'Ege Bölgesi', color: '#10b981' },
-  { id: 'akdeniz', name: 'Akdeniz Bölgesi', color: '#f59e0b' },
-  { id: 'ic_anadolu', name: 'İç Anadolu Bölgesi', color: '#8b5cf6' },
-  { id: 'karadeniz', name: 'Karadeniz Bölgesi', color: '#06b6d4' },
-  { id: 'dogu_anadolu', name: 'Doğu Anadolu Bölgesi', color: '#ec4899' },
-  { id: 'guneydogu_anadolu', name: 'Güneydoğu Anadolu Bölgesi', color: '#f97316' }
+  { id: 'marmara', name: 'Marmara Bölgesi', nameEn: 'Marmara', color: '#6366f1' },
+  { id: 'ege', name: 'Ege Bölgesi', nameEn: 'Aegean', color: '#10b981' },
+  { id: 'akdeniz', name: 'Akdeniz Bölgesi', nameEn: 'Mediterranean', color: '#f59e0b' },
+  { id: 'ic_anadolu', name: 'İç Anadolu Bölgesi', nameEn: 'Central Anatolia', color: '#8b5cf6' },
+  { id: 'karadeniz', name: 'Karadeniz Bölgesi', nameEn: 'Black Sea', color: '#06b6d4' },
+  { id: 'dogu_anadolu', name: 'Doğu Anadolu Bölgesi', nameEn: 'Eastern Anatolia', color: '#ec4899' },
+  { id: 'guneydogu_anadolu', name: 'Güneydoğu Anadolu Bölgesi', nameEn: 'Southeastern Anatolia', color: '#f97316' }
 ];
+
+export function getTurkeyRegionName(regionOrId, lang = getLanguage()) {
+  if (!regionOrId) return '';
+  const region = typeof regionOrId === 'string'
+    ? TURKEY_REGIONS.find(r => r.id === regionOrId || r.name === regionOrId || r.nameEn === regionOrId)
+    : regionOrId;
+  if (!region) return typeof regionOrId === 'string' ? regionOrId : '';
+  return lang === 'en' ? (region.nameEn || region.name) : region.name;
+}
 
 export const TURKEY_PROVINCES = [
   { id: 1, name: 'Adana', region: 'akdeniz', lat: 37.0000, lng: 35.3213 },

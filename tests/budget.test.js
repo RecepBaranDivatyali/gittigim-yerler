@@ -4,12 +4,28 @@ import {
   EXPENSE_CATEGORIES,
   SUPPORTED_CURRENCIES,
   CURRENCY_TO_EUR_RATE,
+  getDefaultCurrency,
+  getCurrencyName,
   convertToEur,
   formatMoney,
   calculateBudgetStats,
   getCategoryBreakdown,
   getCountryBreakdown
 } from '../src/utils/travelBudget.js';
+
+function withLanguage(lang, fn) {
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (k === 'gv_language' ? lang : null),
+    setItem: () => {},
+    removeItem: () => {}
+  };
+  try {
+    return fn();
+  } finally {
+    globalThis.localStorage = prevStorage;
+  }
+}
 
 test('travelBudget sabitleri - kategoriler ve para birimleri eksiksiz tanımlı', () => {
   assert.ok(EXPENSE_CATEGORIES.transport);
@@ -23,20 +39,46 @@ test('travelBudget sabitleri - kategoriler ve para birimleri eksiksiz tanımlı'
   assert.strictEqual(SUPPORTED_CURRENCIES.USD.symbol, '$');
   assert.strictEqual(SUPPORTED_CURRENCIES.EUR.symbol, '€');
   assert.strictEqual(SUPPORTED_CURRENCIES.GBP.symbol, '£');
+
+  withLanguage('tr', () => {
+    assert.strictEqual(getDefaultCurrency(), 'TRY');
+    assert.strictEqual(getCurrencyName('USD'), 'ABD Doları');
+  });
+  withLanguage('en', () => {
+    assert.strictEqual(getDefaultCurrency(), 'USD');
+    assert.strictEqual(getCurrencyName('USD'), 'US Dollar');
+  });
 });
 
-test('formatMoney - temel ve küsuratlı tutarları doğru biçimlendirir', () => {
-  const tryRes = formatMoney(1250, 'TRY');
-  assert.match(tryRes, /1\.250\s*₺/);
+test('formatMoney - host OS dilinden bağımsız olarak tr ve en biçimlendirmesini doğru uygular', () => {
+  withLanguage('tr', () => {
+    const tryRes = formatMoney(1250, 'TRY');
+    assert.match(tryRes, /1\.250\s*₺/);
 
-  const usdRes = formatMoney(100, 'USD');
-  assert.match(usdRes, /100\s*\$/);
+    const usdRes = formatMoney(100, 'USD');
+    assert.match(usdRes, /100\s*\$/);
 
-  const eurRes = formatMoney(45.5, 'EUR');
-  assert.match(eurRes, /45,5\s*€/);
+    const eurRes = formatMoney(45.5, 'EUR');
+    assert.match(eurRes, /45,5\s*€/);
 
-  const zeroRes = formatMoney(0, 'TRY');
-  assert.match(zeroRes, /0\s*₺/);
+    const zeroRes = formatMoney(0, 'TRY');
+    assert.match(zeroRes, /0\s*₺/);
+
+    assert.match(formatMoney(1000), /1\.000\s*₺/);
+  });
+
+  withLanguage('en', () => {
+    const usdRes = formatMoney(1250, 'USD');
+    assert.match(usdRes, /1,250\s*\$/);
+
+    const eurRes = formatMoney(45.5, 'EUR');
+    assert.match(eurRes, /45\.5\s*€/);
+
+    const zeroRes = formatMoney(0, 'USD');
+    assert.match(zeroRes, /0\s*\$/);
+
+    assert.match(formatMoney(1000), /1,000\s*\$/);
+  });
 });
 
 test('formatMoney - gizlilik modu (isHidden) tutarı maskeler ancak sembolü korur', () => {

@@ -1,11 +1,15 @@
 // worldVisaData.js - Kapsamlı Dünya Vize Rejimleri Veri Tabanı
 // Türkiye Cumhuriyeti Dışişleri Bakanlığı Resmi Konsolosluk Verileri (Bordo ve Yeşil Pasaport)
 // 4 Ana Kategori: vizesiz | vize | kapida_vize | e_vize
+import { getLanguage } from '../utils/i18n.js';
 
 export const VISA_CATEGORIES = {
   vizesiz: {
     id: 'vizesiz',
     label: 'Vizesiz',
+    labelEn: 'Visa-Free',
+    desc: 'Pasaportunuzla önceden vize almadan giriş yapabilirsiniz.',
+    descEn: 'Entry permitted without obtaining a visa in advance.',
     icon: '🟢',
     color: '#10b981',
     bg: 'rgba(16, 185, 129, 0.18)',
@@ -14,6 +18,9 @@ export const VISA_CATEGORIES = {
   vize: {
     id: 'vize',
     label: 'Vize',
+    labelEn: 'Visa Required',
+    desc: 'Seyahat öncesinde konsolosluk veya başvuru merkezinden vize almanız gerekir.',
+    descEn: 'A visa must be obtained from an embassy or consulate before travel.',
     icon: '🔴',
     color: '#ef4444',
     bg: 'rgba(239, 68, 68, 0.18)',
@@ -22,6 +29,9 @@ export const VISA_CATEGORIES = {
   kapida_vize: {
     id: 'kapida_vize',
     label: 'Kapıda Vize',
+    labelEn: 'Visa on Arrival',
+    desc: 'Varışta sınır kapısında veya havalimanında vize alabilirsiniz.',
+    descEn: 'Visa can be obtained at the border or airport upon arrival.',
     icon: '🟡',
     color: '#f59e0b',
     bg: 'rgba(245, 158, 11, 0.18)',
@@ -30,6 +40,9 @@ export const VISA_CATEGORIES = {
   e_vize: {
     id: 'e_vize',
     label: 'e-Vize',
+    labelEn: 'e-Visa',
+    desc: 'Seyahat öncesinde resmi çevrim içi portal üzerinden elektronik vize alınabilir.',
+    descEn: 'Electronic visa can be applied for online prior to travel.',
     icon: '🟣',
     color: '#8b5cf6',
     bg: 'rgba(139, 92, 246, 0.18)',
@@ -1273,8 +1286,182 @@ export function getOfficialVisaData(countryCode) {
   };
 }
 
+const VISA_TEXT_EXACT_EN = {
+  'Ana Vatan (Kimlikle)': 'Home Country (National ID)',
+  'Ana Vatan': 'Home Country',
+  'Kimlikle Vizesiz (KKTC)': 'Visa-Free with National ID (TRNC)',
+  'KKTC Kimlikle Vizesiz / Güney Kıbrıs AB Vizesi': 'TRNC Visa-Free with ID / Southern Cyprus EU Visa',
+  'Güney Kıbrıs (Atina Elçiliği Vizesi)': 'Southern Cyprus (Athens Embassy Visa)',
+  'Schengen (Ege Adalarında Kapıda Vize)': 'Schengen (Greek Islands Visa on Arrival)',
+  'Schengen (Ege Adaları Kapıda Vize İmkanı)': 'Schengen (Greek Islands Visa on Arrival Available)',
+  'Schengen (180 Günde 90 Gün)': 'Schengen (90 Days per 180 Days)',
+  'Kimlikle Vizesiz (1 Yıl)': 'Visa-Free with National ID (1 Year)',
+  'Kimlikle Vizesiz (90 Gün)': 'Visa-Free with National ID (90 Days)',
+  'Kimlikle / Vizesiz (90 Gün)': 'National ID / Visa-Free (90 Days)',
+  'Vizesiz (Bordo 30 Gün, Yeşil 90 Gün)': 'Visa-Free (Regular 30 Days, Special 90 Days)',
+  'Vizesiz (Bordo 14 Gün, Yeşil 90 Gün)': 'Visa-Free (Regular 14 Days, Special 90 Days)',
+  'Yeşile Harçsız Vizesiz, Bordo Sınırda Harç': 'Special Passport Fee-Free Visa-Free, Regular Fee at Border',
+  'Bordo Online SAE, Yeşile Konsolosluk Vizesi Zorunlu': 'Regular Passport Online SAE, Special Consular Visa Required',
+  'Yeşile Vizesiz (90 Gün, eTA Muaf), Bordo eTA': 'Special Passport Visa-Free (90 Days, eTA Exempt), Regular eTA',
+  'Yeşile Vizesiz (30 Gün / Davetle), Bordo Vize': 'Special Passport Visa-Free (30 Days / Invitation), Regular Visa',
+  'Yeşile Vizesiz (30 Gün), Bordo Vize / 144 Saat Transit': 'Special Passport Visa-Free (30 Days), Regular Visa / 144h Transit',
+  'K-ETA Elektronik Kayıt (90 Gün)': 'K-ETA Electronic Registration (90 Days)',
+  'K-ETA ile Vizesiz (90 Gün)': 'Visa-Free with K-ETA (90 Days)',
+  'Kapıda Vize / e-VoA (30 Gün, 500.000 IDR)': 'Visa on Arrival / e-VoA (30 Days, 500,000 IDR)',
+  'Online e-Vize (30 Gün, Ücretsiz)': 'Online e-Visa (30 Days, Free)',
+  'İngiltere Vizesi Gerekli (Schengen Geçersiz!)': 'UK Visa Required (Schengen Not Valid)',
+  'İrlanda Vizesi Gerekli (Schengen Alanı Dışındadır)': 'Ireland Visa Required (Outside Schengen Area)',
+  'Ziyaretçi Vizesi (Subclass 600 Online Başvuru)': 'Visitor Visa (Subclass 600 Online Application)',
+  'Online Ziyaretçi Vizesi (Subclass 600)': 'Online Visitor Visa (Subclass 600)',
+  'Online Kolay e-Vize / Umre (90 Gün)': 'Easy Online e-Visa / Umrah (90 Days)',
+  'Online Kolay SAE Vizesi (30 Gün)': 'Easy Online SAE Visa (30 Days)',
+  'Antarktika Anlaşması (Özel İzin)': 'Antarctic Treaty (Special Permit)',
+  '14 Güne Kadar Vizesiz': 'Visa-Free Up to 14 Days',
+  'Vizesiz (Seyahat Yetkilendirme Belgesi)': 'Visa-Free (Travel Authorization)',
+  'Vizesiz (Sınırda Kaşe, 30 Gün)': 'Visa-Free (Entry Stamp at Border, 30 Days)',
+  'Havalimanında Turist Kartı (90 Gün)': 'Tourist Card at Airport (90 Days)',
+  'Tur Operatörü Vizesi Zorunlu': 'Tour Operator Visa Required',
+  'EASE Online Ön Kayıt / Vize': 'EASE Online Pre-Registration / Visa',
+  'Vizesiz Giriş İzni (60 Gün)': 'Visa-Free Entry Permit (60 Days)',
+  'Sınırda / Elektronik Vize (90 Gün)': 'Border / Electronic Visa (90 Days)',
+  'Sınır Kapısında Vize': 'Visa at Border Crossing',
+  'Sınır Kapısında Vize (30 Gün)': 'Visa at Border Crossing (30 Days)',
+  'Yeni Zelanda ile Serbest (31 Gün)': 'Free Entry via New Zealand (31 Days)',
+  'Yeni Zelanda ile Serbest (30 Gün)': 'Free Entry via New Zealand (30 Days)',
+  'Fransa / Schengen Giriş': 'France / Schengen Entry',
+  'Schengen Üzerinden Giriş': 'Entry via Schengen',
+  'İtalya / Schengen Giriş': 'Italy / Schengen Entry',
+  'İngiltere Vizesi / Kanada/ABD': 'UK Visa / Canada/US Visa',
+  'İsrail Kontrolünde Giriş': 'Entry under Israeli Control',
+  'Fas Kontrolünde Giriş (90 Gün)': 'Entry under Moroccan Control (90 Days)',
+  'Kapıda Vize (25$) / Yeşil Vizesiz': 'Visa on Arrival ($25) / Special Passport Visa-Free',
+  'e-Vize / Yeşil Pasaporta Vizesiz': 'e-Visa / Visa-Free for Special Passport',
+  'Bordo Online e-Vize, Yeşil Konsolosluk Vizesi': 'Regular Passport Online e-Visa, Special Consular Visa'
+};
+
+const VISA_TERM_REPLACEMENTS = [
+  ['Demokratik Kongo Cumhuriyeti', 'DR Congo'],
+  ['Orta Afrika Cumhuriyeti', 'Central African Republic'],
+  ['Kongo Cumhuriyeti', 'Republic of the Congo'],
+  ['Güney Sudan', 'South Sudan'],
+  ['Güney Georgia', 'South Georgia'],
+  ['Kuzey Kore', 'North Korea'],
+  ['Falkland Adaları', 'Falkland Islands'],
+  ['Britanya Virgin Adaları', 'British Virgin Islands'],
+  ['ABD Virgin Adaları', 'US Virgin Islands'],
+  ['Turks ve Caicos Adaları', 'Turks and Caicos Islands'],
+  ['Solomon Adaları', 'Solomon Islands'],
+  ['Birleşik Krallık', 'United Kingdom'],
+  ['Hollanda Krallığı', 'Kingdom of the Netherlands'],
+  ['Yeni Zelanda', 'New Zealand'],
+  ['İngiltere', 'UK'],
+  ['İrlanda', 'Ireland'],
+  ['İtalya', 'Italy'],
+  ['Fransa', 'France'],
+  ['Finlandiya', 'Finland'],
+  ['Danimarka', 'Denmark'],
+  ['Kanada', 'Canada'],
+  ['Avustralya', 'Australia'],
+  ['Cebelitarık', 'Gibraltar'],
+  ['Eritre', 'Eritrea'],
+  ['Nijerya', 'Nigeria'],
+  ['Gana', 'Ghana'],
+  ['Liberya', 'Liberia'],
+  ['Gambiya', 'Gambia'],
+  ['Kamerun', 'Cameroon'],
+  ['Mikronezya', 'Micronesia'],
+  ['ABD', 'US'],
+  ['Konsolosluk Vizesi Zorunlu', 'Consular Visa Required'],
+  ['Konsolosluk Vizesi', 'Consular Visa'],
+  ['Ziyaretçi Vizesi Zorunlu', 'Visitor Visa Required'],
+  ['Ziyaretçi Vizesi', 'Visitor Visa'],
+  ['Denizaşırı Toprağı', 'Overseas Territory'],
+  ['Denizaşırı Toprak', 'Overseas Territory'],
+  ['Schengen Vizesi', 'Schengen Visa'],
+  ['Schengen Rejimi', 'Schengen Regime'],
+  ['Vize Rejimi', 'Visa Regime'],
+  ['Giriş İzni', 'Entry Permit'],
+  ['Özel İzni', 'Special Permit'],
+  ['Özel İzin', 'Special Permit'],
+  ['Ücretsiz Kapıda Vize', 'Free Visa on Arrival'],
+  ['Kapıda / Kolay e-Vize', 'Visa on Arrival / Easy e-Visa'],
+  ['Kapıda/e-Vize', 'Visa on Arrival / e-Visa'],
+  ['Kapıda/Vize', 'Visa on Arrival / Visa'],
+  ['Kapıda Vize', 'Visa on Arrival'],
+  ['Kolay e-Vize', 'Easy e-Visa'],
+  ['Online e-Vize', 'Online e-Visa'],
+  ['e-Vize', 'e-Visa'],
+  ['Yeşile Vizesiz', 'Special Passport Visa-Free'],
+  ['Yeşil Vizesiz', 'Special Passport Visa-Free'],
+  ['Yeşile', 'Special Passport'],
+  ['Yeşil', 'Special Passport'],
+  ['Bordo', 'Regular Passport'],
+  ['Vizesiz', 'Visa-Free'],
+  ['Vizesi Gerekli', 'Visa Required'],
+  ['Vizesi Zorunlu', 'Visa Required'],
+  ['Vize Gerekli', 'Visa Required'],
+  ['Vize Zorunlu', 'Visa Required'],
+  ['Vizesi', 'Visa'],
+  ['Vize', 'Visa'],
+  ['Giriş Kartı', 'Entry Card'],
+  ['Turist Kartı', 'Tourist Card'],
+  ['Giriş Formu', 'Entry Form'],
+  ['Giriş', 'Entry'],
+  ['Muafiyet', 'Exemption'],
+  ['Ücretsiz', 'Free'],
+  ['Hafta', 'Weeks'],
+  ['Gün', 'Days'],
+  ['gün', 'days'],
+  ['Yıl', 'Year'],
+  ['Ay', 'Months'],
+  ['Saat', 'Hours']
+];
+
+export function translateVisaTextToEn(text) {
+  if (!text) return '';
+  const raw = String(text).trim();
+  if (VISA_TEXT_EXACT_EN[raw]) return VISA_TEXT_EXACT_EN[raw];
+  let out = raw;
+  for (const [tr, en] of VISA_TERM_REPLACEMENTS) {
+    if (out.includes(tr)) {
+      out = out.split(tr).join(en);
+    }
+  }
+  return out;
+}
+
+export function getLocalizedVisaInfo(entry, lang = getLanguage()) {
+  if (!entry) return null;
+  if (typeof entry === 'string') {
+    return getCountryVisaInfo(entry, 'bordo', null, lang);
+  }
+  const isEn = lang === 'en';
+  const status = entry.status || normalizeVisaStatus(entry.vb || entry.vy || 'vize');
+  const cfg = VISA_CATEGORIES[status] || VISA_CATEGORIES.vize;
+  const rawDays = entry.days ?? entry.vd ?? (isEn ? cfg.labelEn : cfg.label);
+  const localizedDays = isEn ? translateVisaTextToEn(rawDays) : rawDays;
+  const passportNote = isEn ? 'Reference: Turkish Passport' : 'Referans: Türk Pasaportu';
+
+  const result = {
+    ...entry,
+    status,
+    label: isEn ? cfg.labelEn : cfg.label,
+    desc: isEn ? cfg.descEn : cfg.desc,
+    icon: entry.icon || cfg.icon,
+    color: entry.color || cfg.color,
+    bg: entry.bg || cfg.bg,
+    border: entry.border || cfg.border,
+    days: localizedDays,
+    passportNote
+  };
+  if ('vd' in entry) {
+    result.vd = localizedDays;
+  }
+  return result;
+}
+
 // Kullanıcı özel tercihi dahil nihai vize rozet/durum nesnesini döndürür
-export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOverride = null) {
+export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage()) {
   if (!countryCode) return null;
   const code = countryCode.toUpperCase();
   const official = getOfficialVisaData(code);
@@ -1288,16 +1475,17 @@ export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOv
 
   const cfg = VISA_CATEGORIES[activeStatus] || VISA_CATEGORIES.vize;
 
-  return {
+  return getLocalizedVisaInfo({
     status: activeStatus,
     officialStatus,
     isCustom,
     label: cfg.label,
+    desc: cfg.desc,
     icon: cfg.icon,
     color: cfg.color,
     bg: cfg.bg,
     border: cfg.border,
     days: official.vd || cfg.label,
     passportType
-  };
+  }, lang);
 }

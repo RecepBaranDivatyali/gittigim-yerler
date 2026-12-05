@@ -5,6 +5,12 @@
  * kategorize etme, para birimi formatlama ve bütçe istatistiklerini hesaplama altyapısı.
  */
 
+import { getLanguage } from './i18n.js';
+
+export function getDefaultCurrency() {
+  return getLanguage() === 'tr' ? 'TRY' : 'USD';
+}
+
 export const EXPENSE_CATEGORIES = {
   transport: { id: 'transport', labelTr: 'Ulaşım', labelEn: 'Transport', icon: '✈️', color: '#0ea5e9' },
   stay: { id: 'stay', labelTr: 'Konaklama', labelEn: 'Accommodation', icon: '🏨', color: '#8b5cf6' },
@@ -15,14 +21,20 @@ export const EXPENSE_CATEGORIES = {
 };
 
 export const SUPPORTED_CURRENCIES = {
-  TRY: { code: 'TRY', symbol: '₺', name: 'Türk Lirası' },
-  USD: { code: 'USD', symbol: '$', name: 'Amerikan Doları' },
-  EUR: { code: 'EUR', symbol: '€', name: 'Euro' },
-  GBP: { code: 'GBP', symbol: '£', name: 'İngiliz Sterlini' },
-  JPY: { code: 'JPY', symbol: '¥', name: 'Japon Yeni' },
-  CHF: { code: 'CHF', symbol: 'CHF', name: 'İsviçre Frangı' },
-  AED: { code: 'AED', symbol: 'د.إ', name: 'BAE Dirhemi' }
+  TRY: { code: 'TRY', symbol: '₺', name: 'Türk Lirası', nameTr: 'Türk Lirası', nameEn: 'Turkish Lira' },
+  USD: { code: 'USD', symbol: '$', name: 'US Dollar', nameTr: 'ABD Doları', nameEn: 'US Dollar' },
+  EUR: { code: 'EUR', symbol: '€', name: 'Euro', nameTr: 'Euro', nameEn: 'Euro' },
+  GBP: { code: 'GBP', symbol: '£', name: 'British Pound', nameTr: 'İngiliz Sterlini', nameEn: 'British Pound' },
+  JPY: { code: 'JPY', symbol: '¥', name: 'Japanese Yen', nameTr: 'Japon Yeni', nameEn: 'Japanese Yen' },
+  CHF: { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc', nameTr: 'İsviçre Frangı', nameEn: 'Swiss Franc' },
+  AED: { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham', nameTr: 'BAE Dirhemi', nameEn: 'UAE Dirham' }
 };
+
+export function getCurrencyName(currencyCode) {
+  const curr = SUPPORTED_CURRENCIES[String(currencyCode || '').toUpperCase()];
+  if (!curr) return String(currencyCode || '');
+  return getLanguage() === 'tr' ? (curr.nameTr || curr.name) : (curr.nameEn || curr.name);
+}
 
 export const CURRENCY_TO_EUR_RATE = {
   EUR: 1,
@@ -34,8 +46,8 @@ export const CURRENCY_TO_EUR_RATE = {
   TRY: 0.027
 };
 
-export function convertToEur(amount, currencyCode = 'TRY') {
-  const curr = String(currencyCode || 'TRY').toUpperCase();
+export function convertToEur(amount, currencyCode = getDefaultCurrency()) {
+  const curr = String(currencyCode || getDefaultCurrency()).toUpperCase();
   const rate = CURRENCY_TO_EUR_RATE[curr] || 1;
   const num = typeof amount === 'number' && !Number.isNaN(amount)
     ? amount
@@ -48,13 +60,15 @@ export function convertToEur(amount, currencyCode = 'TRY') {
  * Gizlilik modu açıksa (bakiye gizle) sembolü koruyup tutarı maskeler.
  * 
  * @param {number|string} amount - Harcama tutarı
- * @param {string} [currencyCode='TRY'] - Para birimi kodu (TRY, USD, EUR, GBP)
+ * @param {string} [currencyCode] - Para birimi kodu (TRY, USD, EUR, GBP)
  * @param {boolean} [isHidden=false] - Bakiye gizleme bayrağı (👁️)
- * @returns {string} Formatlanmış metin (örn: '1.250 ₺' veya '•••• ₺')
+ * @returns {string} Formatlanmış metin (örn: '1.250 ₺' veya '$1,250')
  */
-export function formatMoney(amount, currencyCode = 'TRY', isHidden = false) {
-  const curr = SUPPORTED_CURRENCIES[currencyCode] || { symbol: currencyCode || '₺' };
-  const symbol = curr.symbol || '₺';
+export function formatMoney(amount, currencyCode = getDefaultCurrency(), isHidden = false) {
+  const resolvedCode = currencyCode || getDefaultCurrency();
+  const fallbackSymbol = resolvedCode === 'USD' ? '$' : (resolvedCode === 'TRY' ? '₺' : resolvedCode);
+  const curr = SUPPORTED_CURRENCIES[resolvedCode] || { symbol: fallbackSymbol };
+  const symbol = curr.symbol || fallbackSymbol;
 
   if (isHidden) {
     return `•••• ${symbol}`;
@@ -64,7 +78,8 @@ export function formatMoney(amount, currencyCode = 'TRY', isHidden = false) {
     ? amount
     : (Number.parseFloat(amount) || 0);
 
-  const formatted = new Intl.NumberFormat('tr-TR', {
+  const locale = getLanguage() === 'tr' ? 'tr-TR' : 'en-US';
+  const formatted = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
     minimumFractionDigits: 0
   }).format(num);
@@ -125,7 +140,7 @@ export function calculateBudgetStats(allVisits = {}) {
       if (data && typeof data === 'object') {
         records.push({
           id,
-          name: data.name || data.provinceName || data.title || `İl ${id}`,
+          name: data.name || data.provinceName || data.title || (getLanguage() === 'tr' ? `İl ${id}` : `Province ${id}`),
           type: 'turkey',
           expenses: data.expenses
         });
@@ -151,7 +166,7 @@ export function calculateBudgetStats(allVisits = {}) {
       if (city && typeof city === 'object') {
         records.push({
           id: city.id || `city_${idx}`,
-          name: city.name || city.cityName || `Şehir ${idx + 1}`,
+          name: city.name || city.cityName || (getLanguage() === 'tr' ? `Şehir ${idx + 1}` : `City ${idx + 1}`),
           type: 'city',
           expenses: city.expenses
         });
@@ -174,13 +189,13 @@ export function calculateBudgetStats(allVisits = {}) {
   records.forEach((rec) => {
     if (!rec.expenses) return;
 
-    let defaultCurrency = 'TRY';
+    let defaultCurrency = getDefaultCurrency();
     let rawItems = [];
 
     if (Array.isArray(rec.expenses)) {
       rawItems = rec.expenses;
     } else if (typeof rec.expenses === 'object' && rec.expenses !== null) {
-      defaultCurrency = rec.expenses.currency || 'TRY';
+      defaultCurrency = rec.expenses.currency || getDefaultCurrency();
       if (Array.isArray(rec.expenses.items)) {
         rawItems = rec.expenses.items;
       } else if (rec.expenses.amount !== undefined) {
@@ -197,7 +212,7 @@ export function calculateBudgetStats(allVisits = {}) {
       const rawAmount = typeof item.amount === 'number' ? item.amount : Number.parseFloat(item.amount);
       if (Number.isNaN(rawAmount) || rawAmount <= 0) return;
 
-      const currCode = (item.currency || defaultCurrency || 'TRY').toUpperCase();
+      const currCode = (item.currency || defaultCurrency || getDefaultCurrency()).toUpperCase();
       const rawCat = (item.category || 'other').toLowerCase();
       const catKey = EXPENSE_CATEGORIES[rawCat] ? rawCat : 'other';
 
@@ -298,14 +313,14 @@ export function getCountryBreakdown(allVisits = {}) {
       ? data.expenses
       : (data.expenses.items || (data.expenses.amount !== undefined ? [data.expenses] : []));
 
-    const defaultCurrency = (typeof data.expenses === 'object' && data.expenses.currency) || 'TRY';
+    const defaultCurrency = (typeof data.expenses === 'object' && data.expenses.currency) || getDefaultCurrency();
 
     rawItems.forEach(item => {
       if (!item) return;
       const rawAmount = typeof item.amount === 'number' ? item.amount : Number.parseFloat(item.amount);
       if (Number.isNaN(rawAmount) || rawAmount <= 0) return;
 
-      const curr = (item.currency || defaultCurrency || 'TRY').toUpperCase();
+      const curr = (item.currency || defaultCurrency || getDefaultCurrency()).toUpperCase();
       const rate = CURRENCY_TO_EUR_RATE[curr] || 1;
       const normalizedAmount = rawAmount * rate;
 

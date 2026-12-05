@@ -5,6 +5,7 @@ import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { WORLD_COUNTRIES, TOTAL_WORLD_COUNTRIES_BENCHMARK } from '../data/worldData.js';
 import { calculateDemographicImpact } from '../data/worldDemographics.js';
 import { deletePhotosByTarget, deleteAllPhotos } from './photoStorage.js';
+import { getLanguage } from './i18n.js';
 import { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud } from '../services/syncService.js';
 export { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud };
 import { db, auth } from '../services/firebase.js';
@@ -58,7 +59,9 @@ export function safeSetItem(key, value) {
         window.__lastQuotaAlert = true;
         setTimeout(() => { window.__lastQuotaAlert = false; }, 30000);
         if (typeof alert !== 'undefined') {
-          alert('Tarayıcı depolama alanı dolmak üzere veya doldu. Lütfen Ayarlar sekmesinden yedek alıp gereksiz verileri temizleyiniz.');
+          alert(getLanguage() === 'tr'
+            ? 'Tarayıcı depolama alanı dolmak üzere veya doldu. Lütfen Ayarlar sekmesinden yedek alıp gereksiz verileri temizleyiniz.'
+            : 'Browser storage is full or nearly full. Please export a backup from Settings and clear unnecessary data.');
         }
       }
     }
@@ -96,7 +99,11 @@ export function getStorageData() {
   let turkeyVisits = {};
   let worldVisits = {};
   let worldCities = [];
-  let userProfile = { name: 'Gezgin', bio: 'Dünyayı keşfediyorum!' };
+  const isTr = getLanguage() === 'tr';
+  let userProfile = {
+    name: isTr ? 'Gezgin' : 'Explorer',
+    bio: isTr ? 'Dünyayı keşfediyorum!' : 'Exploring the world!'
+  };
 
   try {
     const rawTurkey = localStorage.getItem(STORAGE_KEYS.TURKEY_VISITS);
@@ -524,7 +531,8 @@ export function exportBackup() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `gittigim-yerler-yedek-${new Date().toISOString().split('T')[0]}.json`;
+      const dateStamp = new Date().toISOString().split('T')[0];
+      a.download = getLanguage() === 'tr' ? `gittigim-yerler-yedek-${dateStamp}.json` : `gezgin-travel-backup-${dateStamp}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {}
@@ -621,8 +629,9 @@ export function importBackup(fileContent) {
     notifyStateChange();
     return true;
   } catch (e) {
-    if (typeof alert !== 'undefined') alert('Geçersiz yedek dosyası formatı!');
-    else console.warn('Geçersiz yedek dosyası formatı:', e);
+    const errMsg = getLanguage() === 'tr' ? 'Geçersiz yedek dosyası formatı!' : 'Invalid backup file format!';
+    if (typeof alert !== 'undefined') alert(errMsg);
+    else console.warn(errMsg, e);
     return false;
   }
 }
@@ -807,7 +816,7 @@ export function saveFriend(friendObj) {
   } else {
     friends.push({
       id: friendObj.id || 'f_' + Date.now(),
-      username: friendObj.username || 'Arkadaş',
+      username: friendObj.username || (getLanguage() === 'tr' ? 'Arkadaş' : 'Friend'),
       avatar: friendObj.avatar || '🌍',
       bio: friendObj.bio || '',
       code: friendObj.code || '',
@@ -910,7 +919,7 @@ export async function saveUserFeedback(item) {
       type: item.type || 'suggestion',
       message: item.message || '',
       contact: item.contact || currentEmail || '',
-      username: item.username || 'Gezgin',
+      username: item.username || (getLanguage() === 'tr' ? 'Gezgin' : 'Explorer'),
       userId: currentUid,
       status: item.status || 'pending', // pending, considering, in_progress, resolved, declined
       synced: item.synced === true, // true if sent to server, false if offline/pending
@@ -958,13 +967,14 @@ function getFeedbackApiEndpoint() {
 }
 
 export async function sendFeedbackToTelegramDirect(fb, _options = {}) {
+  const isTr = getLanguage() === 'tr';
   try {
     const cleanMsg = String(fb?.message || '').trim().slice(0, 1000);
     if (!cleanMsg) {
-      return { ok: false, error: 'Mesaj boş olamaz' };
+      return { ok: false, error: isTr ? 'Mesaj boş olamaz' : 'Message cannot be empty' };
     }
-    const cleanContact = fb?.contact ? String(fb.contact).trim().slice(0, 120) : 'Belirtilmedi';
-    const cleanUsername = fb?.username ? String(fb.username).trim().slice(0, 60) : 'Gezgin';
+    const cleanContact = fb?.contact ? String(fb.contact).trim().slice(0, 120) : (isTr ? 'Belirtilmedi' : 'Not provided');
+    const cleanUsername = fb?.username ? String(fb.username).trim().slice(0, 60) : (isTr ? 'Gezgin' : 'Explorer');
     const cleanId = String(fb?.id || ('fb_' + Date.now())).trim().slice(0, 50);
 
     const controller = new AbortController();
@@ -989,10 +999,15 @@ export async function sendFeedbackToTelegramDirect(fb, _options = {}) {
     if (res.ok && (data?.ok || data?.success)) {
       return { ok: true };
     }
-    return { ok: false, error: data?.error || data?.details || 'Bildirim sunucusu reddetti' };
+    return { ok: false, error: data?.error || data?.details || (isTr ? 'Bildirim sunucusu reddetti' : 'Feedback server rejected request') };
   } catch (err) {
     console.warn('Feedback API dispatch error:', err);
-    return { ok: false, error: err?.name === 'AbortError' ? 'Zaman aşımı (12s)' : (err?.message || 'Ağ bağlantı hatası') };
+    return {
+      ok: false,
+      error: err?.name === 'AbortError'
+        ? (isTr ? 'Zaman aşımı (12s)' : 'Request timed out (12s)')
+        : (err?.message || (isTr ? 'Ağ bağlantı hatası' : 'Network connection error'))
+    };
   }
 }
 
@@ -1063,7 +1078,7 @@ export async function syncPendingFeedbacks() {
         }
       } else {
         fb.synced = false;
-        fb.failReason = result.error || 'İletim hatası';
+        fb.failReason = result.error || (getLanguage() === 'tr' ? 'İletim hatası' : 'Delivery error');
         updated = true;
       }
     }
@@ -1192,7 +1207,7 @@ export async function syncUserFeedbacksToCloud() {
           type: fb.type || 'suggestion',
           message: fb.message || '',
           contact: fb.contact || '',
-          username: fb.username || 'Gezgin',
+          username: fb.username || (getLanguage() === 'tr' ? 'Gezgin' : 'Explorer'),
           status: fb.status || 'pending',
           devResponse: fb.devResponse || '',
           synced: fb.synced === true,
@@ -1252,7 +1267,7 @@ export async function syncUserFeedbacksWithCloud() {
             type: fb.type || 'suggestion',
             message: fb.message || '',
             contact: fb.contact || '',
-            username: fb.username || 'Gezgin',
+            username: fb.username || (getLanguage() === 'tr' ? 'Gezgin' : 'Explorer'),
             status: fb.status || 'pending',
             devResponse: fb.devResponse || '',
             synced: fb.synced === true,
@@ -1396,16 +1411,19 @@ export async function deleteUserFeedback(id) {
 
 // ─── Home Country Selection ───────────────────────────────────────────────────
 export function getHomeCountry() {
+  const fallback = getLanguage() === 'tr' ? 'TR' : '';
   try {
-    return localStorage.getItem(STORAGE_KEYS.HOME_COUNTRY) || 'TR';
+    const saved = localStorage.getItem(STORAGE_KEYS.HOME_COUNTRY);
+    return saved !== null ? saved : fallback;
   } catch {
-    return 'TR';
+    return fallback;
   }
 }
 
 export function setHomeCountry(code) {
   try {
-    safeSetItem(STORAGE_KEYS.HOME_COUNTRY, code || 'TR');
+    const fallback = getLanguage() === 'tr' ? 'TR' : '';
+    safeSetItem(STORAGE_KEYS.HOME_COUNTRY, code !== undefined && code !== null ? code : fallback);
   } catch (e) {
     console.warn('Error saving home country', e);
   }

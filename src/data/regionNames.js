@@ -1,4 +1,6 @@
 // regionNames.js - Genişletilmiş Türkçe Bölge, Eyalet ve Şehir İsimleri Sözlüğü
+import { getLanguage } from '../utils/i18n.js';
+
 export const REGION_TR_NAMES = {
   // ─── İTALYA ───────────────────────────────────────────────
   'Lombardia': 'Lombardiya (Milano)', 'Piemonte': 'Piemont (Torino)', 'Veneto': 'Veneto (Venedik)',
@@ -314,12 +316,27 @@ export const COUNTRY_TR_NAMES = {
   'Costa Rica': 'Kosta Rika', 'Panama': 'Panama', 'Australia': 'Avustralya', 'New Zealand': 'Yeni Zelanda'
 };
 
-export function getLocalizedName(englishName) {
-  if (!englishName) return 'Bilinmeyen Bölge';
-  return REGION_TR_NAMES[englishName] || englishName;
+export const REGION_EN_NAMES = {
+  'Güneybatı (Ohri / Struga)': 'Southwestern (Ohrid / Struga)',
+  'Polog (Kalkandelen / Tetovo)': 'Polog (Tetovo)',
+  'Pelagonya (Manastır / Bitola)': 'Pelagonia (Bitola)',
+  'Üsküp Bölgesi (Skopje)': 'Skopje Region',
+  'Güneydoğu (Ustrumca)': 'Southeastern (Strumica)',
+  'Vardar (Köprülü / Veles)': 'Vardar (Veles)',
+  'Kuzeydoğu (Kumanova)': 'Northeastern (Kumanovo)',
+  'Doğu (İştip)': 'Eastern (Štip)'
+};
+
+export function getLocalizedName(rawName, _countryCode, lang = getLanguage()) {
+  if (!rawName) return lang === 'en' ? 'Unknown Region' : 'Bilinmeyen Bölge';
+  if (lang === 'en') {
+    return REGION_EN_NAMES[rawName] || rawName;
+  }
+  return REGION_TR_NAMES[rawName] || rawName;
 }
 
-export function getCountryLocalizedName(englishName) {
-  if (!englishName) return 'Bilinmeyen Ülke';
+export function getCountryLocalizedName(englishName, lang = getLanguage()) {
+  if (!englishName) return lang === 'en' ? 'Unknown Country' : 'Bilinmeyen Ülke';
+  if (lang === 'en') return englishName;
   return COUNTRY_TR_NAMES[englishName] || englishName;
 }

@@ -1,5 +1,6 @@
 // stampStyles.js - Airbnb Tarzı Ülkeye Özel Pasaport Mühürleri & Mimari Simgeler
 // Havaalanı ve PASSED yazıları kaldırılmış, ülkenin ikonik tarihi/mimari simgesiyle donatılmıştır.
+import { getLanguage } from './i18n.js';
 
 export const STAMP_SHAPES = {
   ARCH_TEMPLE: 'arch_temple',         // Klasik kemerli tapınak silüeti (Atina / Airbnb tarzı)
@@ -396,68 +397,68 @@ export const LANDMARK_SVGS = {
 // ─── Ülke Damga Stilleri Eşleşmesi (8 Airbnb Formu & 9 Canlı Mürekkep) ─────────
 export const COUNTRY_CUSTOM_STAMPS = {
   // Türkiye & Balkanlar
-  'TR': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TURKISH_RED, label: 'TÜRKİYE', landmark: 'TR' },
-  'GR': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.COBALT, label: 'YUNANİSTAN', landmark: 'GR' },
-  'BA': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TEAL, label: 'BOSNA-HERSEK', landmark: 'BA' },
-  'MK': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.TERRACOTTA, label: 'KUZEY MAKEDONYA', landmark: 'MK' },
-  'AL': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'ARNAVUTLUK', landmark: 'AL' },
-  'ME': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.NAVY, label: 'KARADAĞ', landmark: 'ME' },
-  'RS': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'SIRBİSTAN', landmark: 'RS' },
-  'HR': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.BURGUNDY, label: 'HIRVATİSTAN', landmark: 'HR' },
-  'BG': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'BULGARİSTAN', landmark: 'BG' },
-  'RO': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.BURGUNDY, label: 'ROMANYA', landmark: 'RO' },
-  'XK': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'KOSOVA', landmark: 'XK' },
+  'TR': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TURKISH_RED, label: 'TÜRKİYE', labelEn: 'TURKEY', landmark: 'TR' },
+  'GR': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.COBALT, label: 'YUNANİSTAN', labelEn: 'GREECE', landmark: 'GR' },
+  'BA': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TEAL, label: 'BOSNA-HERSEK', labelEn: 'BOSNIA & HERZ.', landmark: 'BA' },
+  'MK': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.TERRACOTTA, label: 'KUZEY MAKEDONYA', labelEn: 'N. MACEDONIA', landmark: 'MK' },
+  'AL': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'ARNAVUTLUK', labelEn: 'ALBANIA', landmark: 'AL' },
+  'ME': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.NAVY, label: 'KARADAĞ', labelEn: 'MONTENEGRO', landmark: 'ME' },
+  'RS': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'SIRBİSTAN', labelEn: 'SERBIA', landmark: 'RS' },
+  'HR': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.BURGUNDY, label: 'HIRVATİSTAN', labelEn: 'CROATIA', landmark: 'HR' },
+  'BG': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'BULGARİSTAN', labelEn: 'BULGARIA', landmark: 'BG' },
+  'RO': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.BURGUNDY, label: 'ROMANYA', labelEn: 'ROMANIA', landmark: 'RO' },
+  'XK': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'KOSOVA', labelEn: 'KOSOVO', landmark: 'XK' },
 
   // Batı & Orta Avrupa
-  'FR': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.NAVY, label: 'FRANSA', landmark: 'FR' },
-  'IT': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.BURGUNDY, label: 'İTALYA', landmark: 'IT' },
-  'ES': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TERRACOTTA, label: 'İSPANYA', landmark: 'ES' },
-  'DE': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.NAVY, label: 'ALMANYA', landmark: 'DE' },
-  'GB': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.VIOLET, label: 'BİRLEŞİK KRALLIK', landmark: 'GB' },
-  'NL': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.TERRACOTTA, label: 'HOLLANDA', landmark: 'NL' },
-  'BE': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.NAVY, label: 'BELÇİKA', landmark: 'BE' },
-  'AT': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'AVUSTURYA', landmark: 'AT' },
-  'CH': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.CRIMSON, label: 'İSVİÇRE', landmark: 'CH' },
-  'HU': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.EMERALD, label: 'MACARİSTAN', landmark: 'HU' },
-  'CZ': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.COBALT, label: 'ÇEKYA', landmark: 'CZ' },
-  'SK': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.NAVY, label: 'SLOVAKYA', landmark: 'SK' },
-  'PL': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'POLONYA', landmark: 'PL' },
-  'PT': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.TEAL, label: 'PORTEKİZ', landmark: 'PT' },
+  'FR': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.NAVY, label: 'FRANSA', labelEn: 'FRANCE', landmark: 'FR' },
+  'IT': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.BURGUNDY, label: 'İTALYA', labelEn: 'ITALY', landmark: 'IT' },
+  'ES': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TERRACOTTA, label: 'İSPANYA', labelEn: 'SPAIN', landmark: 'ES' },
+  'DE': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.NAVY, label: 'ALMANYA', labelEn: 'GERMANY', landmark: 'DE' },
+  'GB': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.VIOLET, label: 'BİRLEŞİK KRALLIK', labelEn: 'UNITED KINGDOM', landmark: 'GB' },
+  'NL': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.TERRACOTTA, label: 'HOLLANDA', labelEn: 'NETHERLANDS', landmark: 'NL' },
+  'BE': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.NAVY, label: 'BELÇİKA', labelEn: 'BELGIUM', landmark: 'BE' },
+  'AT': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'AVUSTURYA', labelEn: 'AUSTRIA', landmark: 'AT' },
+  'CH': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.CRIMSON, label: 'İSVİÇRE', labelEn: 'SWITZERLAND', landmark: 'CH' },
+  'HU': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.EMERALD, label: 'MACARİSTAN', labelEn: 'HUNGARY', landmark: 'HU' },
+  'CZ': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.COBALT, label: 'ÇEKYA', labelEn: 'CZECHIA', landmark: 'CZ' },
+  'SK': { shape: STAMP_SHAPES.NOTCHED_RECT, ink: STAMP_INKS.NAVY, label: 'SLOVAKYA', labelEn: 'SLOVAKIA', landmark: 'SK' },
+  'PL': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.CRIMSON, label: 'POLONYA', labelEn: 'POLAND', landmark: 'PL' },
+  'PT': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.TEAL, label: 'PORTEKİZ', labelEn: 'PORTUGAL', landmark: 'PT' },
 
   // İskandinavya
-  'SE': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'İSVEÇ', landmark: 'SE' },
-  'NO': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.TEAL, label: 'NORVEÇ', landmark: 'NO' },
-  'DK': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.CRIMSON, label: 'DANİMARKA', landmark: 'DK' },
-  'FI': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.COBALT, label: 'FİNLANDİYA', landmark: 'FI' },
+  'SE': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'İSVEÇ', labelEn: 'SWEDEN', landmark: 'SE' },
+  'NO': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.TEAL, label: 'NORVEÇ', labelEn: 'NORWAY', landmark: 'NO' },
+  'DK': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.CRIMSON, label: 'DANİMARKA', labelEn: 'DENMARK', landmark: 'DK' },
+  'FI': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.COBALT, label: 'FİNLANDİYA', labelEn: 'FINLAND', landmark: 'FI' },
 
   // Kafkaslar & Doğu Avrupa
-  'AZ': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.COBALT, label: 'AZERBAYCAN', landmark: 'AZ' },
-  'GE': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.BURGUNDY, label: 'GÜRCİSTAN', landmark: 'GE' },
-  'RU': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.BURGUNDY, label: 'RUSYA', landmark: 'RU' },
+  'AZ': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.COBALT, label: 'AZERBAYCAN', labelEn: 'AZERBAIJAN', landmark: 'AZ' },
+  'GE': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.BURGUNDY, label: 'GÜRCİSTAN', labelEn: 'GEORGIA', landmark: 'GE' },
+  'RU': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.BURGUNDY, label: 'RUSYA', labelEn: 'RUSSIA', landmark: 'RU' },
 
   // Orta Doğu & Kuzey Afrika
-  'EG': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.TERRACOTTA, label: 'MISIR', landmark: 'EG' },
-  'SA': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'SUUDİ ARABİSTAN', landmark: 'SA' },
-  'AE': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TEAL, label: 'B.A.E.', landmark: 'AE' },
-  'JO': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'ÜRDÜN', landmark: 'JO' },
-  'MA': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TERRACOTTA, label: 'FAS', landmark: 'MA' },
+  'EG': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.TERRACOTTA, label: 'MISIR', labelEn: 'EGYPT', landmark: 'EG' },
+  'SA': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'SUUDİ ARABİSTAN', labelEn: 'SAUDI ARABIA', landmark: 'SA' },
+  'AE': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TEAL, label: 'B.A.E.', labelEn: 'U.A.E.', landmark: 'AE' },
+  'JO': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'ÜRDÜN', labelEn: 'JORDAN', landmark: 'JO' },
+  'MA': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TERRACOTTA, label: 'FAS', labelEn: 'MOROCCO', landmark: 'MA' },
 
   // Asya & Pasifik
-  'JP': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.CRIMSON, label: 'JAPONYA', landmark: 'JP' },
-  'CN': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.CRIMSON, label: 'ÇİN', landmark: 'CN' },
-  'KR': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.COBALT, label: 'GÜNEY KORE', landmark: 'KR' },
-  'IN': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'HİNDİSTAN', landmark: 'IN' },
-  'TH': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'TAYLAND', landmark: 'TH' },
-  'ID': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'ENDONEZYA', landmark: 'ID' },
-  'VN': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.TEAL, label: 'VİETNAM', landmark: 'VN' },
-  'KH': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.BURGUNDY, label: 'KAMBOÇYA', landmark: 'KH' },
-  'AU': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TEAL, label: 'AVUSTRALYA', landmark: 'AU' },
+  'JP': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.CRIMSON, label: 'JAPONYA', labelEn: 'JAPAN', landmark: 'JP' },
+  'CN': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.CRIMSON, label: 'ÇİN', labelEn: 'CHINA', landmark: 'CN' },
+  'KR': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.COBALT, label: 'GÜNEY KORE', labelEn: 'SOUTH KOREA', landmark: 'KR' },
+  'IN': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'HİNDİSTAN', labelEn: 'INDIA', landmark: 'IN' },
+  'TH': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.TERRACOTTA, label: 'TAYLAND', labelEn: 'THAILAND', landmark: 'TH' },
+  'ID': { shape: STAMP_SHAPES.OCTAGON_SEAL, ink: STAMP_INKS.EMERALD, label: 'ENDONEZYA', labelEn: 'INDONESIA', landmark: 'ID' },
+  'VN': { shape: STAMP_SHAPES.PILL_STADIUM, ink: STAMP_INKS.TEAL, label: 'VİETNAM', labelEn: 'VIETNAM', landmark: 'VN' },
+  'KH': { shape: STAMP_SHAPES.ARCH_TEMPLE, ink: STAMP_INKS.BURGUNDY, label: 'KAMBOÇYA', labelEn: 'CAMBODIA', landmark: 'KH' },
+  'AU': { shape: STAMP_SHAPES.HEX_POINTED, ink: STAMP_INKS.TEAL, label: 'AVUSTRALYA', labelEn: 'AUSTRALIA', landmark: 'AU' },
 
   // Amerika Kıtası
-  'US': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'A.B.D.', landmark: 'US' },
-  'CA': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.TURKISH_RED, label: 'KANADA', landmark: 'CA' },
-  'MX': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.TERRACOTTA, label: 'MEKSİKA', landmark: 'MX' },
-  'BR': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.EMERALD, label: 'BREZİLYA', landmark: 'BR' }
+  'US': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.COBALT, label: 'A.B.D.', labelEn: 'U.S.A.', landmark: 'US' },
+  'CA': { shape: STAMP_SHAPES.SHIELD_CREST, ink: STAMP_INKS.TURKISH_RED, label: 'KANADA', labelEn: 'CANADA', landmark: 'CA' },
+  'MX': { shape: STAMP_SHAPES.DIAMOND_BADGE, ink: STAMP_INKS.TERRACOTTA, label: 'MEKSİKA', labelEn: 'MEXICO', landmark: 'MX' },
+  'BR': { shape: STAMP_SHAPES.SCALLOPED_CIRCLE, ink: STAMP_INKS.EMERALD, label: 'BREZİLYA', labelEn: 'BRAZIL', landmark: 'BR' }
 };
 
 /**
@@ -483,10 +484,11 @@ export function getCountryStampStyle(countryCode, index = 0) {
   if (custom) {
     const rot = (((index * 13) % 7) - 3) * 1.3;
     const svg = LANDMARK_SVGS[custom.landmark] || createDynamicCountrySvg(code);
+    const label = getLanguage() === 'tr' ? custom.label : (custom.labelEn || custom.label);
     return {
       shape: custom.shape,
       ink: custom.ink,
-      label: custom.label,
+      label,
       landmarkSvg: svg,
       rotation: rot
     };

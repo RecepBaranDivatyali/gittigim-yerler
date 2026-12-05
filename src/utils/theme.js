@@ -1,4 +1,5 @@
 // theme.js - Modern Dark & Light Themes + Custom Status Colors
+import { getLanguage } from './i18n.js';
 
 const STORAGE_KEY = 'gv_theme';
 const COLOR_STORAGE_PREFIX = 'gv_color_';
@@ -258,6 +259,19 @@ export function getTheme() {
 export function getThemeConfig(themeId) {
   const id = themeId || getTheme();
   return THEMES[id] || THEMES.dark;
+}
+
+export function getThemeDisplayName(themeOrId) {
+  const cfg = typeof themeOrId === 'string' ? getThemeConfig(themeOrId) : (themeOrId || getThemeConfig());
+  return getLanguage() === 'tr' ? (cfg.name || cfg.nameEn) : (cfg.nameEn || cfg.name);
+}
+
+export function getPaletteColorName(paletteOrId) {
+  const item = typeof paletteOrId === 'string'
+    ? COLOR_PALETTES.find(p => p.id === paletteOrId || p.color.toLowerCase() === paletteOrId.toLowerCase())
+    : paletteOrId;
+  if (!item) return '';
+  return getLanguage() === 'tr' ? (item.name || item.nameEn) : (item.nameEn || item.name);
 }
 
 export function setTheme(themeId) {

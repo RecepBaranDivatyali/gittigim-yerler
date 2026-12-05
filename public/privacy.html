@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gizlilik Politikası (Privacy Policy) - Gezgin: Seyahat Haritası</title>
+  <title>Privacy Policy — Gezgin: Travel Map</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>
     :root {
@@ -200,16 +200,16 @@
   <div class="container">
     <header>
       <div class="logo-badge">🌍</div>
-      <h1>Gezgin: Seyahat Haritası</h1>
-      <p class="subtitle">Gizlilik Politikası / Privacy Policy</p>
+      <h1>Gezgin: Travel Map</h1>
+      <p class="subtitle">Privacy Policy / Gizlilik Politikası</p>
       <div class="lang-switcher">
-        <button type="button" class="lang-btn active" onclick="switchLang('tr')">🇹🇷 Türkçe</button>
-        <button type="button" class="lang-btn" onclick="switchLang('en')">🇬🇧 English</button>
+        <button type="button" class="lang-btn active" onclick="switchLang('en')">🇬🇧 English</button>
+        <button type="button" class="lang-btn" onclick="switchLang('tr')">🇹🇷 Türkçe</button>
       </div>
     </header>
 
     <!-- TÜRKÇE BÖLÜM -->
-    <div id="section-tr" class="lang-section">
+    <div id="section-tr" class="lang-section hidden">
       <div class="policy-card">
         <span class="badge-pill">✓ Güncel ve Yürürlükte</span>
         <p><strong>Son Güncelleme Tarihi:</strong> 8 Ekim 2026</p>
@@ -287,7 +287,7 @@
     </div>
 
     <!-- ENGLISH SECTION -->
-    <div id="section-en" class="lang-section hidden">
+    <div id="section-en" class="lang-section">
       <div class="policy-card">
         <span class="badge-pill">✓ Effective & Up to Date</span>
         <p><strong>Last Updated:</strong> October 8, 2026</p>
@@ -365,7 +365,7 @@
     </div>
 
     <footer>
-      <p>&copy; 2026 Recep Baran Divatyalı - Gezgin: Seyahat Haritası. Tüm hakları saklıdır.</p>
+      <p>&copy; 2026 Recep Baran Divatyalı — Gezgin: Travel Map. All rights reserved.</p>
     </footer>
   </div>
 
@@ -378,15 +378,17 @@
       if (lang === 'tr') {
         trSec.classList.remove('hidden');
         enSec.classList.add('hidden');
-        btns[0].classList.add('active');
-        btns[1].classList.remove('active');
+        btns[0].classList.remove('active');
+        btns[1].classList.add('active');
         document.documentElement.lang = 'tr';
+        document.title = 'Gizlilik Politikası — Gezgin: Seyahat Haritası';
       } else {
         trSec.classList.add('hidden');
         enSec.classList.remove('hidden');
-        btns[0].classList.remove('active');
-        btns[1].classList.add('active');
+        btns[0].classList.add('active');
+        btns[1].classList.remove('active');
         document.documentElement.lang = 'en';
+        document.title = 'Privacy Policy — Gezgin: Travel Map';
       }
     }
   </script>

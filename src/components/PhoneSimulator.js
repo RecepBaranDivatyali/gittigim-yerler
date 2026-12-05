@@ -1,5 +1,6 @@
 // PhoneSimulator.js - Clean Interactive Mobile Simulator for Gezgin Web
 import { getTheme } from '../utils/theme.js';
+import { getLanguage } from '../utils/i18n.js';
 
 export function isDesktopWeb() {
   // If running inside the simulator iframe, it is not desktop host
@@ -65,15 +66,16 @@ export function renderSimulatorSwitcherButton() {
 
   let btn = document.getElementById('floating-sim-switch-pill');
   if (!btn) {
+    const isTr = getLanguage() === 'tr';
     btn = document.createElement('button');
     btn.id = 'floating-sim-switch-pill';
     btn.className = 'floating-sim-switch-pill';
     btn.type = 'button';
     btn.innerHTML = `
       <span class="sim-pill-icon">📱</span>
-      <span class="sim-pill-label">Mobil Görünüm</span>
+      <span class="sim-pill-label">${isTr ? 'Mobil Görünüm' : 'Mobile View'}</span>
     `;
-    btn.title = 'Mobil Telefon Çerçevesine Geç (390×844)';
+    btn.title = isTr ? 'Mobil Telefon Çerçevesine Geç (390×844)' : 'Switch to Mobile Frame (390×844)';
     btn.addEventListener('click', () => {
       setSimulatorMode('phone');
       window.location.reload();
@@ -139,6 +141,7 @@ function renderPhoneSimulatorStudio() {
 
   // Current scale mode
   let currentScaleMode = getSimulatorScaleMode();
+  const isTr = getLanguage() === 'tr';
 
   // HTML Structure
   studio.innerHTML = `
@@ -148,32 +151,32 @@ function renderPhoneSimulatorStudio() {
         <img src="./favicon.png" alt="Gezgin Logo" class="sim-brand-icon-img" onerror="this.outerHTML='<span class=\'sim-brand-icon\'>🧭</span>'" />
         <div class="sim-brand-text">
           <span class="sim-brand-title">Gezgin</span>
-          <span class="sim-badge-screen">Mobil Önizleme • 390 × 844 px</span>
+          <span class="sim-badge-screen">${isTr ? 'Mobil Önizleme' : 'Mobile Preview'} • 390 × 844 px</span>
         </div>
       </div>
 
       <div class="sim-bar-center">
         <div class="sim-segmented-control">
-          <button id="sim-mode-phone-btn" class="sim-segment-btn active" title="Mobil telefon çerçevesi">
-            <span class="sim-btn-icon">📱</span> Mobil Çerçeve
+          <button id="sim-mode-phone-btn" class="sim-segment-btn active" title="${isTr ? 'Mobil telefon çerçevesi' : 'Mobile phone frame'}">
+            <span class="sim-btn-icon">📱</span> ${isTr ? 'Mobil Çerçeve' : 'Mobile Frame'}
           </button>
-          <button id="sim-mode-fullscreen-btn" class="sim-segment-btn" title="Masaüstü tam ekran harita görünümü">
-            <span class="sim-btn-icon">🖥️</span> Masaüstü Tam Ekran
+          <button id="sim-mode-fullscreen-btn" class="sim-segment-btn" title="${isTr ? 'Masaüstü tam ekran harita görünümü' : 'Desktop fullscreen map view'}">
+            <span class="sim-btn-icon">🖥️</span> ${isTr ? 'Masaüstü Tam Ekran' : 'Desktop Fullscreen'}
           </button>
         </div>
       </div>
 
       <div class="sim-bar-right">
         <div class="sim-segmented-control sim-scale-control">
-          <button id="sim-scale-fit-btn" class="sim-segment-btn ${currentScaleMode === 'fit' ? 'active' : ''}" title="Ekrana göre otomatik sığdır">
-            <span class="sim-btn-icon">📐</span> Sığdır <span id="sim-scale-percent-badge" class="sim-scale-badge">--%</span>
+          <button id="sim-scale-fit-btn" class="sim-segment-btn ${currentScaleMode === 'fit' ? 'active' : ''}" title="${isTr ? 'Ekrana göre otomatik sığdır' : 'Auto-fit to screen'}">
+            <span class="sim-btn-icon">📐</span> ${isTr ? 'Sığdır' : 'Fit'} <span id="sim-scale-percent-badge" class="sim-scale-badge">--%</span>
           </button>
-          <button id="sim-scale-100-btn" class="sim-segment-btn ${currentScaleMode === '100' ? 'active' : ''}" title="Gerçek 1:1 piksel boyutu">
-            <span class="sim-btn-icon">🔍</span> %100
+          <button id="sim-scale-100-btn" class="sim-segment-btn ${currentScaleMode === '100' ? 'active' : ''}" title="${isTr ? 'Gerçek 1:1 piksel boyutu' : 'Actual 1:1 pixel size'}">
+            <span class="sim-btn-icon">🔍</span> ${isTr ? '%100' : '100%'}
           </button>
         </div>
 
-        <button id="sim-reload-btn" class="sim-icon-btn" title="Uygulamayı Yeniden Yükle">
+        <button id="sim-reload-btn" class="sim-icon-btn" title="${isTr ? 'Uygulamayı Yeniden Yükle' : 'Reload App'}">
           <span class="sim-btn-icon">🔄</span>
         </button>
       </div>
@@ -189,7 +192,7 @@ function renderPhoneSimulatorStudio() {
           
           <!-- Screen container: exact 390x844 mobile resolution -->
           <div class="sim-screen-container">
-            <iframe id="sim-app-iframe" class="sim-app-iframe" src="${iframeSrc}" title="Gezgin Mobil Uygulama"></iframe>
+            <iframe id="sim-app-iframe" class="sim-app-iframe" src="${iframeSrc}" title="${isTr ? 'Gezgin Mobil Uygulama' : 'Gezgin Mobile App'}"></iframe>
           </div>
 
           <!-- Subtle bottom home bar -->

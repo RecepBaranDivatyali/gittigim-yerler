@@ -1246,41 +1246,75 @@ export const COUNTRY_GUIDE_DATA = {
   }
 };
 
-import { getCountryVisaInfo, getOfficialVisaData } from './worldVisaData.js';
+import { getCountryVisaInfo, getOfficialVisaData, translateVisaTextToEn } from './worldVisaData.js';
 import { getUserVisaOverride } from '../utils/storage.js';
+import { getLanguage } from '../utils/i18n.js';
 
-export function getCountryGuide(countryCode) {
-  if (!countryCode) return null;
-  const code = countryCode.toUpperCase();
-  const officialVisa = getOfficialVisaData(code);
+const CURRENCY_TERM_EN = [
+  ['Yerel Para Birimi', 'Local Currency'],
+  ['Türk Lirası', 'Turkish Lira'],
+  ['Amerikan Doları', 'US Dollar'],
+  ['ABD Doları', 'US Dollar'],
+  ['İngiliz Sterlini', 'British Pound'],
+  ['İsviçre Frangı', 'Swiss Franc'],
+  ['Japon Yeni', 'Japanese Yen'],
+  ['Para Birimi', 'Currency']
+];
 
-  if (COUNTRY_GUIDE_DATA[code]) {
-    const data = COUNTRY_GUIDE_DATA[code];
+function translateCurrencyToEn(cur) {
+  if (!cur) return 'Local Currency';
+  let out = String(cur);
+  for (const [tr, en] of CURRENCY_TERM_EN) {
+    if (out.includes(tr)) {
+      out = out.split(tr).join(en);
+    }
+  }
+  return out;
+}
+
+export function getLocalizedCountryGuide(code, lang = getLanguage()) {
+  if (!code) return null;
+  const normalizedCode = code.toUpperCase();
+  const officialVisa = getOfficialVisaData(normalizedCode);
+  const isEn = lang === 'en';
+
+  if (COUNTRY_GUIDE_DATA[normalizedCode]) {
+    const data = COUNTRY_GUIDE_DATA[normalizedCode];
+    const rawVd = officialVisa?.vd || data.vd;
     return {
       ...data,
+      cur: isEn ? translateCurrencyToEn(data.cur) : data.cur,
       vb: officialVisa?.vb || data.vb,
       vy: officialVisa?.vy || data.vy,
-      vd: officialVisa?.vd || data.vd
+      vd: isEn ? translateVisaTextToEn(rawVd) : rawVd
     };
   }
 
-  // Default fallback for any unlisted territory with real visa info
+  const fallbackVd = officialVisa ? officialVisa.vd : 'Vize Gerekli';
   return {
     plug: 'Type C / G',
-    cur: 'Yerel Para Birimi',
+    cur: isEn ? 'Local Currency' : 'Yerel Para Birimi',
     em: '112 / 911',
     vb: officialVisa ? officialVisa.vb : 'vize',
     vy: officialVisa ? officialVisa.vy : 'vizesiz',
-    vd: officialVisa ? officialVisa.vd : 'Vize Gerekli',
-    foods: ['Geleneksel Mutfak', 'Sokak Lezzetleri', 'Yöresel İçecekler'],
-    spots: ['Tarihi Şehir Merkezi', 'Milli Parklar & Doğal Alanlar', 'Kültür & Sanat Müzesi']
+    vd: isEn ? translateVisaTextToEn(fallbackVd) : fallbackVd,
+    foods: isEn
+      ? ['Traditional Cuisine', 'Street Food', 'Local Drinks']
+      : ['Geleneksel Mutfak', 'Sokak Lezzetleri', 'Yöresel İçecekler'],
+    spots: isEn
+      ? ['Historic Old Town', 'National Parks & Nature', 'Culture & Art Museum']
+      : ['Tarihi Şehir Merkezi', 'Milli Parklar & Doğal Alanlar', 'Kültür & Sanat Müzesi']
   };
 }
 
-export function getVisaBadgeInfo(countryCode, passportType = 'bordo', customOverride = null) {
+export function getCountryGuide(countryCode, lang = getLanguage()) {
+  return getLocalizedCountryGuide(countryCode, lang);
+}
+
+export function getVisaBadgeInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage()) {
   if (!countryCode) return null;
   const code = countryCode.toUpperCase();
   const override = customOverride !== null ? customOverride : getUserVisaOverride(code);
-  return getCountryVisaInfo(code, passportType, override);
+  return getCountryVisaInfo(code, passportType, override, lang);
 }
 export { getCountryVisaInfo, getOfficialVisaData };

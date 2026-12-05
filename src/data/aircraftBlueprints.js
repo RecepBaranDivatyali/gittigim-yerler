@@ -1,5 +1,6 @@
 // Technical Blueprint Vector Schematics for Aircraft Fleet
 // CAD-accurate top-down airframe silhouettes with backward-sweeping wings, realistic engine mounts, and clean blueprint grids
+import { getLanguage } from '../utils/i18n.js';
 
 function getBlueprintBase(specLabel, spanLen, scale, contentPath, accentColor = '#38bdf8') {
   return `
@@ -495,6 +496,14 @@ export const AIRCRAFT_BLUEPRINTS = {
     '#eab308'
   )};
 
-export function getAircraftBlueprint(id) {
-  return AIRCRAFT_BLUEPRINTS[id] || AIRCRAFT_BLUEPRINTS.b737;
+export function getAircraftBlueprint(id, lang = getLanguage()) {
+  const svg = AIRCRAFT_BLUEPRINTS[id] || AIRCRAFT_BLUEPRINTS.b737;
+  if (lang === 'en') {
+    return svg
+      .replace(/KANAT:/g, 'WINGSPAN:')
+      .replace(/\(KATLANIR\)/g, '(FOLDING)')
+      .replace(/UZUNLUK:/g, 'LENGTH:')
+      .replace(/KROKİ/g, 'BLUEPRINT');
+  }
+  return svg;
 }
