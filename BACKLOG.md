@@ -6,7 +6,7 @@
 - Şu an açık P0 görev yok.
 
 ## P1
-- [ ] Apple App Store: Hazır olan **3.3 (Derleme 69)** taslağını incelemeye gönder; onaylanıp yayına girdikten sonra `npm run stores:sync-listings -- --store=apple --skip-images` çalıştırarak Apple ana dilini (`primaryLocale`) **`en-US`** yap ve gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
+- [ ] Apple App Store: İncelemedeki **3.3 (Derleme 69)** onaylanıp yayına girdikten sonra `npm run stores:sync-listings -- --store=apple --skip-images` çalıştırarak Apple ana dilini (`primaryLocale`) **`en-US`** yap ve gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
 - [ ] Huawei AppGallery: v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` çalıştırarak Huawei ana dilini (`defaultLang`) **`en-US`** + EN/TR vitrini uygula.
 
 ## P2
