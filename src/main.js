@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { renderWorldMapView, preloadMapGeoData } from './components/WorldMapView.js';
 import { renderLoginPage } from './components/LoginPage.js';
-import { onStateChange, syncPendingFeedbacks, initFeedbackSync, silenceAndHydrateUnlockedAchievements } from './utils/storage.js';
+import { onStateChange, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible } from './utils/storage.js';
 import { applyTheme, getTheme } from './utils/theme.js';
 import { checkOnboarding } from './components/OnboardingModal.js';
 import { checkPrivacyConsent } from './components/PrivacyConsentModal.js';
@@ -61,13 +61,11 @@ function initApp() {
   });
 
   // Prompt first-time users to review and accept privacy policy (Huawei Rule 7.5 & store compliance)
-  // Only initialize background network sync after privacy consent is granted
-  checkPrivacyConsent(() => {
-    initFeedbackSync();
-  });
+  checkPrivacyConsent();
 
-  // Ensure any existing local visits have their achievements silenced and hydrated so startup never fires toasts
+  // Grant legacy founder achievements silently to pre-v3.4 users/installs before hydrating cache
   try {
+    grantLegacyFounderAchievementsIfEligible();
     silenceAndHydrateUnlockedAchievements();
   } catch {}
 

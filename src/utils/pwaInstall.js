@@ -60,7 +60,7 @@ export function showIosInstallGuideModal(currentLang = getLanguage()) {
           <span class="ios-install-app-icon">🧭</span>
         </div>
         <div class="ios-install-titles">
-          <h3>${isTr ? 'Gezgin\'i iPhone\'a Yükleyin' : 'Install Gezgin on iPhone'}</h3>
+          <h3>${isTr ? 'Roamo\'yu iPhone\'a Yükleyin' : 'Install Roamo on iPhone'}</h3>
           <p>${isTr ? 'Safari çubukları olmadan, tam ekran bir uygulama olarak kullanın' : 'Use full-screen without Safari bars, just like a native app'}</p>
         </div>
         <button type="button" class="ios-install-close-btn" id="btn-close-ios-guide">&times;</button>
@@ -99,8 +99,8 @@ export function showIosInstallGuideModal(currentLang = getLanguage()) {
         <span style="font-size:1.3rem;">✨</span>
         <div>
           ${isTr 
-            ? '<b>Tebrikler!</b> Gezgin ana ekranınıza ikon olarak eklenecek ve App Store uygulaması gibi tam ekran, akıcı ve çevrimdışı çalışacaktır.' 
-            : '<b>All set!</b> Gezgin will appear on your home screen and run in full-screen standalone mode.'}
+            ? '<b>Tebrikler!</b> Roamo ana ekranınıza ikon olarak eklenecek ve App Store uygulaması gibi tam ekran, akıcı ve çevrimdışı çalışacaktır.' 
+            : '<b>All set!</b> Roamo will appear on your home screen and run in full-screen standalone mode.'}
         </div>
       </div>
 

@@ -15,7 +15,9 @@
     "stores:screenshots": "node scripts/generate-store-assets.mjs",
     "stores:sync-listings": "node scripts/deploy-stores.mjs sync-listings",
     "stores:build:android": "node scripts/deploy-stores.mjs build-android",
-    "stores:deploy:android": "node scripts/deploy-stores.mjs deploy-android"
+    "stores:deploy:android": "node scripts/deploy-stores.mjs deploy-android",
+    "firebase:dry-run": "npx -y firebase-tools@latest deploy --only firestore:rules --dry-run --project gezgin-app-c269d",
+    "firebase:deploy-rules": "npx -y firebase-tools@latest deploy --only firestore:rules --project gezgin-app-c269d"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

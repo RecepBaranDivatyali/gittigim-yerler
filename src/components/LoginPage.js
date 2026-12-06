@@ -17,7 +17,8 @@ import {
 } from 'firebase/auth';
 import { queueCloudSync, fetchAndMergeUserDataFromCloud, getUsernameLoginHint } from '../services/syncService.js';
 import { isUsernameAvailable, isUsernameAvailableAsync } from '../utils/userDatabase.js';
-import { resetTravelData, silenceAndHydrateUnlockedAchievements } from '../utils/storage.js';
+import { resetTravelData, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible, LEGACY_EVAL_STORAGE_KEY } from '../utils/storage.js';
+import { LEGACY_FEEDBACK_ACHIEVEMENT_IDS } from '../data/achievements.js';
 import { suppressAchievementNotifications } from '../utils/notifications.js';
 
 const ALLOWED_AVATARS = [
@@ -118,12 +119,19 @@ export function renderLoginPage(container, onLogin) {
           if (navigator.onLine && !profile.isGuest) {
             suppressAchievementNotifications(true);
             fetchAndMergeUserDataFromCloud(profile.uid || profile.username).then(() => {
+              if (auth?.currentUser) {
+                const granted = grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
+                if (granted) queueCloudSync(true);
+              }
               silenceAndHydrateUnlockedAchievements();
               if (window.__refreshMapStats) window.__refreshMapStats();
               setTimeout(() => suppressAchievementNotifications(false), 2000);
             }).catch(() => {
               setTimeout(() => suppressAchievementNotifications(false), 2000);
             });
+          }
+          if (!profile.isGuest && auth?.currentUser) {
+            grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
           }
           silenceAndHydrateUnlockedAchievements();
           onLogin(profile);
@@ -172,6 +180,25 @@ export function renderLoginPage(container, onLogin) {
       } catch (err) {
         console.warn('Reset local travel data on account switch warning:', err);
       }
+    }
+    if (profile?.isGuest && localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
+      try {
+        if (prevOwnerKey !== '__guest__') {
+          localStorage.removeItem('gv_unlocked_achievements');
+        } else {
+          const rawUn = localStorage.getItem('gv_unlocked_achievements');
+          if (rawUn) {
+            const parsedUn = JSON.parse(rawUn);
+            if (Array.isArray(parsedUn)) {
+              const filteredUn = parsedUn.filter(id => !LEGACY_FEEDBACK_ACHIEVEMENT_IDS.includes(id));
+              localStorage.setItem('gv_unlocked_achievements', JSON.stringify(filteredUn));
+            }
+          }
+        }
+      } catch {}
+    }
+    if (authMode === 'register') {
+      try { localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install'); } catch {}
     }
     migrateLegacyData = false;
 
@@ -246,6 +273,12 @@ export function renderLoginPage(container, onLogin) {
       } catch {}
       registerOrUpdateCurrentUser(profile, worldVisits, turkeyVisits, worldCities);
 
+      if (isSwitchingFromAccountToGuest) {
+        try { localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install'); } catch {}
+      }
+      if (!profile?.isGuest && auth?.currentUser) {
+        grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
+      }
       if (!profile?.isGuest) {
         queueCloudSync(true);
       }
@@ -283,7 +316,7 @@ export function renderLoginPage(container, onLogin) {
             <div class="migration-banner" id="migration-banner">
               <div class="migration-banner-icon">📦</div>
               <div class="migration-banner-text">
-                <strong>${currentLang === 'tr' ? 'Gezgin verileriniz bu cihazda!' : 'Your Gezgin data is on this device!'}</strong>
+                <strong>${currentLang === 'tr' ? 'Roamo verileriniz bu cihazda!' : 'Your Roamo data is on this device!'}</strong>
                 <span>${currentLang === 'tr' ? 'Hesap oluşturarak tüm verilerinizi koruyabilirsiniz.' : 'Create an account to keep all your data.'}</span>
               </div>
               <div class="migration-banner-actions">
@@ -297,7 +330,7 @@ export function renderLoginPage(container, onLogin) {
 
           <!-- Logo & Branding -->
           <div class="login-logo">
-            <img src="./icon-192.png" class="login-brand-logo-img" alt="Gezgin" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />
+            <img src="./icon-192.png" class="login-brand-logo-img" alt="Roamo" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />
             <span class="login-globe" style="display:none;">🌍</span>
             <h1 class="login-title">${t('appName')}</h1>
             <p class="login-subtitle">${t('appSubtitle')}</p>
@@ -561,6 +594,13 @@ export function renderLoginPage(container, onLogin) {
     });
 
     container.querySelector('#btn-guest-continue')?.addEventListener('click', () => {
+      if (localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
+        try {
+          if (localStorage.getItem('gv_data_owner_key') !== '__guest__') {
+            localStorage.removeItem('gv_unlocked_achievements');
+          }
+        } catch {}
+      }
       const guestProfile = {
         uid: 'guest_' + Math.random().toString(36).substring(2, 9),
         username: currentLang === 'tr' ? 'Misafir Gezgin' : 'Guest Traveler',

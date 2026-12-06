@@ -63,8 +63,8 @@ export function checkPrivacyConsent(onAccepted) {
       </h2>
       <p style="font-size: 0.88rem; color: #94a3b8; line-height: 1.55; margin-bottom: 18px; text-align: left;">
         ${isTr
-          ? 'Gezgin: Seyahat Haritası\'na hoş geldiniz! Uygulamamızı kullanırken kişisel gizliliğiniz ve verilerinizin güvenliği en temel önceliğimizdir.'
-          : 'Welcome to Gezgin: Travel Map! Protecting your personal data and privacy is our highest priority.'}
+          ? 'Roamo: Seyahat Haritası\'na hoş geldiniz! Uygulamamızı kullanırken kişisel gizliliğiniz ve verilerinizin güvenliği en temel önceliğimizdir.'
+          : 'Welcome to Roamo: Travel Map! Protecting your personal data and privacy is our highest priority.'}
       </p>
 
       <div style="

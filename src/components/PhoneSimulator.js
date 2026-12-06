@@ -148,9 +148,9 @@ function renderPhoneSimulatorStudio() {
     <!-- Top Floating Studio Control Bar -->
     <header class="sim-control-bar">
       <div class="sim-bar-left">
-        <img src="./favicon.png" alt="Gezgin Logo" class="sim-brand-icon-img" onerror="this.outerHTML='<span class=\'sim-brand-icon\'>🧭</span>'" />
+        <img src="./favicon.png" alt="Roamo Logo" class="sim-brand-icon-img" onerror="this.outerHTML='<span class=\'sim-brand-icon\'>🧭</span>'" />
         <div class="sim-brand-text">
-          <span class="sim-brand-title">Gezgin</span>
+          <span class="sim-brand-title">Roamo</span>
           <span class="sim-badge-screen">${isTr ? 'Mobil Önizleme' : 'Mobile Preview'} • 390 × 844 px</span>
         </div>
       </div>
@@ -192,7 +192,7 @@ function renderPhoneSimulatorStudio() {
           
           <!-- Screen container: exact 390x844 mobile resolution -->
           <div class="sim-screen-container">
-            <iframe id="sim-app-iframe" class="sim-app-iframe" src="${iframeSrc}" title="${isTr ? 'Gezgin Mobil Uygulama' : 'Gezgin Mobile App'}"></iframe>
+            <iframe id="sim-app-iframe" class="sim-app-iframe" src="${iframeSrc}" title="${isTr ? 'Roamo Mobil Uygulama' : 'Roamo Mobile App'}"></iframe>
           </div>
 
           <!-- Subtle bottom home bar -->

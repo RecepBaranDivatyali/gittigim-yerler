@@ -8,7 +8,7 @@ export function createNavbar(currentTab, onTabChange) {
   nav.innerHTML = `
     <div class="nav-brand" id="nav-brand-click">
       <span class="nav-logo-icon">📍</span>
-      <span>Gittiğim Yerler</span>
+      <span>Roamo</span>
     </div>
 
     <div class="nav-menu">

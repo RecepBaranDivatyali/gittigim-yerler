@@ -8,19 +8,9 @@ import { deletePhotosByTarget, deleteAllPhotos } from './photoStorage.js';
 import { getLanguage } from './i18n.js';
 import { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud } from '../services/syncService.js';
 export { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud };
-import { db, auth } from '../services/firebase.js';
-import { 
-  collection, 
-  doc, 
-  setDoc, 
-  getDoc,
-  getDocs, 
-  updateDoc, 
-  deleteDoc, 
-  query, 
-  orderBy, 
-  limit 
-} from 'firebase/firestore';
+import { auth } from '../services/firebase.js';
+
+export const LEGACY_EVAL_STORAGE_KEY = 'gv_legacy_founder_eval_v34';
 
 export const STORAGE_KEYS = {
   TURKEY_VISITS: 'gittigim_yerler_turkey_v2',
@@ -515,8 +505,6 @@ export function exportBackup() {
     userAircraft: getUserAircraft(),
     bucketRanks: getBucketRanks(),
     savedFriends: getSavedFriends(),
-    userFeedbacks: getUserFeedbacks(),
-    feedbackOverrides: getFeedbackStatusOverrides(),
     homeCountry: getHomeCountry(),
     passportType: localStorage.getItem('gv_passport_type') || 'bordo',
     upcomingTrip: (() => { try { const r = localStorage.getItem('gv_upcoming_trip'); return r ? JSON.parse(r) : null; } catch { return null; } })(),
@@ -532,7 +520,7 @@ export function exportBackup() {
       const a = document.createElement('a');
       a.href = url;
       const dateStamp = new Date().toISOString().split('T')[0];
-      a.download = getLanguage() === 'tr' ? `gittigim-yerler-yedek-${dateStamp}.json` : `gezgin-travel-backup-${dateStamp}.json`;
+      a.download = `roamo-backup-${dateStamp}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {}
@@ -567,6 +555,7 @@ export async function resetTravelData({ skipCloudSync = false } = {}) {
   localStorage.removeItem('gv_visa_data');
   localStorage.removeItem('gittigim_yerler_notifications_v2');
   localStorage.removeItem('gv_community_travelers');
+  try { localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install'); } catch {}
   unlockedCache = null;
   await deleteAllPhotos().catch(e => console.warn('Photo cleanup error:', e));
   notifyStateChange({ skipCloudSync });
@@ -619,8 +608,6 @@ export function importBackup(fileContent) {
     if (isPlainObj(data.userAircraft)) safeSetItem(STORAGE_KEYS.USER_AIRCRAFT, JSON.stringify(data.userAircraft));
     if (Array.isArray(data.bucketRanks)) safeSetItem(STORAGE_KEYS.BUCKET_RANKS, JSON.stringify(data.bucketRanks));
     if (Array.isArray(data.savedFriends)) safeSetItem(STORAGE_KEYS.SAVED_FRIENDS, JSON.stringify(data.savedFriends));
-    if (Array.isArray(data.userFeedbacks)) safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(data.userFeedbacks));
-    if (isPlainObj(data.feedbackOverrides)) safeSetItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES, JSON.stringify(data.feedbackOverrides));
     if (typeof data.homeCountry === 'string' && data.homeCountry.trim()) setHomeCountry(data.homeCountry);
     if (typeof data.passportType === 'string' && data.passportType.trim()) safeSetItem('gv_passport_type', data.passportType);
     if (isPlainObj(data.upcomingTrip)) safeSetItem('gv_upcoming_trip', JSON.stringify(data.upcomingTrip));
@@ -636,7 +623,7 @@ export function importBackup(fileContent) {
   }
 }
 
-import { getEarnedAchievements } from '../data/achievements.js';
+import { getEarnedAchievements, LEGACY_FEEDBACK_ACHIEVEMENT_IDS, LEGACY_FEEDBACK_CUTOFF_ISO } from '../data/achievements.js';
 import { notifyAchievementUnlocked } from './notifications.js';
 
 // Event system for real-time UI reactive updates
@@ -664,10 +651,117 @@ export function silenceAndHydrateUnlockedAchievements(ids = null) {
     const sStats = calculateStats();
     const earned = getEarnedAchievements(sData, sStats);
     const earnedIds = earned.map(a => a.id);
-    const combined = Array.from(new Set([...(Array.isArray(ids) ? ids : []), ...earnedIds]));
+    let existingIds = [];
+    try {
+      const existingRaw = localStorage.getItem('gv_unlocked_achievements');
+      if (existingRaw) {
+        const parsed = JSON.parse(existingRaw);
+        if (Array.isArray(parsed)) existingIds = parsed;
+      }
+    } catch {}
+    const combined = Array.from(new Set([...existingIds, ...(Array.isArray(ids) ? ids : []), ...earnedIds]));
     unlockedCache = combined;
     safeSetItem('gv_unlocked_achievements', JSON.stringify(combined));
   } catch {}
+}
+
+export function grantLegacyFounderAchievementsIfEligible({ authUser = null, cloudUserData = null } = {}) {
+  try {
+    let unlockedArr = [];
+    try {
+      const raw = localStorage.getItem('gv_unlocked_achievements');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) unlockedArr = parsed;
+      }
+    } catch {}
+    const unlockedSet = new Set(unlockedArr);
+
+    const alreadyHasAll4 = LEGACY_FEEDBACK_ACHIEVEMENT_IDS.every(id => unlockedSet.has(id));
+    if (alreadyHasAll4) {
+      safeSetItem(LEGACY_EVAL_STORAGE_KEY, 'granted');
+      return false;
+    }
+
+    const cutoffMs = Date.parse(LEGACY_FEEDBACK_CUTOFF_ISO);
+    const creationMs = authUser?.metadata?.creationTime ? Date.parse(authUser.metadata.creationTime) : NaN;
+    const cloudUpdatedMs = cloudUserData?.clientUpdatedAt ? Date.parse(cloudUserData.clientUpdatedAt) : NaN;
+
+    let eligible = false;
+    if (Number.isFinite(creationMs)) {
+      if (creationMs < cutoffMs) {
+        eligible = true;
+      } else {
+        safeSetItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
+        return false;
+      }
+    } else if (Number.isFinite(cloudUpdatedMs) && cloudUpdatedMs < cutoffMs) {
+      eligible = true;
+    } else if (!authUser) {
+      const existingEval = localStorage.getItem(LEGACY_EVAL_STORAGE_KEY);
+      if (!existingEval) {
+        const hasNonEmptyObject = (key) => {
+          try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0);
+          } catch {
+            return false;
+          }
+        };
+        const hasNonEmptyArray = (key) => {
+          try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) && parsed.length > 0;
+          } catch {
+            return false;
+          }
+        };
+        const hasNonEmptyString = (key) => {
+          try {
+            const raw = localStorage.getItem(key);
+            return typeof raw === 'string' && raw.trim().length > 0;
+          } catch {
+            return false;
+          }
+        };
+        const hasLegacyInstall = Boolean(
+          hasNonEmptyObject('gv_profile') ||
+          hasNonEmptyString('gv_data_owner_key') ||
+          hasNonEmptyArray(STORAGE_KEYS.USER_FEEDBACKS) ||
+          hasNonEmptyArray('gv_user_feedbacks') ||
+          hasNonEmptyString('gv_past_feedbacks_flushed_v2') ||
+          hasNonEmptyArray('gv_unlocked_achievements') ||
+          hasNonEmptyObject(STORAGE_KEYS.WORLD_VISITS) ||
+          hasNonEmptyObject(STORAGE_KEYS.TURKEY_VISITS)
+        );
+        if (hasLegacyInstall) {
+          eligible = true;
+        } else {
+          safeSetItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
+          return false;
+        }
+      }
+    }
+
+    if (!eligible) {
+      return false;
+    }
+
+    for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+      unlockedSet.add(id);
+    }
+    const updated = Array.from(unlockedSet);
+    unlockedCache = updated;
+    safeSetItem('gv_unlocked_achievements', JSON.stringify(updated));
+    safeSetItem(LEGACY_EVAL_STORAGE_KEY, 'granted');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function checkAndNotifyAchievements(storageData, baseStats, { silent = false } = {}) {
@@ -865,627 +959,6 @@ export function toggleUserAircraft(modelId) {
   }
   saveUserAircraft(data);
   return data;
-}
-
-
-// ─── Feedback & Bug Report Tracker ──────────────────────────────────────────
-export function getUserFeedbacks() {
-  try {
-    const rawPrimary = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const rawLegacy = localStorage.getItem('gv_user_feedbacks');
-    let feedbacks = [];
-    try {
-      const listA = rawPrimary ? JSON.parse(rawPrimary) : [];
-      const listB = rawLegacy ? JSON.parse(rawLegacy) : [];
-      const seen = new Set();
-      for (const it of [...listA, ...listB]) {
-        if (it && it.id && !seen.has(it.id)) {
-          seen.add(it.id);
-          feedbacks.push(it);
-        }
-      }
-    } catch {}
-    
-    // Apply any status overrides (e.g. from developer/admin or shared status)
-    const overrides = getFeedbackStatusOverrides();
-    return feedbacks.map(fb => {
-      if (overrides[fb.id]) {
-        return { ...fb, ...overrides[fb.id] };
-      }
-      return fb;
-    });
-  } catch {
-    return [];
-  }
-}
-
-export async function saveUserFeedback(item) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const parsed = raw ? JSON.parse(raw) : null;
-    let feedbacks = Array.isArray(parsed) ? parsed : [];
-    
-    let currentUid = null;
-    let currentEmail = null;
-    try {
-      if (auth && auth.currentUser) {
-        currentUid = auth.currentUser.uid;
-        currentEmail = auth.currentUser.email || null;
-      }
-    } catch {}
-
-    const defaultUsername = getLanguage() === 'tr' ? 'Gezgin' : 'Explorer';
-    const feedbackObj = {
-      id: item.id || ('fb_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-      type: item.type || 'suggestion',
-      message: String(item.message || '').slice(0, 2000),
-      contact: String(item.contact || currentEmail || '').slice(0, 200),
-      username: String(item.username || defaultUsername).slice(0, 100),
-      userId: currentUid,
-      status: item.status || 'pending', // pending, considering, in_progress, resolved, declined
-      synced: item.synced === true, // true if sent to server, false if offline/pending
-      syncedAt: item.syncedAt || (item.synced === true ? new Date().toISOString() : null),
-      devResponse: String(item.devResponse || '').slice(0, 2000),
-      createdAt: item.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    if (item.failReason) feedbackObj.failReason = String(item.failReason).slice(0, 300);
-    
-    feedbacks.unshift(feedbackObj);
-    safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-    notifyStateChange();
-
-    // Immediately save to Firestore collection 'feedbacks' for developer mode & cross-device persistence
-    if (db && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-      try {
-        await setDoc(doc(db, 'feedbacks', feedbackObj.id), feedbackObj, { merge: true });
-      } catch (err) {
-        console.warn('Firestore feedback write err:', err);
-      }
-    }
-
-    return feedbackObj;
-  } catch (e) {
-    console.error('Error saving user feedback', e);
-    return item;
-  }
-}
-
-export async function markUserFeedbackSyncResult(id, { synced, syncedAt, failReason } = {}) {
-  if (!id) return false;
-  try {
-    const nowIso = new Date().toISOString();
-    const isSynced = Boolean(synced);
-    const safeSyncedAt = syncedAt || null;
-    const safeFailReason = failReason ? String(failReason).slice(0, 300) : null;
-
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const parsed = raw ? JSON.parse(raw) : null;
-    const feedbacks = Array.isArray(parsed) ? parsed : [];
-    const idx = feedbacks.findIndex(f => f && f.id === id);
-    if (idx !== -1) {
-      feedbacks[idx].synced = isSynced;
-      feedbacks[idx].syncedAt = safeSyncedAt;
-      feedbacks[idx].updatedAt = nowIso;
-      if (safeFailReason) {
-        feedbacks[idx].failReason = safeFailReason;
-      } else {
-        delete feedbacks[idx].failReason;
-      }
-      safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-      notifyStateChange();
-    }
-
-    if (db && auth?.currentUser?.uid) {
-      try {
-        await updateDoc(doc(db, 'feedbacks', id), {
-          synced: isSynced,
-          syncedAt: safeSyncedAt,
-          updatedAt: nowIso,
-          ...(safeFailReason ? { failReason: safeFailReason } : {})
-        });
-      } catch (err) {
-        console.warn('Firestore feedback sync result update err:', err);
-      }
-    }
-
-    return true;
-  } catch (e) {
-    console.error('Error marking feedback sync result', e);
-    return false;
-  }
-}
-
-function getFeedbackApiEndpoint() {
-  if (typeof window !== 'undefined' && window.location) {
-    const { protocol, hostname } = window.location;
-    if (
-      (protocol === 'https:' || protocol === 'http:') &&
-      hostname &&
-      hostname !== 'localhost' &&
-      hostname !== '127.0.0.1' &&
-      !window.Capacitor
-    ) {
-      return '/api/feedback';
-    }
-  }
-  return 'https://gittigim-yerler.vercel.app/api/feedback';
-}
-
-export async function sendFeedbackToTelegramDirect(fb, _options = {}) {
-  const isTr = getLanguage() === 'tr';
-  try {
-    const cleanMsg = String(fb?.message || '').trim().slice(0, 1000);
-    if (!cleanMsg) {
-      return { ok: false, error: isTr ? 'Mesaj boş olamaz' : 'Message cannot be empty' };
-    }
-    const cleanContact = fb?.contact ? String(fb.contact).trim().slice(0, 120) : (isTr ? 'Belirtilmedi' : 'Not provided');
-    const cleanUsername = fb?.username ? String(fb.username).trim().slice(0, 60) : (isTr ? 'Gezgin' : 'Explorer');
-    const cleanId = String(fb?.id || ('fb_' + Date.now())).trim().slice(0, 50);
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-    const apiUrl = getFeedbackApiEndpoint();
-    const res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: cleanId,
-        type: fb?.type || 'suggestion',
-        message: cleanMsg,
-        contact: cleanContact,
-        username: cleanUsername
-      }),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && (data?.ok || data?.success)) {
-      return { ok: true };
-    }
-    return { ok: false, error: data?.error || data?.details || (isTr ? 'Bildirim sunucusu reddetti' : 'Feedback server rejected request') };
-  } catch (err) {
-    console.warn('Feedback API dispatch error:', err);
-    return {
-      ok: false,
-      error: err?.name === 'AbortError'
-        ? (isTr ? 'Zaman aşımı (12s)' : 'Request timed out (12s)')
-        : (err?.message || (isTr ? 'Ağ bağlantı hatası' : 'Network connection error'))
-    };
-  }
-}
-
-/**
- * Bekleyen tüm bildirimleri arka planda sessizce ve otomatik olarak Telegram'a aktarır.
- * Hiçbir buton veya kullanıcı müdahalesi gerektirmez.
- */
-export async function syncPendingFeedbacks() {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return false;
-  }
-  try {
-    const rawPrimary = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const rawLegacy = localStorage.getItem('gv_user_feedbacks');
-    let feedbacks = [];
-    try {
-      const listA = rawPrimary ? JSON.parse(rawPrimary) : [];
-      const listB = rawLegacy ? JSON.parse(rawLegacy) : [];
-      const seen = new Set();
-      for (const it of [...listA, ...listB]) {
-        if (it && it.id && !seen.has(it.id)) {
-          seen.add(it.id);
-          feedbacks.push(it);
-        }
-      }
-    } catch {}
-
-    if (!Array.isArray(feedbacks) || feedbacks.length === 0) return true;
-
-    // synced değeri true OLMAYAN (false, null, undefined, eski sürümler) her şeyi yakala
-    const pending = feedbacks.filter(fb => fb.synced !== true);
-    if (pending.length === 0) return true;
-
-    let updated = false;
-    for (const fb of pending) {
-      let result = await sendFeedbackToTelegramDirect(fb, { isQueued: true });
-
-      // Direct başarısız olursa Vercel sunucusunu dene
-      if (!result.ok) {
-        try {
-          const apiUrl = 'https://gittigim-yerler.vercel.app/api/feedback';
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              id: fb.id,
-              type: fb.type,
-              message: fb.message,
-              contact: fb.contact,
-              username: fb.username
-            })
-          });
-          if (res.ok) {
-            result = { ok: true };
-          }
-        } catch {}
-      }
-
-      if (result.ok) {
-        fb.synced = true;
-        fb.syncedAt = new Date().toISOString();
-        delete fb.failReason;
-        updated = true;
-        if (db && auth?.currentUser) {
-          const nowIso = new Date().toISOString();
-          const fbRef = doc(db, 'feedbacks', fb.id);
-          try {
-            await updateDoc(fbRef, {
-              synced: true,
-              syncedAt: fb.syncedAt,
-              updatedAt: nowIso
-            });
-          } catch (updErr) {
-            if (updErr?.code === 'not-found') {
-              try {
-                const defaultUsername = getLanguage() === 'tr' ? 'Gezgin' : 'Explorer';
-                await setDoc(fbRef, {
-                  id: fb.id,
-                  type: fb.type || 'suggestion',
-                  message: String(fb.message || '').slice(0, 2000),
-                  contact: String(fb.contact || '').slice(0, 200),
-                  username: String(fb.username || defaultUsername).slice(0, 100),
-                  userId: auth.currentUser.uid,
-                  status: fb.status || 'pending',
-                  devResponse: String(fb.devResponse || '').slice(0, 2000),
-                  synced: true,
-                  syncedAt: fb.syncedAt || nowIso,
-                  createdAt: fb.createdAt || nowIso,
-                  updatedAt: nowIso
-                });
-              } catch {}
-            }
-          }
-        }
-      } else {
-        fb.synced = false;
-        fb.failReason = String(result.error || (getLanguage() === 'tr' ? 'İletim hatası' : 'Delivery error')).slice(0, 300);
-        updated = true;
-      }
-    }
-
-    if (updated) {
-      safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-      try { localStorage.removeItem('gv_user_feedbacks'); } catch {}
-      notifyStateChange();
-    }
-    return true;
-  } catch (e) {
-    console.error('Error syncing pending feedbacks', e);
-    return false;
-  }
-}
-
-/**
- * Geçmiş bildirimleri tek seferliğine tespit edip Telegram'a arşiv olarak iletir.
- * 'gv_past_feedbacks_flushed_v2' ile mühürlenir, asla mükerrer gönderim yapmaz.
- */
-export async function flushPastFeedbacksOnce() {
-  if (typeof window === 'undefined') return;
-  try {
-    const isFlushed = localStorage.getItem('gv_past_feedbacks_flushed_v2');
-    if (isFlushed === 'true') {
-      // Zaten geçmiş aktarımı yapılmış, sadece bekleyenleri senkronize et
-      syncPendingFeedbacks();
-      return;
-    }
-
-    // İlk kez çalışıyor: Tüm geçmiş bildirimleri topla
-    const rawPrimary = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const rawLegacy = localStorage.getItem('gv_user_feedbacks');
-    let feedbacks = [];
-    try {
-      const listA = rawPrimary ? JSON.parse(rawPrimary) : [];
-      const listB = rawLegacy ? JSON.parse(rawLegacy) : [];
-      const seen = new Set();
-      for (const it of [...listA, ...listB]) {
-        if (it && it.id && !seen.has(it.id)) {
-          seen.add(it.id);
-          feedbacks.push(it);
-        }
-      }
-    } catch {}
-
-    if (feedbacks.length > 0) {
-      let count = 0;
-      for (const fb of feedbacks) {
-        // İletilmemiş olanları arşiv damgasıyla gönder
-        if (fb.synced !== true) {
-          const res = await sendFeedbackToTelegramDirect(fb, { isHistorical: true });
-          if (res.ok) {
-            fb.synced = true;
-            fb.syncedAt = new Date().toISOString();
-            fb.isHistoricalArchive = true;
-            delete fb.failReason;
-            count++;
-          }
-        }
-      }
-      safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-      try { localStorage.removeItem('gv_user_feedbacks'); } catch {}
-      console.log(`[Gezgin] Geçmiş ${count} adet bildirim Telegram'a tek seferlik başarıyla aktarıldı.`);
-    }
-
-    safeSetItem('gv_past_feedbacks_flushed_v2', 'true');
-    notifyStateChange();
-  } catch (err) {
-    console.warn('Flush past feedbacks error:', err);
-  }
-}
-
-/**
- * Uygulama başlangıcında ve ağ değişikliklerinde otomatik senkronizasyon motorunu başlatır
- */
-export function initFeedbackSync() {
-  if (typeof window === 'undefined') return;
-  setTimeout(() => {
-    flushPastFeedbacksOnce();
-    syncUserFeedbacksToCloud();
-  }, 1500);
-
-  window.addEventListener('online', () => {
-    syncPendingFeedbacks();
-    syncUserFeedbacksToCloud();
-  });
-
-  // Her 60 saniyede bir arka planda bekleyen varsa otomatik dene
-  setInterval(() => {
-    if (navigator.onLine) {
-      syncPendingFeedbacks();
-      syncUserFeedbacksToCloud();
-    }
-  }, 60000);
-}
-
-/**
- * Yereldeki tüm bildirimleri (geçmiş ve güncel) Firestore 'feedbacks' koleksiyonuna yükler.
- * Böylece geliştirici modunda geçmiş dahil TÜM bildirimler eksiksiz görünür.
- */
-export async function syncUserFeedbacksToCloud() {
-  if (!db || !auth?.currentUser) return;
-  try {
-    const rawPrimary = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const rawLegacy = localStorage.getItem('gv_user_feedbacks');
-    let feedbacks = [];
-    try {
-      const listA = rawPrimary ? JSON.parse(rawPrimary) : [];
-      const listB = rawLegacy ? JSON.parse(rawLegacy) : [];
-      const seen = new Set();
-      for (const it of [...listA, ...listB]) {
-        if (it && it.id && !seen.has(it.id)) {
-          seen.add(it.id);
-          feedbacks.push(it);
-        }
-      }
-    } catch {}
-
-    if (feedbacks.length === 0) return;
-
-    for (const fb of feedbacks) {
-      try {
-        const fbRef = doc(db, 'feedbacks', fb.id);
-        const snap = await getDoc(fbRef);
-        if (!snap.exists()) {
-          await setDoc(fbRef, {
-            id: fb.id,
-            type: fb.type || 'suggestion',
-            message: String(fb.message || '').slice(0, 2000),
-            contact: String(fb.contact || '').slice(0, 200),
-            username: String(fb.username || (getLanguage() === 'tr' ? 'Gezgin' : 'Explorer')).slice(0, 100),
-            userId: auth.currentUser.uid,
-            status: 'pending',
-            devResponse: '',
-            synced: fb.synced === true,
-            createdAt: fb.createdAt || new Date().toISOString(),
-            updatedAt: fb.updatedAt || new Date().toISOString()
-          });
-        }
-      } catch (err) {
-        console.warn('Sync feedback to cloud error:', err);
-      }
-    }
-  } catch (e) {
-    console.warn('syncUserFeedbacksToCloud error:', e);
-  }
-}
-
-/**
- * Normal kullanıcının gönderdiği bildirimlerin en son durumunu (status) ve
- * geliştirici yanıtını (devResponse) Firestore'dan çeker ve yerel depolamayı günceller.
- */
-export async function syncUserFeedbacksWithCloud() {
-  if (!db || !auth?.currentUser) return getUserFeedbacks();
-  try {
-    const localFeedbacks = getUserFeedbacks();
-    if (!localFeedbacks || localFeedbacks.length === 0) return [];
-
-    let hasChanges = false;
-    const updatedList = [...localFeedbacks];
-
-    for (let i = 0; i < updatedList.length; i++) {
-      const fb = updatedList[i];
-      if (!fb || !fb.id) continue;
-
-      try {
-        const snap = await getDoc(doc(db, 'feedbacks', fb.id));
-        if (snap.exists()) {
-          const cData = snap.data();
-          if (cData) {
-            let itemChanged = false;
-            if (cData.status && cData.status !== fb.status) {
-              fb.status = cData.status;
-              itemChanged = true;
-            }
-            if (cData.devResponse !== undefined && cData.devResponse !== fb.devResponse) {
-              fb.devResponse = cData.devResponse;
-              itemChanged = true;
-            }
-            if (cData.updatedAt && cData.updatedAt !== fb.updatedAt) {
-              fb.updatedAt = cData.updatedAt;
-              itemChanged = true;
-            }
-            if (itemChanged) hasChanges = true;
-          }
-        } else {
-          // Bulutta henüz yoksa Firestore'a kaydet
-          await setDoc(doc(db, 'feedbacks', fb.id), {
-            id: fb.id,
-            type: fb.type || 'suggestion',
-            message: String(fb.message || '').slice(0, 2000),
-            contact: String(fb.contact || '').slice(0, 200),
-            username: String(fb.username || (getLanguage() === 'tr' ? 'Gezgin' : 'Explorer')).slice(0, 100),
-            userId: auth.currentUser.uid,
-            status: 'pending',
-            devResponse: '',
-            synced: fb.synced === true,
-            createdAt: fb.createdAt || new Date().toISOString(),
-            updatedAt: fb.updatedAt || new Date().toISOString()
-          }, { merge: true });
-        }
-      } catch (docErr) {
-        console.warn('Feedback single sync error:', fb.id, docErr);
-      }
-    }
-
-    if (hasChanges) {
-      safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(updatedList));
-      notifyStateChange();
-    }
-    return updatedList;
-  } catch (err) {
-    console.warn('syncUserFeedbacksWithCloud error:', err);
-    return getUserFeedbacks();
-  }
-}
-
-export function getFeedbackStatusOverrides() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-export async function fetchAllCloudFeedbacks() {
-  if (!db) return [];
-  try {
-    const q = query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc'), limit(250));
-    const snap = await getDocs(q);
-    const list = [];
-    snap.forEach(d => {
-      const data = d.data();
-      if (data) list.push({ ...data, id: data.id || d.id });
-    });
-    return list;
-  } catch (err) {
-    console.warn('Cloud feedbacks orderBy fetch failed, falling back:', err);
-    try {
-      const snap = await getDocs(query(collection(db, 'feedbacks'), limit(250)));
-      const list = [];
-      snap.forEach(d => {
-        const data = d.data();
-        if (data) list.push({ ...data, id: data.id || d.id });
-      });
-      list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      return list;
-    } catch (e2) {
-      console.warn('Cloud feedbacks fallback fetch failed:', e2);
-      return [];
-    }
-  }
-}
-
-export async function updateFeedbackStatus(id, newStatus, devResponse = '') {
-  try {
-    const safeDevResponse = devResponse !== undefined ? String(devResponse || '').slice(0, 2000) : undefined;
-    const overrides = getFeedbackStatusOverrides();
-    overrides[id] = {
-      status: newStatus,
-      devResponse: safeDevResponse !== undefined ? safeDevResponse : (overrides[id]?.devResponse || ''),
-      updatedAt: new Date().toISOString()
-    };
-    safeSetItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES, JSON.stringify(overrides));
-    
-    // Also update directly in user feedbacks if present
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const parsed = raw ? JSON.parse(raw) : null;
-    let feedbacks = Array.isArray(parsed) ? parsed : [];
-    const idx = feedbacks.findIndex(f => f.id === id);
-    if (idx !== -1) {
-      feedbacks[idx].status = newStatus;
-      if (safeDevResponse !== undefined) feedbacks[idx].devResponse = safeDevResponse;
-      feedbacks[idx].updatedAt = new Date().toISOString();
-      safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-    }
-    
-    // Sync to Firestore collection 'feedbacks' using setDoc merge (reliable and atomic)
-    if (db && auth?.currentUser && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-      try {
-        const updateData = {
-          id,
-          status: newStatus,
-          updatedAt: new Date().toISOString()
-        };
-        if (safeDevResponse !== undefined) {
-          updateData.devResponse = safeDevResponse;
-        }
-        await setDoc(doc(db, 'feedbacks', id), updateData, { merge: true });
-      } catch (err) {
-        console.warn('Firestore feedback update err:', err);
-      }
-    }
-
-    notifyStateChange();
-    return true;
-  } catch (e) {
-    console.error('Error updating feedback status', e);
-    return false;
-  }
-}
-
-export async function deleteUserFeedback(id) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    const parsed = raw ? JSON.parse(raw) : null;
-    let feedbacks = Array.isArray(parsed) ? parsed : [];
-    feedbacks = feedbacks.filter(f => f.id !== id);
-    safeSetItem(STORAGE_KEYS.USER_FEEDBACKS, JSON.stringify(feedbacks));
-    
-    // Also clean override if present
-    const overrides = getFeedbackStatusOverrides();
-    if (overrides[id]) {
-      delete overrides[id];
-      safeSetItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES, JSON.stringify(overrides));
-    }
-    
-    // Sync deletion to Firestore collection 'feedbacks'
-    if (db && auth?.currentUser && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-      try {
-        await deleteDoc(doc(db, 'feedbacks', id));
-      } catch (err) {
-        console.warn('Firestore feedback delete err:', err);
-      }
-    }
-
-    notifyStateChange();
-    return true;
-  } catch (e) {
-    console.error('Error deleting feedback', e);
-    return false;
-  }
 }
 
 // ─── Home Country Selection ───────────────────────────────────────────────────

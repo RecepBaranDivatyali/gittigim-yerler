@@ -5,7 +5,7 @@ const STORAGE_KEY = 'gv_language';
 
 const TRANSLATIONS = {
   tr: {
-    appName: 'Gezgin',
+    appName: 'Roamo',
     appSubtitle: 'Keşfet, kaydet, paylaş',
     loading: 'Harita yükleniyor...',
     loadError: 'Harita yüklenemedi. Sayfayı yenileyin.',
@@ -58,30 +58,9 @@ const TRANSLATIONS = {
     colorVisited: 'Gidildi Rengi',
     colorPlanned: 'Planlanıyor Rengi',
     colorWishlist: 'İsteniyor Rengi',
-    feedbackBtn: 'Geri Bildirim & Hata Bildir',
-    feedbackTitle: 'Geri Bildirim & Hata Bildirimi',
-    feedbackSubtitle: 'Uygulamayı geliştirmemiz için önerilerinizi veya karşılaştığınız hataları bize iletin:',
-    feedbackType: 'Bildirim Türü',
-    feedbackSuggestion: 'Geliştirme Önerisi',
-    feedbackBug: 'Hata Bildirimi',
-    feedbackOther: 'Genel Görüş',
     legend: 'Lejant',
-    feedbackMsgPlaceholder: 'Mesajınızı veya hata detayını buraya yazın...',
-    feedbackEmailPlaceholder: 'E-posta veya kullanıcı adınız (İsteğe bağlı)',
-    feedbackSend: 'Gönder',
-    feedbackSent: 'Teşekkürler! Geri bildiriminiz başarıyla iletildi.',
-    tabNewFeedback: '✍️ Yeni Bildirim',
-    tabMyFeedbacks: '📋 Bildirimlerim',
-    statusPending: '⏳ İnceleniyor',
-    statusConsidering: '💡 Düşünülüyor',
-    statusProgress: '🛠️ Hazırlanıyor',
-    statusResolved: '✅ Yapıldı',
-    statusDeclined: '🛑 Vazgeçildi',
-    noFeedbacksYet: 'Henüz bir bildirim göndermediniz.',
-    devResponse: 'Geliştirici Yanıtı',
-    adminMode: '👑 Geliştirici Modu',
-    adminPinPlaceholder: 'Yönetici PIN Kodu',
-    statusUpdated: 'Durum güncellendi!',
+    legacyBadge: 'Hatıra',
+    supportContact: 'Destek & İletişim',
     tabBucket: 'Hedefler',
     tabFlights: 'Uçuşlar',
     searchPlaceholder: 'Ülke, il veya şehir ara...',
@@ -132,8 +111,8 @@ const TRANSLATIONS = {
     backupError: 'Yedek dosyası okunamadı veya biçim geçersiz!',
     resetColors: 'Varsayılan Renklere Dön',
     colorsReset: 'Durum renkleri varsayılana sıfırlandı.',
-    appInfoTitle: 'Gezgin Hakkında',
-    appInfoDesc: 'Sürüm 3.0 • %100 Çevrimdışı ve Kişisel Cihaz Güvenliği',
+    appInfoTitle: 'Roamo Hakkında',
+    appInfoDesc: 'Sürüm 3.4 • %100 Çevrimdışı ve Kişisel Cihaz Güvenliği',
     // Visa Mode
     visaMode: 'Vize Modu',
     exitVisaMode: 'Haritama Dön',
@@ -199,7 +178,7 @@ const TRANSLATIONS = {
     activeVisasBadge: 'Aktif Vize'
   },
   en: {
-    appName: 'Gezgin',
+    appName: 'Roamo',
     appSubtitle: 'Explore, track, share',
     loading: 'Loading map...',
     loadError: 'Failed to load map. Please refresh.',
@@ -252,30 +231,9 @@ const TRANSLATIONS = {
     colorVisited: 'Visited Color',
     colorPlanned: 'Planned Color',
     colorWishlist: 'Wishlist Color',
-    feedbackBtn: 'Feedback & Report Bug',
-    feedbackTitle: 'Feedback & Bug Report',
-    feedbackSubtitle: 'Send us your suggestions or any bugs you encountered to help us improve:',
-    feedbackType: 'Feedback Type',
-    feedbackSuggestion: 'Feature Suggestion',
-    feedbackBug: 'Bug Report',
-    feedbackOther: 'General Feedback',
     legend: 'Legend',
-    feedbackMsgPlaceholder: 'Write your suggestion or bug details here...',
-    feedbackEmailPlaceholder: 'Email or username (Optional)',
-    feedbackSend: 'Send Feedback',
-    feedbackSent: 'Thank you! Your feedback has been received.',
-    tabNewFeedback: '✍️ New Feedback',
-    tabMyFeedbacks: '📋 My Feedbacks',
-    statusPending: '⏳ Under Review',
-    statusConsidering: '💡 Considering',
-    statusProgress: '🛠️ In Progress',
-    statusResolved: '✅ Resolved',
-    statusDeclined: '🛑 Declined',
-    noFeedbacksYet: 'You have not submitted any feedback yet.',
-    devResponse: 'Developer Response',
-    adminMode: '👑 Admin Mode',
-    adminPinPlaceholder: 'Admin PIN Code',
-    statusUpdated: 'Status updated!',
+    legacyBadge: 'Legacy',
+    supportContact: 'Support & Contact',
     tabBucket: 'Bucket',
     tabFlights: 'Flights',
     searchPlaceholder: 'Search country, province or city...',
@@ -326,8 +284,8 @@ const TRANSLATIONS = {
     backupError: 'Failed to read backup file or invalid format!',
     resetColors: 'Reset to Default Colors',
     colorsReset: 'Colors reset to default',
-    appInfoTitle: 'About Gezgin',
-    appInfoDesc: 'Version 3.0 • 100% Offline & Personal Device Privacy',
+    appInfoTitle: 'About Roamo',
+    appInfoDesc: 'Version 3.4 • 100% Offline & Personal Device Privacy',
     // Visa Mode
     visaMode: 'Visa Mode',
     exitVisaMode: 'Back to My Map',
@@ -417,8 +375,8 @@ export function applyDocumentLanguage(lang = getLanguage()) {
     document.documentElement.lang = resolved;
   }
   document.title = resolved === 'tr'
-    ? 'Gezgin — İnteraktif Dünya & Türkiye Seyahat Haritası'
-    : 'Gezgin — Interactive World Travel Map';
+    ? 'Roamo — İnteraktif Dünya & Türkiye Seyahat Haritası'
+    : 'Roamo — Interactive World Travel Map';
 }
 
 export function getLanguage() {

@@ -14,11 +14,12 @@ import {
   getUserVisas, saveUserVisa, deleteUserVisa, getActiveVisas, generateVisaNumber,
   getCountryVisits, setCountryFeaturedVisit, cleanNote,
   saveWorldVisit, saveTurkeyVisit,
-  exportBackup, importBackup
+  exportBackup, importBackup,
+  LEGACY_EVAL_STORAGE_KEY
 } from '../utils/storage.js';
 import { auth } from '../services/firebase.js';
 import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoStorage.js';
-import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, getEarnedAchievements } from '../data/achievements.js';
+import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
 import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
@@ -383,6 +384,7 @@ export function renderProfileView(container, onBack) {
           localStorage.removeItem('gv_profile');
           localStorage.removeItem('gv_admin_active');
           localStorage.removeItem('gv_data_owner_key');
+          localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
           localStorage.removeItem('gv_community_travelers');
           localStorage.removeItem('gv_city_notes');
           localStorage.removeItem('gv_custom_routes');
@@ -441,6 +443,7 @@ export function renderProfileView(container, onBack) {
     }
     
     let earnedMedals = [];
+    let visibleMedals = [];
     let storageData = { worldVisits: {}, turkeyVisits: {}, worldCities: [] };
     let baseStats = { worldCountryCount: 0, turkeyCount: 0, worldCityCount: 0, worldTargetCount: 0, continentCounts: {} };
     
@@ -448,6 +451,7 @@ export function renderProfileView(container, onBack) {
       storageData = getStorageData();
       baseStats = calculateStats();
       earnedMedals = getEarnedAchievements(storageData, baseStats);
+      visibleMedals = getVisibleAchievements(earnedMedals);
     } catch(e) { console.error('Error fetching stats', e); }
 
     const totalPlacesCount = getTotalPlacesCount();
@@ -523,7 +527,7 @@ export function renderProfileView(container, onBack) {
 
           <!-- Sanal Pasaport Hero Card (Satır Boyunca Tam Genişlik - User Request) -->
           <div class="profile-passport-full-row">
-            <button id="btn-trigger-passport" class="profile-hero-passport-btn ${isYesilPassport ? 'yesil' : 'bordo'}" title="${currentLang === 'tr' ? 'Sanal Gezgin Pasaportu' : 'Virtual Passport'}">
+            <button id="btn-trigger-passport" class="profile-hero-passport-btn ${isYesilPassport ? 'yesil' : 'bordo'}" title="${currentLang === 'tr' ? 'Sanal Roamo Pasaportu' : 'Virtual Roamo Passport'}">
               <div class="passport-hero-badge-icon">
                 <span class="hero-emblem-flag">${heroPassportFlagHtml}</span>
                 <span class="hero-p-chip">${heroPassportChip}</span>
@@ -547,7 +551,7 @@ export function renderProfileView(container, onBack) {
               <div class="pstat"><span class="pstat-num" style="color:var(--status-visited, #ff5722)">${homeSubdivisionCount}</span><span class="pstat-lbl">${homeSubdivisionLabel}</span></div>
             `}
             <div class="pstat"><span class="pstat-num" style="color:#3b82f6">${baseStats.worldCityCount || 0}</span><span class="pstat-lbl">${t('citiesVisited')}</span></div>
-            <div class="pstat"><span class="pstat-num" style="color:#10b981">${earnedMedals.length}/${ACHIEVEMENTS.length}</span><span class="pstat-lbl">${t('tabMedals')}</span></div>
+            <div class="pstat"><span class="pstat-num" style="color:#10b981">${earnedMedals.length}/${visibleMedals.length}</span><span class="pstat-lbl">${t('tabMedals')}</span></div>
             <div class="pstat"><span class="pstat-num" style="color:#f59e0b">${totalPlacesCount}</span><span class="pstat-lbl">🍽️ ${currentLang === 'tr' ? 'Mekanlar' : 'Places'}</span></div>
             <div class="pstat"><span class="pstat-num" style="color:#ec4899" id="profile-stat-photos">0</span><span class="pstat-lbl">📸 ${currentLang === 'tr' ? 'Fotoğraf' : 'Photos'}</span></div>
             <div class="pstat"><span class="pstat-num" style="color:#06b6d4">${currentLang === 'tr' ? '%' + (baseStats.landAreaPercent || 0) : (baseStats.landAreaPercent || 0) + '%'}</span><span class="pstat-lbl">🌐 ${currentLang === 'tr' ? 'Karasal Alan' : 'Land Area'}</span></div>
@@ -565,7 +569,7 @@ export function renderProfileView(container, onBack) {
                 <span class="medals-hint-text">${currentLang === 'tr' ? 'Tüm koleksiyonu incelemek için tıkla &rsaquo;' : 'Click to inspect full collection &rsaquo;'}</span>
               </div>
             </div>
-            <span class="medals-count-badge">${earnedMedals.length} / ${ACHIEVEMENTS.length}</span>
+            <span class="medals-count-badge">${earnedMedals.length} / ${visibleMedals.length}</span>
           </div>
           ${earnedMedals.length > 0 ? `
             <div class="profile-medals-tray">
@@ -2084,8 +2088,8 @@ export function renderProfileView(container, onBack) {
           </div>
           <p class="settings-card-desc" style="margin-bottom:14px;">
             ${currentLang === 'tr' 
-              ? 'Gezgin\'i cihazınıza yükleyerek internet bağlantınız zayıf olsa bile anında açabilir, seyahat haritanızı gerçek bir uygulama konforunda tam ekran yönetebilirsiniz.' 
-              : 'Install Gezgin to your home screen for quick offline access and full-screen traveler experience.'}
+              ? 'Roamo\'yu cihazınıza yükleyerek internet bağlantınız zayıf olsa bile anında açabilir, seyahat haritanızı gerçek bir uygulama konforunda tam ekran yönetebilirsiniz.' 
+              : 'Install Roamo to your home screen for quick offline access and full-screen traveler experience.'}
           </p>
           <button type="button" class="settings-install-btn" id="btn-install-pwa">
             <span style="font-size:1.2rem;">📥</span>
@@ -2097,16 +2101,22 @@ export function renderProfileView(container, onBack) {
         <!-- 9. App Info & Security Footnote -->
         <div class="settings-about-box">
           <div class="settings-about-logo">
-            <img src="./icon-192.png" alt="Gezgin" style="width:40px;height:40px;border-radius:10px;object-fit:cover;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.12);" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" />
+            <img src="./icon-192.png" alt="Roamo" style="width:40px;height:40px;border-radius:10px;object-fit:cover;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.12);" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" />
             <span style="font-size:1.8rem;display:none;">🧭</span>
             <div>
               <div class="settings-about-title">${t('appName')}</div>
               <div class="settings-about-sub">${t('appInfoDesc')}</div>
             </div>
           </div>
-          <div class="settings-privacy-badge">
-            <span>🛡️</span>
-            <span>%100 Offline & Safe</span>
+          <div class="settings-about-actions">
+            <a href="mailto:barandivatyali@gmail.com" rel="noopener noreferrer" class="settings-support-link">
+              <span>✉️</span>
+              <span>${t('supportContact')}</span>
+            </a>
+            <div class="settings-privacy-badge">
+              <span>🛡️</span>
+              <span>%100 Offline & Safe</span>
+            </div>
           </div>
         </div>
 
@@ -2519,6 +2529,7 @@ export function renderProfileView(container, onBack) {
           localStorage.removeItem('gv_profile');
           localStorage.removeItem('gv_admin_active');
           localStorage.removeItem('gv_data_owner_key');
+          localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
           sessionStorage.removeItem('gv_logged_in');
           sessionStorage.removeItem('gv_profile');
         } catch (cleanupErr) {
@@ -2832,7 +2843,7 @@ export function renderProfileView(container, onBack) {
   function renderMedalsTab(contentArea) {
     const currentLang = getLanguage();
     let earnedIds = [];
-    const achievements = ACHIEVEMENTS || [];
+    let achievements = getVisibleAchievements([]);
     const catEntries = ACHIEVEMENT_CATEGORIES ? Object.entries(ACHIEVEMENT_CATEGORIES) : [];
     let challengesList = [];
 
@@ -2841,6 +2852,7 @@ export function renderProfileView(container, onBack) {
       const _bs = calculateStats();
       const earned = getEarnedAchievements(_sd, _bs);
       earnedIds = earned.map(e => e.id);
+      achievements = getVisibleAchievements(earnedIds);
 
       const visitedCodes = Object.keys(_sd.worldVisits || {}).filter(k => !k.includes('::') && _sd.worldVisits[k]?.status === 'visited');
       if ((_bs.turkeyCount || 0) > 0 && !visitedCodes.includes('TR')) visitedCodes.push('TR');
@@ -2865,7 +2877,7 @@ export function renderProfileView(container, onBack) {
         <div class="challenges-section">
           <div class="challenges-header">
             <div class="challenges-title-row">
-              <span class="challenges-main-title">🗺️ ${currentLang === 'tr' ? "Gezgin Challenge'ları & Rota Koleksiyonları" : 'Route Collections & Challenges'}</span>
+              <span class="challenges-main-title">🗺️ ${currentLang === 'tr' ? "Roamo Challenge'ları & Rota Koleksiyonları" : 'Route Collections & Challenges'}</span>
               <span class="challenges-badge-count">${completedChallengesCount} / ${challengesList.length} ${currentLang === 'tr' ? 'Tamamlandı' : 'Completed'}</span>
             </div>
             <p class="challenges-desc">${currentLang === 'tr' ? 'Dünyanın en ikonik rotalarını tamamla, özel unvan ve koleksiyon rozetlerini kazan!' : 'Complete the world\'s most iconic routes and unlock exclusive title badges!'}</p>
@@ -2938,8 +2950,9 @@ export function renderProfileView(container, onBack) {
               const title = currentLang === 'en' ? (ach.titleEn || ach.title) : ach.title;
               const desc = currentLang === 'en' ? (ach.descEn || ach.desc) : ach.desc;
               return `
-                <div class="ach-card ${isEarned ? 'earned' : 'locked'}" data-medal-id="${escapeHtml(ach.id)}" data-medal-locked="${isEarned ? '0' : '1'}" tabindex="0" role="button" aria-label="${escapeHtml(title)}">
+                <div class="ach-card ${isEarned ? 'earned' : 'locked'}${ach.legacy ? ' legacy' : ''}" data-medal-id="${escapeHtml(ach.id)}" data-medal-locked="${isEarned ? '0' : '1'}" tabindex="0" role="button" aria-label="${escapeHtml(title)}">
                   ${isEarned ? '<div class="ach-check">✓</div>' : '<div class="ach-lock">🔒</div>'}
+                  ${ach.legacy && isEarned ? `<span class="legacy-badge-pill">${escapeHtml(t('legacyBadge'))}</span>` : ''}
                   <div class="ach-icon">${renderMedalTokenHtml(ach, { size: 'lg', isLocked: !isEarned })}</div>
                   <div class="ach-name">${escapeHtml(title)}</div>
                   <div class="ach-desc">${escapeHtml(desc)}</div>
@@ -3463,6 +3476,7 @@ export function renderProfileView(container, onBack) {
       console.error('Profile parse error', e);
     }
     const earnedMedals = getEarnedAchievements(storageData, stats);
+    const visibleMedals = getVisibleAchievements(earnedMedals);
     const visitedColor = getStatusColor('visited');
     const themeCfg = getThemeConfig(currentTheme);
 
@@ -3487,7 +3501,7 @@ export function renderProfileView(container, onBack) {
             <div class="poster-header">
               <div class="poster-brand">
                 <span class="poster-brand-icon">🧭</span>
-                <span class="poster-brand-text">GEZGİN</span>
+                <span class="poster-brand-text">ROAMO</span>
               </div>
               <div class="poster-subtitle-tag">${currentLang === 'tr' ? 'DÜNYA SEYAHAT HARİTASI' : 'WORLD TRAVEL MAP'}</div>
               <div class="poster-date">${new Date().toLocaleDateString(currentLang === 'tr' ? 'tr-TR' : 'en-US', { month: 'long', year: 'numeric' })}</div>
@@ -3521,7 +3535,7 @@ export function renderProfileView(container, onBack) {
               <div class="poster-stat-box">
                 <span class="poster-stat-num">${earnedMedals.length}</span>
                 <span class="poster-stat-lbl">${currentLang === 'tr' ? 'Madalya' : 'Medals'}</span>
-                <span class="poster-stat-sub">${earnedMedals.length} / ${ACHIEVEMENTS.length}</span>
+                <span class="poster-stat-sub">${earnedMedals.length} / ${visibleMedals.length}</span>
               </div>
             </div>
 
@@ -3552,7 +3566,7 @@ export function renderProfileView(container, onBack) {
               </div>
               <div class="poster-footer-brand">
                 <span class="poster-tagline">${currentLang === 'tr' ? 'Gez • Keşfet • Paylaş' : 'Travel • Explore • Share'}</span>
-                <span class="poster-url">gezgin.app</span>
+                <span class="poster-url">roamo.app</span>
               </div>
             </div>
           </div>
@@ -3618,8 +3632,8 @@ export function renderProfileView(container, onBack) {
         const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
         const fileName = currentLang === 'tr'
-          ? `Gezgin-Seyahat-Posteri-${cleanName}.png`
-          : `Gezgin-Travel-Poster-${cleanName}.png`;
+          ? `Roamo-Seyahat-Posteri-${cleanName}.png`
+          : `Roamo-Travel-Poster-${cleanName}.png`;
 
         // Mobil / iOS: Eğer navigator.canShare ile dosya paylaşımı destekleniyorsa doğrudan sistem paylaşım/kaydet menüsünü aç
         const isMobileOrIos = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || isIosDevice();
@@ -3630,7 +3644,7 @@ export function renderProfileView(container, onBack) {
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
               await navigator.share({
                 files: [file],
-                title: currentLang === 'tr' ? 'Gezgin Seyahat Haritam' : 'My Gezgin Travel Map'
+                title: currentLang === 'tr' ? 'Roamo Seyahat Haritam' : 'My Roamo Travel Map'
               });
               return;
             }
@@ -3657,10 +3671,10 @@ export function renderProfileView(container, onBack) {
       try {
         const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], currentLang === 'tr' ? 'gezgin-posteri.png' : 'gezgin-poster.png', { type: 'image/png' });
+        const file = new File([blob], currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png', { type: 'image/png' });
         const shareTitle = currentLang === 'tr'
-          ? `${profile.username} - Gezgin Seyahat Haritası`
-          : `${profile.username} - Gezgin Travel Map`;
+          ? `${profile.username} - Roamo Seyahat Haritası`
+          : `${profile.username} - Roamo Travel Map`;
         const shareText = currentLang === 'tr'
           ? 'Gezdiğim yerleri incele! 🌍'
           : 'Check out the places I\'ve traveled! 🌍';
@@ -3724,9 +3738,9 @@ export function renderProfileView(container, onBack) {
         ? (currentLang === 'tr' ? 'HUSUSİ DAMGALI (YEŞİL)' : 'SPECIAL PASSPORT (GREEN)')
         : (currentLang === 'tr' ? 'UMUMA MAHSUS (BORDO)' : 'ORDINARY PASSPORT (BURGUNDY)'))
       : (homeCountryObj
-        ? `${homeCountryObj.code} • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'TRAVELER PASSPORT'}`
-        : (currentLang === 'tr' ? 'KÜRESEL GEZGİN PASAPORTU' : 'GLOBAL TRAVELER PASSPORT'));
-    const passportCoverBottomLeft = isTurkishClassicCover ? 'REPUBLIC OF TÜRKIYE' : 'GEZGİN';
+        ? `${homeCountryObj.code} • ${currentLang === 'tr' ? 'ROAMO PASAPORTU' : 'ROAMO PASSPORT'}`
+        : (currentLang === 'tr' ? 'KÜRESEL ROAMO PASAPORTU' : 'GLOBAL ROAMO PASSPORT'));
+    const passportCoverBottomLeft = isTurkishClassicCover ? 'REPUBLIC OF TÜRKIYE' : 'ROAMO';
     const passportCoverBottomRight = isTurkishClassicCover
       ? 'PASSPORT'
       : (homeCountryObj ? `${homeCountryObj.code} • PASSPORT` : 'INTL • PASSPORT');
@@ -3745,8 +3759,8 @@ export function renderProfileView(container, onBack) {
     const passportFooterTitle = isTurkishClassicCover
       ? 'TÜRKİYE CUMHURİYETİ PASAPORTU'
       : (homeCountryObj
-        ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'TRAVELER PASSPORT'}`
-        : `WORLD TRAVELER • ${currentLang === 'tr' ? 'GEZGİN PASAPORTU' : 'GEZGİN PASSPORT'}`);
+        ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'ROAMO PASAPORTU' : 'ROAMO PASSPORT'}`
+        : `WORLD TRAVELER • ${currentLang === 'tr' ? 'ROAMO PASAPORTU' : 'ROAMO PASSPORT'}`);
     const passportCoverCrestSvg = isTurkishHome
       ? `<svg viewBox="130 130 444 340" class="passport-cover-crest-svg" width="96" height="74">
           <defs>
@@ -3881,7 +3895,7 @@ export function renderProfileView(container, onBack) {
     modal.innerHTML = `
       <div class="passport-modal-dialog">
         <div class="passport-modal-top">
-          <h3>🛂 ${currentLang === 'tr' ? 'Sanal Gezgin Pasaportu' : 'Virtual Traveler Passport'}</h3>
+          <h3>🛂 ${currentLang === 'tr' ? 'Sanal Roamo Pasaportu' : 'Virtual Roamo Passport'}</h3>
           <button class="passport-modal-close" id="passport-close-btn">&times;</button>
         </div>
 
@@ -3954,7 +3968,7 @@ export function renderProfileView(container, onBack) {
                             <circle cx="12" cy="8" r="3" fill="#facc15"/>
                           </svg>
                         </div>
-                        <div class="passport-photo-watermark">${currentLang === 'tr' ? 'GEZGİN' : 'GEZGIN'}</div>
+                        <div class="passport-photo-watermark">ROAMO</div>
                       </div>
 
                       <div class="passport-fields-grid">
@@ -3972,7 +3986,7 @@ export function renderProfileView(container, onBack) {
                         </div>
                         <div class="passport-field-item">
                           <span class="f-label">${currentLang === 'tr' ? 'DÜZENLEYEN / AUTHORITY' : 'AUTHORITY'}</span>
-                          <span class="f-val">${currentLang === 'tr' ? 'GEZGİN APP' : 'GEZGIN APP'}</span>
+                          <span class="f-val">ROAMO APP</span>
                         </div>
                         <div class="passport-field-item">
                           <span class="f-label">${currentLang === 'tr' ? 'GEÇERLİLİK / VALID UNTIL' : 'VALID UNTIL'}</span>
@@ -4752,8 +4766,8 @@ export function renderProfileView(container, onBack) {
         const link = document.createElement('a');
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
         link.download = currentLang === 'tr'
-          ? `Gezgin-Pasaportum-${cleanName}-Sayfa${currentPage + 1}.png`
-          : `Gezgin-Passport-${cleanName}-Page${currentPage + 1}.png`;
+          ? `Roamo-Pasaportum-${cleanName}-Sayfa${currentPage + 1}.png`
+          : `Roamo-Passport-${cleanName}-Page${currentPage + 1}.png`;
         link.href = dataUrl;
         link.click();
       } catch (err) {
@@ -4769,10 +4783,10 @@ export function renderProfileView(container, onBack) {
       try {
         const dataUrl = await toPng(activeSheet, { quality: 0.95, pixelRatio: 2 });
         const blob = await (await fetch(dataUrl)).blob();
-        const file = new File([blob], currentLang === 'tr' ? 'gezgin-pasaportum.png' : 'gezgin-passport.png', { type: 'image/png' });
+        const file = new File([blob], currentLang === 'tr' ? 'roamo-pasaportum.png' : 'roamo-passport.png', { type: 'image/png' });
         const passportShareTitle = currentLang === 'tr'
-          ? `${profile.username} - Sanal Gezgin Pasaportu`
-          : `${profile.username} - Virtual Traveler Passport`;
+          ? `${profile.username} - Sanal Roamo Pasaportu`
+          : `${profile.username} - Virtual Roamo Passport`;
         const passportShareText = currentLang === 'tr'
           ? 'Damgalarımı ve gezdiğim ülkeleri incele! 🛂✈️'
           : 'Check out my passport stamps and visited countries! 🛂✈️';

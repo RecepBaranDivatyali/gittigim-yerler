@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import feedbackHandler from '../api/feedback.js';
 import {
   STORAGE_KEYS,
-  saveUserFeedback,
-  markUserFeedbackSyncResult,
-  updateFeedbackStatus
+  LEGACY_EVAL_STORAGE_KEY,
+  grantLegacyFounderAchievementsIfEligible,
+  resetTravelData
 } from '../src/utils/storage.js';
+import {
+  LEGACY_FEEDBACK_ACHIEVEMENT_IDS,
+  LEGACY_FEEDBACK_CUTOFF_ISO,
+  getVisibleAchievements,
+  getEarnedAchievements,
+  getAchievementProgress
+} from '../src/data/achievements.js';
 import { addCommunityPlace, saveCommunityReview } from '../src/services/communityService.js';
 import { sendTripInvitation } from '../src/utils/notificationSystem.js';
 
@@ -60,147 +66,165 @@ async function withMockBrowserGlobals(fn) {
   }
 }
 
-function createMockRes() {
-  const res = {
-    statusCode: 200,
-    headers: {},
-    body: null,
-    ended: false,
-    setHeader(name, val) {
-      this.headers[name.toLowerCase()] = val;
-    },
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(payload) {
-      this.body = payload;
-      return this;
-    },
-    end() {
-      this.ended = true;
-      return this;
+test('Telegram/Feedback kaldırıldı: api/feedback.js yok, WorldMapView temiz ve ProfileView destek maili var', () => {
+  const feedbackApiExists = fs.existsSync(new URL('../api/feedback.js', import.meta.url));
+  assert.strictEqual(feedbackApiExists, false, 'api/feedback.js dosyası silinmiş olmalı');
+
+  const worldMapSrc = readProjectFile('src/components/WorldMapView.js');
+  assert.doesNotMatch(worldMapSrc, /#btn-open-feedback|id="btn-open-feedback"/);
+  assert.doesNotMatch(worldMapSrc, /id="feedback-modal"/);
+  assert.doesNotMatch(worldMapSrc, /\bsendFeedbackToTelegramDirect\b/);
+  assert.match(worldMapSrc, /\bisCurrentUserSuperAdmin\b/);
+
+  const profileSrc = readProjectFile('src/components/ProfileView.js');
+  assert.match(profileSrc, /mailto:barandivatyali@gmail\.com/);
+  assert.match(profileSrc, /rel="noopener noreferrer"/);
+});
+
+test('grantLegacyFounderAchievementsIfEligible - kesim tarihi ve cihaz kurulumu uygunluğunu doğru uygular', async () => {
+  const beforeCutoff = new Date(Date.parse(LEGACY_FEEDBACK_CUTOFF_ISO) - 3600_000).toISOString();
+  const afterCutoff = new Date(Date.parse(LEGACY_FEEDBACK_CUTOFF_ISO) + 3600_000).toISOString();
+
+  // 1. Kesim tarihinden önceki Firebase hesabı -> 4 legacy başarımı alır
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    const changed = grantLegacyFounderAchievementsIfEligible({
+      authUser: { metadata: { creationTime: beforeCutoff } }
+    });
+    assert.strictEqual(changed, true);
+    const unlocked = JSON.parse(localStorage.getItem('gv_unlocked_achievements'));
+    for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+      assert.ok(unlocked.includes(id), `${id} açılmış olmalı`);
     }
-  };
-  return res;
-}
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'granted');
+  });
 
-test('api/feedback.js - anonim Firestore REST PATCH kaldırılmış ve Origin/Referer doğrulaması zorunlu', () => {
-  const src = readProjectFile('api/feedback.js');
-  assert.doesNotMatch(src, /firestore\.googleapis\.com/);
-  assert.doesNotMatch(src, /method:\s*['"]PATCH['"]/);
-  assert.match(src, /new URL\(referer\)\.origin/);
-  assert.match(src, /!isAllowedOrigin\(refererOrigin\)/);
-  assert.match(src, /res\.status\(403\)\.json\(\{\s*error:\s*['"]Origin not allowed['"]\s*\}\)/);
+  // 2. Kesim tarihinden sonraki yeni Firebase hesabı (cihazda eski veri olsa bile) -> ALMAZ
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    localStorage.setItem('gv_profile', JSON.stringify({ username: 'old_local' }));
+    localStorage.setItem(STORAGE_KEYS.WORLD_VISITS, JSON.stringify({ TR: { status: 'visited' } }));
+
+    const changed = grantLegacyFounderAchievementsIfEligible({
+      authUser: { metadata: { creationTime: afterCutoff } }
+    });
+    assert.strictEqual(changed, false);
+    assert.strictEqual(localStorage.getItem('gv_unlocked_achievements'), null);
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'new_install');
+  });
+
+  // 3. Eski yerel verili cihaz (authUser yok) -> 4 legacy başarımı alır
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    localStorage.setItem(STORAGE_KEYS.WORLD_VISITS, JSON.stringify({ TR: { status: 'visited' } }));
+    const changed = grantLegacyFounderAchievementsIfEligible();
+    assert.strictEqual(changed, true);
+    const unlocked = JSON.parse(localStorage.getItem('gv_unlocked_achievements'));
+    assert.strictEqual(unlocked.length, 4);
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'granted');
+  });
+
+  // 4. Temiz sıfır kurulum (authUser yok, veri yok) -> ALMAZ
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    const changed = grantLegacyFounderAchievementsIfEligible();
+    assert.strictEqual(changed, false);
+    assert.strictEqual(localStorage.getItem('gv_unlocked_achievements'), null);
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'new_install');
+  });
+
+  // 5. Regresyon (a): Çıkış / resetTravelData sonrası gv_privacy_agreed='true' ve gv_unlocked_achievements='[]' kalsa bile ASLA legacy vermez
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    localStorage.setItem('gv_privacy_agreed', 'true');
+    localStorage.setItem('gv_unlocked_achievements', JSON.stringify(LEGACY_FEEDBACK_ACHIEVEMENT_IDS));
+    localStorage.setItem(STORAGE_KEYS.WORLD_VISITS, JSON.stringify({ TR: { status: 'visited' } }));
+    await resetTravelData({ skipCloudSync: true });
+
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'new_install');
+    localStorage.setItem('gv_privacy_agreed', 'true');
+    localStorage.setItem('gv_unlocked_achievements', '[]');
+
+    const changed = grantLegacyFounderAchievementsIfEligible({ authUser: null });
+    assert.strictEqual(changed, false);
+    const unlocked = JSON.parse(localStorage.getItem('gv_unlocked_achievements') || '[]');
+    for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+      assert.strictEqual(unlocked.includes(id), false, `${id} çıkış sonrası misafire sızmamalı`);
+    }
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'new_install');
+  });
+
+  // 5b. Regresyon (a-ek): Boş JSON/string değerleri ve gv_privacy_agreed='true' tek başına legacy sayılmaz
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    localStorage.setItem('gv_privacy_agreed', 'true');
+    localStorage.setItem('gv_unlocked_achievements', '[]');
+    localStorage.setItem(STORAGE_KEYS.USER_FEEDBACKS, '[]');
+    localStorage.setItem('gv_profile', '{}');
+    localStorage.setItem('gv_data_owner_key', '   ');
+    localStorage.setItem(STORAGE_KEYS.WORLD_VISITS, '{}');
+    localStorage.setItem(STORAGE_KEYS.TURKEY_VISITS, '{}');
+
+    const changed = grantLegacyFounderAchievementsIfEligible({ authUser: null });
+    assert.strictEqual(changed, false);
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'new_install');
+  });
+
+  // 6. Regresyon (b): Cihazda 'new_install' damgası varken kesim öncesi gerçek eski Firebase hesabı giriş yaparsa 4 Legacy alır
+  await withMockBrowserGlobals(async ({ localStorage }) => {
+    localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
+    localStorage.setItem('gv_unlocked_achievements', '[]');
+
+    const changed = grantLegacyFounderAchievementsIfEligible({
+      authUser: { metadata: { creationTime: '2026-11-01T00:00:00.000Z' } }
+    });
+    assert.strictEqual(changed, true);
+    const unlocked = JSON.parse(localStorage.getItem('gv_unlocked_achievements'));
+    for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+      assert.ok(unlocked.includes(id), `${id} eski Firebase hesabı için açılmalı`);
+    }
+    assert.strictEqual(localStorage.getItem(LEGACY_EVAL_STORAGE_KEY), 'granted');
+  });
 });
 
-test('api/feedback.js - Origin ve Referer olmayan veya izinli olmayan istekleri 403 ile reddeder', async () => {
-  const missingBoth = createMockRes();
-  await feedbackHandler({ method: 'POST', headers: {}, body: { message: 'test' } }, missingBoth);
-  assert.strictEqual(missingBoth.statusCode, 403);
-  assert.deepStrictEqual(missingBoth.body, { error: 'Origin not allowed' });
-
-  const badOrigin = createMockRes();
-  await feedbackHandler({ method: 'POST', headers: { origin: 'https://evil.example.com' }, body: { message: 'test' } }, badOrigin);
-  assert.strictEqual(badOrigin.statusCode, 403);
-
-  const badReferer = createMockRes();
-  await feedbackHandler({ method: 'POST', headers: { referer: 'https://evil.example.com/spam' }, body: { message: 'test' } }, badReferer);
-  assert.strictEqual(badReferer.statusCode, 403);
-
-  const malformedReferer = createMockRes();
-  await feedbackHandler({ method: 'POST', headers: { referer: 'not-a-valid-url' }, body: { message: 'test' } }, malformedReferer);
-  assert.strictEqual(malformedReferer.statusCode, 403);
-});
-
-test('api/feedback.js - Web, Capacitor Android/iOS Origin ve geçerli Referer OPTIONS isteklerine izin verir', async () => {
-  for (const origin of [
-    'https://gittigim-yerler.vercel.app',
-    'https://localhost',
-    'capacitor://localhost',
-    'ionic://localhost'
-  ]) {
-    const res = createMockRes();
-    await feedbackHandler({ method: 'OPTIONS', headers: { origin } }, res);
-    assert.strictEqual(res.statusCode, 200);
-    assert.strictEqual(res.headers['access-control-allow-origin'], origin);
+test('getVisibleAchievements - yeni kullanıcıda 80, legacy sahibinde 84 başarım döner', () => {
+  const freshVisible = getVisibleAchievements([]);
+  assert.strictEqual(freshVisible.length, 80);
+  for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+    assert.strictEqual(freshVisible.some(a => a.id === id), false);
   }
 
-  const refererRes = createMockRes();
-  await feedbackHandler({
-    method: 'OPTIONS',
-    headers: { referer: 'https://gittigim-yerler.vercel.app/map' }
-  }, refererRes);
-  assert.strictEqual(refererRes.statusCode, 200);
+  const legacyVisible = getVisibleAchievements(LEGACY_FEEDBACK_ACHIEVEMENT_IDS);
+  assert.strictEqual(legacyVisible.length, 84);
+  for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+    assert.strictEqual(legacyVisible.some(a => a.id === id), true);
+  }
 });
 
-test('WorldMapView.js - geri bildirim önce saveUserFeedback ile kaydedilir, sonra Telegram gönderilir ve markUserFeedbackSyncResult çağrılır', () => {
-  const src = readProjectFile('src/components/WorldMapView.js');
-  assert.match(src, /import\s*\{[^}]*\bmarkUserFeedbackSyncResult\b[^}]*\}\s*from\s*'\.\.\/utils\/storage\.js'/);
-
-  const saveIdx = src.indexOf('await saveUserFeedback(');
-  const telegramIdx = src.indexOf('await sendFeedbackToTelegramDirect(');
-  const markIdx = src.indexOf('await markUserFeedbackSyncResult(');
-
-  assert.ok(saveIdx > 0, 'saveUserFeedback çağrısı bulunamadı');
-  assert.ok(telegramIdx > 0, 'sendFeedbackToTelegramDirect çağrısı bulunamadı');
-  assert.ok(markIdx > 0, 'markUserFeedbackSyncResult çağrısı bulunamadı');
-  assert.ok(saveIdx < telegramIdx, 'saveUserFeedback, sendFeedbackToTelegramDirect öncesinde çağrılmalı');
-  assert.ok(telegramIdx < markIdx, 'markUserFeedbackSyncResult, sendFeedbackToTelegramDirect sonrasında çağrılmalı');
-});
-
-test('storage.js - feedback yazımlarında failReason (300) ve devResponse (2000) sınırları uygulanır', async () => {
-  const src = readProjectFile('src/utils/storage.js');
-  assert.match(src, /export async function markUserFeedbackSyncResult/);
-  assert.match(src, /updateDoc\(doc\(db,\s*'feedbacks',\s*id\)/);
-  assert.match(src, /\.slice\(0,\s*300\)/);
-  assert.match(src, /\.slice\(0,\s*2000\)/);
+test('getEarnedAchievements & getAchievementProgress - gv_user_feedbacks_v1 ile legacy açılmaz, sadece gv_unlocked_achievements geçerlidir', async () => {
+  const emptyStorage = { worldVisits: {}, turkeyVisits: {}, worldCities: [] };
+  const emptyStats = { worldCountryCount: 0, turkeyCount: 0, worldCityCount: 0 };
 
   await withMockBrowserGlobals(async ({ localStorage }) => {
-    const longFail = 'f'.repeat(500);
-    const longDevResp = 'd'.repeat(2500);
-    const saved = await saveUserFeedback({
-      id: 'fb_sec_test_1',
-      type: 'bug',
-      message: 'm'.repeat(2500),
-      contact: 'c'.repeat(300),
-      username: 'u'.repeat(200),
-      failReason: longFail,
-      devResponse: longDevResp,
-      synced: false,
-      syncedAt: null
-    });
+    localStorage.setItem(
+      STORAGE_KEYS.USER_FEEDBACKS,
+      JSON.stringify([
+        { id: 'f1', type: 'bug', status: 'resolved' },
+        { id: 'f2', type: 'suggestion', status: 'resolved' },
+        { id: 'f3', type: 'suggestion', status: 'resolved' },
+        { id: 'f4', type: 'suggestion', status: 'resolved' }
+      ])
+    );
 
-    assert.strictEqual(saved.message.length, 2000);
-    assert.strictEqual(saved.contact.length, 200);
-    assert.strictEqual(saved.username.length, 100);
-    assert.strictEqual(saved.failReason.length, 300);
-    assert.strictEqual(saved.devResponse.length, 2000);
+    const earned = getEarnedAchievements(emptyStorage, emptyStats);
+    for (const id of LEGACY_FEEDBACK_ACHIEVEMENT_IDS) {
+      assert.strictEqual(earned.some(a => a.id === id), false);
+    }
+    const progress = getAchievementProgress(emptyStorage, emptyStats);
+    assert.strictEqual(progress.total, 80);
+    assert.strictEqual(progress.earnedCount, 0);
 
-    await markUserFeedbackSyncResult('fb_sec_test_1', {
-      synced: false,
-      syncedAt: null,
-      failReason: 'x'.repeat(450)
-    });
-    let stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS));
-    assert.strictEqual(stored[0].failReason.length, 300);
-    assert.strictEqual(stored[0].synced, false);
-
-    await markUserFeedbackSyncResult('fb_sec_test_1', {
-      synced: true,
-      syncedAt: '2026-01-01T00:00:00.000Z',
-      failReason: null
-    });
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS));
-    assert.strictEqual(stored[0].synced, true);
-    assert.strictEqual(stored[0].syncedAt, '2026-01-01T00:00:00.000Z');
-    assert.strictEqual(stored[0].failReason, undefined);
-
-    await updateFeedbackStatus('fb_sec_test_1', 'resolved', 'r'.repeat(2600));
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS));
-    assert.strictEqual(stored[0].devResponse.length, 2000);
-    const overrides = JSON.parse(localStorage.getItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES));
-    assert.strictEqual(overrides.fb_sec_test_1.devResponse.length, 2000);
+    // Şimdi kalıcı unlockedAchievements içine eklendiğinde:
+    localStorage.setItem('gv_unlocked_achievements', JSON.stringify(LEGACY_FEEDBACK_ACHIEVEMENT_IDS));
+    const legacyEarned = getEarnedAchievements(emptyStorage, emptyStats);
+    assert.strictEqual(legacyEarned.length, 4);
+    const legacyProgress = getAchievementProgress(emptyStorage, emptyStats);
+    assert.strictEqual(legacyProgress.total, 84);
+    assert.strictEqual(legacyProgress.earnedCount, 4);
   });
 });
 
@@ -267,6 +291,6 @@ test('firestore.rules - temel güvenlik kalkanları, sahiplik bağları ve defau
   assert.match(rules, /match\s+\/community_reviews\/\{reviewId\}[\s\S]*?request\.resource\.data\.userId\s*==\s*request\.auth\.uid/);
   assert.match(rules, /function\s+isVerifiedUsernameOwner\(handle\)/);
   assert.match(rules, /function\s+isVerifiedInviteRecipient\(\)/);
-  assert.match(rules, /match\s+\/feedbacks\/\{feedbackId\}[\s\S]*?resource\s*==\s*null\s*\|\|\s*isFeedbackOwner\(\)/);
+  assert.match(rules, /match\s+\/feedbacks\/\{feedbackId\}[\s\S]*?allow\s+read,\s*delete:\s*if\s+isAdmin\(\);[\s\S]*?allow\s+create,\s*update:\s*if\s+false;/);
   assert.match(rules, /match\s+\/\{document=\*\*\}\s*\{\s*allow\s+read,\s*write:\s*if\s+false;/);
 });

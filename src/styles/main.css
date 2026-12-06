@@ -2839,6 +2839,36 @@ body[data-theme="light"] .medal-spotlight-desc {
   background: rgba(255, 87, 34, 0.08);
 }
 
+.ach-card.legacy.earned {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.14), rgba(30, 41, 59, 0.85));
+}
+
+.legacy-badge-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fde68a;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.35), rgba(245, 158, 11, 0.25));
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+  pointer-events: none;
+}
+
+body[data-theme="light"] .legacy-badge-pill {
+  color: #92400e;
+  background: rgba(254, 243, 199, 0.95);
+  border-color: rgba(217, 119, 6, 0.5);
+}
+
 .ach-card.locked {
   opacity: 0.55;
 }
@@ -8922,6 +8952,40 @@ body[data-theme="light"] .settings-secondary-btn {
 .settings-about-sub {
   font-size: 0.78rem;
   color: var(--text-muted, #94a3b8);
+}
+
+.settings-about-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-support-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.settings-support-link:hover {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.55);
+  transform: translateY(-1px);
+}
+
+body[data-theme="light"] .settings-support-link {
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(37, 99, 235, 0.3);
 }
 
 .settings-privacy-badge {

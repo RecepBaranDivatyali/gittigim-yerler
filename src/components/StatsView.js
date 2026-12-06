@@ -176,7 +176,7 @@ function openShareCardModal(container) {
         <!-- Preview Card to Capture -->
         <div id="capture-target-card" class="social-card-preview">
           <div style="font-size: 2.2rem; margin-bottom: 0.25rem;">🗺️</div>
-          <div class="social-card-title">Gittiğim Yerler</div>
+          <div class="social-card-title">Roamo</div>
           <div style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 1rem;">Benim Seyahat Haritam</div>
 
           <div class="social-stats-grid">
@@ -195,7 +195,7 @@ function openShareCardModal(container) {
           </div>
 
           <div style="font-size: 0.75rem; color: #94a3b8;">
-            gittigimyerler.app • Haritamı İncele
+            roamo.app • Haritamı İncele
           </div>
         </div>
 
@@ -215,7 +215,7 @@ function openShareCardModal(container) {
     toPng(cardEl)
       .then((dataUrl) => {
         const link = document.createElement('a');
-        link.download = `gittigim-yerler-haritam-${new Date().toISOString().split('T')[0]}.png`;
+        link.download = `roamo-haritam-${new Date().toISOString().split('T')[0]}.png`;
         link.href = dataUrl;
         link.click();
       })

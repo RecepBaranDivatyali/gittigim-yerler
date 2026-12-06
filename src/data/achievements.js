@@ -1,6 +1,15 @@
 // achievements.js - Seyahat Başarımları ve Madalyalar
 import { STORAGE_KEYS } from '../utils/storage.js';
 
+export const LEGACY_FEEDBACK_ACHIEVEMENT_IDS = [
+  'first_feedback',
+  'bug_hunter',
+  'feature_contributor',
+  'issue_resolved'
+];
+
+export const LEGACY_FEEDBACK_CUTOFF_ISO = '2026-12-07T03:00:00.000Z';
+
 export const ACHIEVEMENT_CATEGORIES = {
   world: { label: 'Dünya Gezgini', labelEn: 'World Explorer', color: '#3b82f6' },
   continent: { label: 'Kıta Kâşifi', labelEn: 'Continent Pioneer', color: '#8b5cf6' },
@@ -8,7 +17,7 @@ export const ACHIEVEMENT_CATEGORIES = {
   city: { label: 'Şehir Avcısı', labelEn: 'City Hunter', color: '#f59e0b' },
   aviation: { label: 'Havacılık & Filo', labelEn: 'Aviation & Fleet', color: '#0ea5e9' },
   special: { label: 'Özel & Rotalar', labelEn: 'Special & Thematic', color: '#10b981' },
-  community: { label: 'Topluluk & Katkı', labelEn: 'Community & Feedback', color: '#ec4899' },
+  community: { label: 'Topluluk & Hatıra', labelEn: 'Community & Legacy', color: '#ec4899' },
 };
 
 function getContinentCount(s, continentKey) {
@@ -135,11 +144,11 @@ export const ACHIEVEMENTS = [
   { id: 'far_east', title: 'Uzak Doğu Kâşifi', titleEn: 'Far East Explorer', desc: 'En az 2 Uzak Doğu ülkesini ziyaret et (Japonya, Güney Kore, Çin)', descEn: 'Visit at least 2 Far East Asian countries', icon: '🏮', category: 'special', check: s => ['JP','KR','CN'].filter(c => getVisitedCodes(s).includes(c)).length >= 2 },
   { id: 'turkic_world', title: 'Türk Dünyası', titleEn: 'Turkic World', desc: 'En az 2 Türk devletini ziyaret et (Azerbaycan, Kazakistan, Özbekistan, Türkmenistan, Kırgızistan)', descEn: 'Visit at least 2 Turkic states', icon: '🐺', category: 'special', check: s => ['AZ','KZ','UZ','TM','KG'].filter(c => getVisitedCodes(s).includes(c)).length >= 2 },
 
-  // ─── TOPLULUK & KATKI ─────────────────────────────────────────
-  { id: 'first_feedback', title: 'İlk Ses', titleEn: 'First Voice', desc: 'Uygulamayı geliştirmek için ilk geri bildirimini paylaş', descEn: 'Share your first feedback to help improve the app', icon: '📮', category: 'community', check: s => (s.feedbackCount || 0) >= 1 },
-  { id: 'bug_hunter', title: 'Hata Avcısı', titleEn: 'Bug Hunter', desc: 'Uygulamanın gelişmesi için en az 1 hata (bug) bildirimi yap', descEn: 'Submit at least 1 bug report to help the app improve', icon: '🐞', category: 'community', check: s => (s.bugReportCount || 0) >= 1 },
-  { id: 'feature_contributor', title: 'Fikir Mimarı', titleEn: 'Visionary', desc: 'Geliştiriciye 3 veya daha fazla öneri/fikir gönder', descEn: 'Submit 3 or more ideas or suggestions to the developer', icon: '💡', category: 'community', check: s => (s.suggestionCount || 0) >= 3 },
-  { id: 'issue_resolved', title: 'Sorun Çözücü', titleEn: 'Problem Solver', desc: 'Bildirdiğin bir öneri veya hatanın çözülmesini sağla', descEn: 'Have an idea or bug report that you submitted marked as resolved', icon: '🛠️', category: 'community', check: s => (s.resolvedFeedbackCount || 0) >= 1 },
+  // ─── TOPLULUK & KATKI (LEGACY / KURUCU HATIRA) ──────────────────
+  { id: 'first_feedback', legacy: true, title: 'İlk Ses', titleEn: 'First Voice', desc: 'Uygulamayı geliştirmek için ilk geri bildirimini paylaş', descEn: 'Share your first feedback to help improve the app', icon: '📮', category: 'community', check: s => Boolean(s.unlockedSet?.has('first_feedback')) },
+  { id: 'bug_hunter', legacy: true, title: 'Hata Avcısı', titleEn: 'Bug Hunter', desc: 'Uygulamanın gelişmesi için en az 1 hata (bug) bildirimi yap', descEn: 'Submit at least 1 bug report to help the app improve', icon: '🐞', category: 'community', check: s => Boolean(s.unlockedSet?.has('bug_hunter')) },
+  { id: 'feature_contributor', legacy: true, title: 'Fikir Mimarı', titleEn: 'Visionary', desc: 'Geliştiriciye 3 veya daha fazla öneri/fikir gönder', descEn: 'Submit 3 or more ideas or suggestions to the developer', icon: '💡', category: 'community', check: s => Boolean(s.unlockedSet?.has('feature_contributor')) },
+  { id: 'issue_resolved', legacy: true, title: 'Sorun Çözücü', titleEn: 'Problem Solver', desc: 'Bildirdiğin bir öneri veya hatanın çözülmesini sağla', descEn: 'Have an idea or bug report that you submitted marked as resolved', icon: '🛠️', category: 'community', check: s => Boolean(s.unlockedSet?.has('issue_resolved')) },
 ];
 
 export function computeAchievementStats(storageData, baseStats) {
@@ -193,25 +202,16 @@ export function computeAchievementStats(storageData, baseStats) {
   const worldWishlistCount = Object.entries(worldVisits).filter(([k, v]) => !k.includes('::') && v?.status === 'wishlist').length + turkeyWishlistCount;
   const worldPlannedCount = Object.entries(worldVisits).filter(([k, v]) => !k.includes('::') && (v?.status === 'planned' || v?.status === 'target')).length + turkeyPlannedCount;
 
-  // ── Read feedback stats from localStorage ──
-  let userFeedbacks = [];
+  // ── Read permanently unlocked achievements for legacy/founder badge checks ──
+  let unlockedArr = [];
   try {
-    const fbRaw = localStorage.getItem(STORAGE_KEYS.USER_FEEDBACKS);
-    if (fbRaw) userFeedbacks = JSON.parse(fbRaw);
+    const unRaw = localStorage.getItem('gv_unlocked_achievements');
+    if (unRaw) {
+      const parsed = JSON.parse(unRaw);
+      if (Array.isArray(parsed)) unlockedArr = parsed;
+    }
   } catch {}
-  if (!Array.isArray(userFeedbacks)) userFeedbacks = [];
-
-  let fbOverrides = {};
-  try {
-    const ovRaw = localStorage.getItem(STORAGE_KEYS.FEEDBACK_STATUS_OVERRIDES);
-    if (ovRaw) fbOverrides = JSON.parse(ovRaw);
-  } catch {}
-
-  const mergedFeedbacks = userFeedbacks.map(f => fbOverrides[f.id] ? { ...f, ...fbOverrides[f.id] } : f);
-  const feedbackCount = mergedFeedbacks.length;
-  const bugReportCount = mergedFeedbacks.filter(f => f.type === 'bug').length;
-  const suggestionCount = mergedFeedbacks.filter(f => f.type === 'suggestion' || f.type === 'feature').length;
-  const resolvedFeedbackCount = mergedFeedbacks.filter(f => f.status === 'resolved' || f.status === 'completed' || f.status === 'Yapıldı').length;
+  const unlockedSet = new Set(unlockedArr);
 
   return {
     ...baseStats,
@@ -224,11 +224,19 @@ export function computeAchievementStats(storageData, baseStats) {
     flownAirlines,
     totalFlightCount,
     flownAircraft,
-    feedbackCount,
-    bugReportCount,
-    suggestionCount,
-    resolvedFeedbackCount
+    unlockedSet
   };
+}
+
+export function getVisibleAchievements(earnedOrIds = []) {
+  const idSet = earnedOrIds instanceof Set
+    ? earnedOrIds
+    : new Set(
+        (Array.isArray(earnedOrIds) ? earnedOrIds : [])
+          .map(item => (typeof item === 'string' ? item : item?.id))
+          .filter(Boolean)
+      );
+  return ACHIEVEMENTS.filter(a => !a.legacy || idSet.has(a.id));
 }
 
 export function getEarnedAchievements(storageData, baseStats) {
@@ -240,5 +248,20 @@ export function getEarnedAchievements(storageData, baseStats) {
       return false;
     }
   });
+}
+
+export function getAchievementProgress(storageData, baseStats) {
+  const earned = getEarnedAchievements(storageData, baseStats);
+  const visible = getVisibleAchievements(earned);
+  const total = visible.length;
+  const earnedCount = earned.length;
+  const percent = total > 0 ? Math.round((earnedCount / total) * 100) : 0;
+  return {
+    earned,
+    visible,
+    earnedCount,
+    total,
+    percent
+  };
 }
 
