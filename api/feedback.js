@@ -51,6 +51,20 @@ export default async function handler(req, res) {
     }
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
+  } else {
+    const referer = req.headers?.referer;
+    let refererOrigin = null;
+    if (typeof referer === 'string' && referer.trim()) {
+      try {
+        refererOrigin = new URL(referer).origin;
+      } catch {
+        refererOrigin = null;
+      }
+    }
+    if (!isAllowedOrigin(refererOrigin)) {
+      return res.status(403).json({ error: 'Origin not allowed' });
+    }
+    res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -107,31 +121,6 @@ export default async function handler(req, res) {
     if (!tgData.ok) {
       console.error('Telegram dispatch failed:', tgData);
       return res.status(502).json({ error: 'Telegram dispatch failed', details: tgData.description });
-    }
-
-    // Also persist to Firestore 'feedbacks' collection for cross-device developer mode
-    try {
-      const nowIso = new Date().toISOString();
-      await fetch(`https://firestore.googleapis.com/v1/projects/gezgin-app-c269d/databases/(default)/documents/feedbacks/${encodeURIComponent(cleanId)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            id: { stringValue: cleanId },
-            type: { stringValue: cleanType },
-            message: { stringValue: cleanMsg },
-            contact: { stringValue: cleanContact },
-            username: { stringValue: cleanUsername },
-            status: { stringValue: 'pending' },
-            devResponse: { stringValue: '' },
-            synced: { booleanValue: true },
-            createdAt: { stringValue: nowIso },
-            updatedAt: { stringValue: nowIso }
-          }
-        })
-      });
-    } catch (fsErr) {
-      console.warn('Firestore write in serverless feedback handler failed:', fsErr);
     }
 
     return res.status(200).json({ success: true });

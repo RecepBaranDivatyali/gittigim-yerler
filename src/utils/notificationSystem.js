@@ -10,6 +10,7 @@ import {
   collection, 
   doc, 
   setDoc, 
+  getDoc,
   getDocs, 
   query, 
   where, 
@@ -118,13 +119,14 @@ export async function sendTripInvitation({ fromProfile, toUsername, placeId, pla
     fromAvatar: fromProfile?.avatar || '🧭',
     fromPhotoUrl: fromProfile?.photoUrl || null,
     targetUser: cleanTo,
+    targetUid: null,
     placeId: String(placeId),
-    placeName: placeName || placeId,
+    placeName: String(placeName || placeId).slice(0, 150),
     visitData: {
       entryDate: visitData?.entryDate || new Date().toISOString().split('T')[0],
       exitDate: visitData?.exitDate || '',
       entryTransport: visitData?.entryTransport || 'flight',
-      notes: visitData?.notes || ''
+      notes: String(visitData?.notes || '').slice(0, 1000)
     },
     status: 'pending',
     createdAt: new Date().toISOString()
@@ -132,11 +134,21 @@ export async function sendTripInvitation({ fromProfile, toUsername, placeId, pla
 
   saveLocalNotification(notif);
 
-  // Send to Firebase Cloud if available & online
-  if (navigator.onLine && db) {
+  // Send to Firebase Cloud if available, online & authenticated
+  if (navigator.onLine && db && auth?.currentUser?.uid) {
     try {
+      let targetUid = null;
+      try {
+        const uSnap = await getDoc(doc(db, 'usernames', cleanTo));
+        targetUid = uSnap.exists() ? (uSnap.data()?.uid || null) : null;
+      } catch {}
+      notif.targetUid = targetUid;
       const inviteRef = doc(collection(db, 'trip_invitations'), notifId);
-      await setDoc(inviteRef, notif);
+      await setDoc(inviteRef, {
+        ...notif,
+        fromUid: auth.currentUser.uid,
+        targetUid
+      });
     } catch (err) {
       console.warn('Could not sync trip invite to Firestore:', err);
     }
@@ -181,8 +193,8 @@ export async function acceptTripInvitation(notificationId) {
     });
   }
 
-  // Update cloud doc if online (skip demo invitations)
-  if (navigator.onLine && db && !notificationId.startsWith('demo_')) {
+  // Update cloud doc if online & authenticated (skip demo invitations)
+  if (navigator.onLine && db && auth?.currentUser && !notificationId.startsWith('demo_')) {
     try {
       const inviteRef = doc(db, 'trip_invitations', notificationId);
       await updateDoc(inviteRef, { status: 'accepted', handledAt: notif.handledAt });
@@ -207,7 +219,7 @@ export async function declineTripInvitation(notificationId) {
   notif.handledAt = new Date().toISOString();
   saveLocalNotification(notif);
 
-  if (navigator.onLine && db && !notificationId.startsWith('demo_')) {
+  if (navigator.onLine && db && auth?.currentUser && !notificationId.startsWith('demo_')) {
     try {
       const inviteRef = doc(db, 'trip_invitations', notificationId);
       await updateDoc(inviteRef, { status: 'declined', handledAt: notif.handledAt });
@@ -223,19 +235,43 @@ export async function declineTripInvitation(notificationId) {
  * Poll or fetch incoming invitations from cloud for current user
  */
 export async function fetchCloudNotifications(currentUsername) {
-  if (!navigator.onLine || !db || !currentUsername) return;
-  const clean = currentUsername.trim().toLowerCase().replace(/^@/, '');
+  if (!navigator.onLine || !db || !auth?.currentUser) return;
+  const clean = (currentUsername || '').trim().toLowerCase().replace(/^@/, '');
+
   try {
-    const q = query(collection(db, 'trip_invitations'), where('targetUser', '==', clean), where('status', '==', 'pending'));
-    const snap = await getDocs(q);
-    snap.forEach(docSnap => {
+    const qByUid = query(
+      collection(db, 'trip_invitations'),
+      where('targetUid', '==', auth.currentUser.uid),
+      where('status', '==', 'pending')
+    );
+    const snapUid = await getDocs(qByUid);
+    snapUid.forEach(docSnap => {
       const data = docSnap.data();
       if (data && data.id) {
         saveLocalNotification(data);
       }
     });
   } catch (err) {
-    console.warn('fetchCloudNotifications error:', err);
+    console.warn('fetchCloudNotifications (uid) error:', err);
+  }
+
+  if (clean) {
+    try {
+      const qByUser = query(
+        collection(db, 'trip_invitations'),
+        where('targetUser', '==', clean),
+        where('status', '==', 'pending')
+      );
+      const snapUser = await getDocs(qByUser);
+      snapUser.forEach(docSnap => {
+        const data = docSnap.data();
+        if (data && data.id) {
+          saveLocalNotification(data);
+        }
+      });
+    } catch (err) {
+      console.warn('fetchCloudNotifications (username) error:', err);
+    }
   }
 }
 

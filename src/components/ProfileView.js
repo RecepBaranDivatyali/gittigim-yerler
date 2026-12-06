@@ -2156,7 +2156,24 @@ export function renderProfileView(container, onBack) {
           const sy = (img.height - minSide) / 2;
 
           ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetDim, targetDim);
+          const MAX_PHOTO_CHARS = 350000;
           uploadedPhotoUrl = canvas.toDataURL('image/jpeg', 0.92);
+          for (const q of [0.8, 0.65, 0.5]) {
+            if (uploadedPhotoUrl.length <= MAX_PHOTO_CHARS) break;
+            uploadedPhotoUrl = canvas.toDataURL('image/jpeg', q);
+          }
+          if (uploadedPhotoUrl.length > MAX_PHOTO_CHARS) {
+            const smallDim = 384;
+            const smallCanvas = document.createElement('canvas');
+            smallCanvas.width = smallDim;
+            smallCanvas.height = smallDim;
+            const smallCtx = smallCanvas.getContext('2d');
+            smallCtx.drawImage(img, sx, sy, minSide, minSide, 0, 0, smallDim, smallDim);
+            for (const q of [0.8, 0.65, 0.5]) {
+              uploadedPhotoUrl = smallCanvas.toDataURL('image/jpeg', q);
+              if (uploadedPhotoUrl.length <= MAX_PHOTO_CHARS) break;
+            }
+          }
 
           const preview = document.getElementById('settings-preview-avatar');
           if (preview) {

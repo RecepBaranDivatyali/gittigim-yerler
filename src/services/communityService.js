@@ -131,28 +131,33 @@ export async function fetchCommunityPlaces(placeId) {
  * Add a new place to Firestore and update cache
  */
 export async function addCommunityPlace(placeId, { name, category, rating, note }) {
-  if (!placeId || !name) return null;
+  const cleanName = String(name || '').trim().slice(0, 150);
+  if (!placeId || !cleanName) return null;
   const cleanId = String(placeId).trim();
   const user = getCurrentCommunityUser();
+  const authUid = auth?.currentUser?.uid || null;
+  const rawRating = Number(rating);
+  const cleanRating = Math.min(10, Math.max(1, Number.isFinite(rawRating) && rawRating !== 0 ? rawRating : 5));
+  const cleanNote = String(note || '').trim().slice(0, 2000);
 
   const newPlace = {
     id: 'place_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
     placeId: cleanId,
-    name: name.trim(),
+    name: cleanName,
     category: category || 'restaurant',
-    rating: Number(rating) || 5,
-    note: (note || '').trim(),
-    userId: user.uid,
+    rating: cleanRating,
+    note: cleanNote,
+    userId: authUid || user.uid,
     username: user.username,
     avatar: user.avatar,
     photoUrl: user.photoUrl,
     createdAt: new Date().toISOString()
   };
 
-  if (db) {
+  if (db && authUid) {
     try {
       const placeRef = doc(db, 'community_places', newPlace.id);
-      await setDoc(placeRef, newPlace);
+      await setDoc(placeRef, { ...newPlace, userId: authUid });
     } catch (err) {
       console.warn('Error saving community place to Firestore:', err);
     }
@@ -175,7 +180,7 @@ export async function deleteCommunityPlace(placeId, placeItemId) {
   if (!placeId || !placeItemId) return false;
   const cleanId = String(placeId).trim();
 
-  if (db) {
+  if (db && auth?.currentUser?.uid) {
     try {
       await deleteDoc(doc(db, 'community_places', placeItemId));
     } catch (err) {
@@ -266,19 +271,22 @@ export async function saveCommunityReview(placeId, rating, note) {
   if (!placeId) return null;
   const cleanId = String(placeId).trim();
   const user = getCurrentCommunityUser();
-  const cleanRating = Number(rating) || 0;
-  const cleanNote = (note || '').trim();
+  const authUid = auth?.currentUser?.uid || null;
+  const effectiveUid = authUid || user.uid;
+  const rawRating = Number(rating);
+  const cleanRating = Number.isFinite(rawRating) ? Math.min(10, Math.max(0, rawRating)) : 0;
+  const cleanNote = String(note || '').trim().slice(0, 2000);
 
-  const docId = `${cleanId}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const docId = `${cleanId}_${effectiveUid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
   // If both rating is 0 and note is blank, delete existing review
   if (cleanRating === 0 && !cleanNote) {
-    if (db) {
+    if (db && authUid) {
       try {
         await deleteDoc(doc(db, 'community_reviews', docId));
       } catch {}
     }
-    const list = (COMMUNITY_CACHE.reviews.get(cleanId) || []).filter(r => r.userId !== user.uid);
+    const list = (COMMUNITY_CACHE.reviews.get(cleanId) || []).filter(r => r.userId !== effectiveUid && r.userId !== user.uid);
     COMMUNITY_CACHE.reviews.set(cleanId, list);
     try { localStorage.setItem(`gv_comm_reviews_${cleanId}`, JSON.stringify(list)); } catch {}
     return null;
@@ -287,7 +295,7 @@ export async function saveCommunityReview(placeId, rating, note) {
   const reviewData = {
     id: docId,
     placeId: cleanId,
-    userId: user.uid,
+    userId: effectiveUid,
     username: user.username,
     avatar: user.avatar,
     photoUrl: user.photoUrl,
@@ -296,11 +304,12 @@ export async function saveCommunityReview(placeId, rating, note) {
     updatedAt: new Date().toISOString()
   };
 
-  if (db) {
+  if (db && authUid) {
     try {
       const reviewRef = doc(db, 'community_reviews', docId);
       await setDoc(reviewRef, {
         ...reviewData,
+        userId: authUid,
         serverUpdatedAt: serverTimestamp()
       }, { merge: true });
     } catch (err) {
@@ -309,7 +318,7 @@ export async function saveCommunityReview(placeId, rating, note) {
   }
 
   const list = COMMUNITY_CACHE.reviews.get(cleanId) || [];
-  const updated = [reviewData, ...list.filter(r => r.id !== docId && r.userId !== user.uid)];
+  const updated = [reviewData, ...list.filter(r => r.id !== docId && r.userId !== effectiveUid)];
   COMMUNITY_CACHE.reviews.set(cleanId, updated);
   try {
     localStorage.setItem(`gv_comm_reviews_${cleanId}`, JSON.stringify(updated));
@@ -327,7 +336,7 @@ export async function deleteCommunityReview(placeId, reviewId = null) {
   const user = getCurrentCommunityUser();
   const targetDocId = reviewId || `${cleanId}_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-  if (db) {
+  if (db && auth?.currentUser?.uid) {
     try {
       await deleteDoc(doc(db, 'community_reviews', targetDocId));
     } catch (err) {
