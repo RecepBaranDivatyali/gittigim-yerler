@@ -6,13 +6,9 @@
 - Şu an açık P0 görev yok.
 
 ## P1
-- [ ] **Marka Değişikliği — Gezgin → Roamo (v3.4 Ortak İş):**
-  - [x] **Geliştirici:** Uygulama içi görünen adlar (`Gezgin` → `Roamo`, EN varsayılan), telefon ana ekranı adı (`strings.xml`, `Info.plist`, `index.html`, `manifest.json`, `privacy.html`, `capacitor.config.json`) ve sanal pasaport başlıkları güncellendi (`com.gittigimyerler.app` sabit).
-  - [ ] **Pazarlama:** `store-metadata.json` içindeki `googlePlay.tr-TR.shortDescription` 82 karakter (Google Play sınırı 80 — `npm test` yakaladı!) → ≤80 karaktere çek ve v3.3 incelemeleri bitince tüm EN/TR vitrin metinlerini **`Roamo: Travel Scratch Map`** / **`Roamo: Seyahat Haritası`** olarak güncelle.
-  - [ ] **Yayınlayıcı:** v3.4 (`Roamo` + Telegram temizliği + 4 Legacy başarım) için yeni `Roamo` görsellerini üret (`stores:screenshots`), Android/iOS v3.4 derlemelerini al ve 3 mağaza + Genel Müdürlük (`hq.mjs`) vitrinlerini senkronla (Firestore kural yayını artık `npm run firebase:deploy-rules` ile otomatik hazır).
-- [ ] **Yayınlayıcı'ya Devir (Pazarlama):** `store-metadata.json` içindeki "100% Free & Ad-Free / %100 Ücretsiz & Reklamsız" ifadeleri ilerideki gelir modeline (Freemium/Pro/Ödüllü Reklam) uyumlu olacak şekilde "Free to Start / Ücretsiz Başla" olarak güncellendi — bir sonraki mağaza senkronizasyonunda (`stores:screenshots` + `stores:sync-listings`) 3 mağazaya yansıtılacak.
-- [ ] Apple App Store: İncelemedeki **3.3 (Derleme 69)** onaylanıp yayına girdikten sonra `npm run stores:sync-listings -- --store=apple --skip-images` çalıştırarak Apple ana dilini (`primaryLocale`) **`en-US`** yap ve gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
-- [ ] Huawei AppGallery: v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` çalıştırarak Huawei ana dilini (`defaultLang`) **`en-US`** + EN/TR vitrini uygula.
+- [ ] **Yayınlayıcı — Android v3.4 (`Roamo`) Yayını:** Genel Müdürlük sohbetinde `onay gezgin-20261206234025` onayını ver (Google Play v3.4 AAB + Huawei v3.4 APK).
+- [ ] **Yayınlayıcı — Apple App Store v3.4 (`Roamo`) İncelemeye Gönderim:** GitHub Actions iOS 3.4 derlemesi App Store Connect'e düştüğünde hazır olan `3.4` taslağına bağlayıp incelemeye gönder; ardından gerçek iPhone'da Apple ile Giriş + hesap silme akışını test et.
+- [ ] **Yayınlayıcı — Huawei AppGallery Ana Dil & Roamo Vitrini:** Huawei v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` ile `defaultLang: en-US` + Roamo EN/TR vitrinini uygula.
 
 ## P2
 - [ ] İsteğe bağlı hijyen: Kaldırılan eski Telegram bot anahtarını Telegram BotFather'dan iptal/revoke et (artık uygulamada hiç kullanılmıyor).

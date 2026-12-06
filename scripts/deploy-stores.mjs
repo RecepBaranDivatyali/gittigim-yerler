@@ -440,7 +440,7 @@ async function deployGooglePlay({ name, notes }) {
 
     console.log('  3. Production yayın hattı (track) güncelleniyor...');
     const metadata = loadStoreMetadata();
-    const releaseName = name || `Gezgin ${metadata.version}`;
+    const releaseName = name || `Roamo ${metadata.version}`;
     const notesEn = notes || metadata.googlePlay?.['en-US']?.releaseNotes || '';
     const notesTr = notes || metadata.googlePlay?.['tr-TR']?.releaseNotes || '';
     const releaseNotes = [];

@@ -638,8 +638,8 @@ function buildDemoStorage(locale) {
 
   const profile = isTr
     ? {
-        username: 'Baran Gezgin',
-        displayName: 'Baran Gezgin',
+        username: 'Baran Demir',
+        displayName: 'Baran Demir',
         avatar: '🧭',
         bio: 'Dünyayı geziyor, anılar biriktiriyorum ✈️',
         isGuest: true
