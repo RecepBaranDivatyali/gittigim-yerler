@@ -7,7 +7,6 @@
 
 ## P1
 - [ ] `[Pazarlama]` **Imoley Studio 6 Hesapta Bölüm 1 Yayını:** Hazır `roamo-tiktok-en-final.mp4` ve `roamo-tiktok-tr-final.mp4` videolarını resmi 6 hesapta (`@imoleystudio` EN / `@imoleystudiotr` TR — YouTube Shorts, Instagram Reels, TikTok) paylaş ve 2. video serisini planla.
-- [ ] **Yayınlayıcı — Huawei AppGallery v3.4 & Ana Dil:** Huawei v3.3 incelemesi onaylandıktan sonra `npm run stores:sync-listings -- --store=huawei` ile `defaultLang: en-US` + Roamo EN/TR vitrinini uygula ve v3.4 (kod 21) APK için HQ yayın talebi aç.
 - [ ] **Gerçek iPhone Testi:** Apple App Store'daki **3.4 (`Roamo`, Derleme 71)** onaylanıp yayına girdikten sonra gerçek iPhone'da Apple ile Giriş + hesap silme akışını son kez dene.
 
 ## P2
