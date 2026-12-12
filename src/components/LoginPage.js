@@ -13,8 +13,10 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   setPersistence,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  getAdditionalUserInfo
 } from 'firebase/auth';
+import { trackEvent, setAnalyticsUser, setAnalyticsUserProperties } from '../services/analyticsService.js';
 import { queueCloudSync, fetchAndMergeUserDataFromCloud, getUsernameLoginHint } from '../services/syncService.js';
 import { isUsernameAvailable, isUsernameAvailableAsync } from '../utils/userDatabase.js';
 import { resetTravelData, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible, LEGACY_EVAL_STORAGE_KEY } from '../utils/storage.js';
@@ -134,6 +136,8 @@ export function renderLoginPage(container, onLogin) {
             grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
           }
           silenceAndHydrateUnlockedAchievements();
+          setAnalyticsUser(profile.isGuest ? null : (profile.uid || auth?.currentUser?.uid || null));
+          setAnalyticsUserProperties({ account_type: profile.isGuest ? 'guest' : 'auth' });
           onLogin(profile);
           return;
         }
@@ -609,6 +613,9 @@ export function renderLoginPage(container, onLogin) {
         createdAt: new Date().toISOString(),
         isGuest: true
       };
+      setAnalyticsUser(null);
+      setAnalyticsUserProperties({ account_type: 'guest' });
+      trackEvent('login', { method: 'guest' });
       saveAndCompleteLogin(guestProfile, false);
     });
 
@@ -723,7 +730,7 @@ export function renderLoginPage(container, onLogin) {
 
     // Complete app login for a user that Firebase has ALREADY authenticated with a verified provider credential.
     // Same email => same Firebase account (Firebase links by email), so cloud data always matches.
-    const finishFirebaseSocialLogin = async (user, providerName, nameHint = '') => {
+    const finishFirebaseSocialLogin = async (user, providerName, nameHint = '', isNewUser = false) => {
       if (!user) throw new Error('No Firebase user');
       const email = String(user.email || user.providerData?.find(p => p?.email)?.email || '').trim().toLowerCase();
       const defaultFallback = currentLang === 'tr' ? 'Gezgin' : 'Explorer';
@@ -734,6 +741,9 @@ export function renderLoginPage(container, onLogin) {
       if (!user.displayName && nameHint) {
         await updateProfile(user, { displayName: username }).catch(() => {});
       }
+      setAnalyticsUser(user.uid);
+      setAnalyticsUserProperties({ account_type: 'auth' });
+      trackEvent(isNewUser ? 'sign_up' : 'login', { method: providerName });
       await saveAndCompleteLogin({
         uid: user.uid,
         username,
@@ -810,7 +820,7 @@ export function renderLoginPage(container, onLogin) {
           provider.setCustomParameters({ prompt: 'select_account' });
           cred = await signInWithPopup(auth, provider);
         }
-        await finishFirebaseSocialLogin(cred.user, 'google');
+        await finishFirebaseSocialLogin(cred.user, 'google', '', Boolean(getAdditionalUserInfo(cred)?.isNewUser));
       } catch (err) {
         if (!isCancelledError(err)) {
           console.warn('Google sign-in error:', err?.code, err?.message);
@@ -854,10 +864,10 @@ export function renderLoginPage(container, onLogin) {
           const res = await requestNativeAppleToken(await sha256Hex(rawNonce));
           nameHint = res.fullName || '';
           const cred = await signInWithCredential(auth, appleProvider.credential({ idToken: res.identityToken, rawNonce }));
-          await finishFirebaseSocialLogin(cred.user, 'apple', nameHint);
+          await finishFirebaseSocialLogin(cred.user, 'apple', nameHint, Boolean(getAdditionalUserInfo(cred)?.isNewUser));
         } else {
           const cred = await signInWithPopup(auth, appleProvider);
-          await finishFirebaseSocialLogin(cred.user, 'apple', nameHint);
+          await finishFirebaseSocialLogin(cred.user, 'apple', nameHint, Boolean(getAdditionalUserInfo(cred)?.isNewUser));
         }
       } catch (err) {
         if (!isCancelledError(err)) {
@@ -1065,6 +1075,7 @@ export function renderLoginPage(container, onLogin) {
         }
 
         // Authenticate via real Firebase Auth
+        const isNewEmailUser = authMode === 'register';
         try {
           try {
             await withTimeout(setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence), 3500);
@@ -1125,6 +1136,9 @@ export function renderLoginPage(container, onLogin) {
         };
 
         await saveAndCompleteLogin(profile, rememberMe);
+        setAnalyticsUser(profile.uid || auth?.currentUser?.uid || null);
+        setAnalyticsUserProperties({ account_type: 'auth' });
+        trackEvent(isNewEmailUser ? 'sign_up' : 'login', { method: 'email' });
       } finally {
         _isSubmitting = false;
       }

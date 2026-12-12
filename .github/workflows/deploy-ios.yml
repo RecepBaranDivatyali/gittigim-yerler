@@ -29,6 +29,27 @@ jobs:
           npm run build
           npx cap sync ios
 
+      - name: Restore GoogleService-Info.plist for Firebase Analytics
+        env:
+          IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "Error: IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 secret is missing or empty." >&2
+            exit 1
+          fi
+          printf '%s' "$IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64" | tr -d '[:space:]' | base64 --decode > ios/App/App/GoogleService-Info.plist
+          if [ ! -s ios/App/App/GoogleService-Info.plist ]; then
+            echo "Error: Restored ios/App/App/GoogleService-Info.plist is empty." >&2
+            exit 1
+          fi
+          BYTE_COUNT=$(wc -c < ios/App/App/GoogleService-Info.plist | tr -d '[:space:]')
+          echo "Restored ios/App/App/GoogleService-Info.plist (${BYTE_COUNT} bytes)."
+
+      - name: Verify IDFA-free SPM Package.swift
+        run: |
+          grep -q "AnalyticsWithoutAdIdSupport" ios/App/CapApp-SPM/Package.swift
+          echo "Verified AnalyticsWithoutAdIdSupport in ios/App/CapApp-SPM/Package.swift"
+
       - name: Set App Version and Build Number
         run: |
           BUILD_NUM=${{ github.run_number }}

@@ -1,0 +1,169 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+import {
+  normalizeEventName,
+  sanitizeAnalyticsParams,
+  initAnalytics,
+  trackEvent,
+  trackScreenView,
+  setAnalyticsUser,
+  setAnalyticsUserProperties,
+  resetAnalyticsSession
+} from '../src/services/analyticsService.js';
+
+test('normalizeEventName - küçük harf, alt tire dönüşümü, harf öneki ve 40 karakter sınırını uygular', () => {
+  assert.strictEqual(normalizeEventName('Mark Place!'), 'mark_place_');
+  assert.strictEqual(normalizeEventName('World-Map.View'), 'world_map_view');
+  assert.strictEqual(normalizeEventName('123click'), 'ev_123click');
+  assert.strictEqual(normalizeEventName('_internal'), 'ev__internal');
+  assert.strictEqual(normalizeEventName(''), 'ev_unknown');
+  assert.strictEqual(normalizeEventName(null), 'ev_unknown');
+
+  const longName = 'a'.repeat(60);
+  const normalized = normalizeEventName(longName);
+  assert.strictEqual(normalized.length, 40);
+  assert.match(normalized, /^[a-z][a-z0-9_]{0,39}$/);
+});
+
+test('sanitizeAnalyticsParams - tüm PII anahtarlarını (case-insensitive) siler', () => {
+  const dirty = {
+    email: 'user@example.com',
+    Email: 'USER@EXAMPLE.COM',
+    USERNAME: 'gezgin_mert',
+    displayName: 'Mert',
+    name: 'Mert',
+    note: 'Secret diary note',
+    notes: 'More notes',
+    contact: '+905551112233',
+    phone: '5551234',
+    photoUrl: 'https://example.com/a.jpg',
+    avatar: '🧭',
+    bio: 'Traveler bio',
+    password: 'secret',
+    token: 'jwt-123',
+    secret: 'top-secret',
+    uid_email: 'u@e.com',
+    place_id: 'TR',
+    status: 'visited'
+  };
+
+  const clean = sanitizeAnalyticsParams(dirty);
+  assert.deepStrictEqual(clean, {
+    place_id: 'TR',
+    status: 'visited'
+  });
+});
+
+test('sanitizeAnalyticsParams - tip filtreleme, 100 karakter kesme, anahtar kesme ve 25 parametre sınırını uygular', () => {
+  const input = {
+    valid_str: 'x'.repeat(150),
+    valid_num: 42,
+    valid_bool: true,
+    empty_str: '   ',
+    undef_val: undefined,
+    null_val: null,
+    nan_val: Number.NaN,
+    inf_val: Number.POSITIVE_INFINITY,
+    obj_val: { nested: 1 },
+    arr_val: [1, 2, 3],
+    ['k'.repeat(55)]: 'ok'
+  };
+
+  const clean = sanitizeAnalyticsParams(input);
+  assert.strictEqual(clean.valid_str.length, 100);
+  assert.strictEqual(clean.valid_num, 42);
+  assert.strictEqual(clean.valid_bool, true);
+  assert.strictEqual('empty_str' in clean, false);
+  assert.strictEqual('undef_val' in clean, false);
+  assert.strictEqual('null_val' in clean, false);
+  assert.strictEqual('nan_val' in clean, false);
+  assert.strictEqual('inf_val' in clean, false);
+  assert.strictEqual('obj_val' in clean, false);
+  assert.strictEqual('arr_val' in clean, false);
+  assert.strictEqual(clean['k'.repeat(40)], 'ok');
+
+  const many = {};
+  for (let i = 0; i < 40; i += 1) {
+    many[`param_${i}`] = i;
+  }
+  const capped = sanitizeAnalyticsParams(many);
+  assert.strictEqual(Object.keys(capped).length, 25);
+});
+
+test('Node ortamında analytics API çağrıları hata fırlatmadan sessizce çalışır', async () => {
+  assert.strictEqual(await initAnalytics({ language: 'en', theme: 'ocean' }), false);
+  await assert.doesNotReject(() => trackScreenView('world_map', 'WorldMapView'));
+  await assert.doesNotReject(() => trackEvent('mark_place', { scope: 'country', place_id: 'TR', status: 'visited' }));
+  await assert.doesNotReject(() => setAnalyticsUser('firebase_uid_123'));
+  await assert.doesNotReject(() => setAnalyticsUserProperties({ app_language: 'en', app_theme: 'ocean', account_type: 'auth' }));
+  await assert.doesNotReject(() => resetAnalyticsSession());
+});
+
+test('analyticsService.js - Native vs Web ayrımı ve reklamsız/IDFA-siz consent varsayılanlarını uygular', () => {
+  const src = fs.readFileSync(new URL('../src/services/analyticsService.js', import.meta.url), 'utf8');
+
+  // Platform ayrımı (çift sayım önlemi)
+  assert.match(src, /isNativePlatform/);
+  assert.match(src, /if\s*\(\s*isNative\(\)\s*\)/);
+  assert.match(src, /@capacitor-firebase\/analytics/);
+  assert.match(src, /firebase\/analytics/);
+
+  // Web & Native consent varsayılanları (reklamsız, izlemesiz)
+  assert.match(src, /ad_storage:\s*'denied'/);
+  assert.match(src, /ad_user_data:\s*'denied'/);
+  assert.match(src, /ad_personalization:\s*'denied'/);
+  assert.match(src, /analytics_storage:\s*'granted'/);
+  assert.match(src, /ConsentType\.AdStorage[\s\S]*ConsentStatus\.Denied/);
+  assert.match(src, /ConsentType\.AdUserData[\s\S]*ConsentStatus\.Denied/);
+  assert.match(src, /ConsentType\.AdPersonalization[\s\S]*ConsentStatus\.Denied/);
+  assert.match(src, /ConsentType\.AnalyticsStorage[\s\S]*ConsentStatus\.Granted/);
+
+  // E-posta UID reddi & oturum sıfırlama
+  assert.match(src, /includes\('@'\)/);
+  assert.match(src, /resetAnalyticsData/);
+});
+
+test('Gizlilik metinleri anonim, reklamsız ve IDFA-siz Firebase Analytics kullanımını şeffafça açıklar', () => {
+  const modalSrc = fs.readFileSync(new URL('../src/components/PrivacyConsentModal.js', import.meta.url), 'utf8');
+  const htmlSrc = fs.readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+
+  assert.match(modalSrc, /Firebase Analytics/);
+  assert.match(modalSrc, /IDFA/);
+  assert.match(htmlSrc, /Firebase Analytics/);
+  assert.match(htmlSrc, /IDFA/);
+  assert.doesNotMatch(htmlSrc, /do not integrate any third-party ad networks or tracking SDKs/i);
+});
+
+test('Native iOS/Android/CI ayarları IDFA, ATT ve AD_ID olmadan gizli dosya korumasıyla yapılandırılmıştır', () => {
+  const cap = JSON.parse(fs.readFileSync(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
+  const plist = fs.readFileSync(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8');
+  const pbx = fs.readFileSync(new URL('../ios/App/App.xcodeproj/project.pbxproj', import.meta.url), 'utf8');
+  const manifest = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  const gitignore = fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
+  const ci = fs.readFileSync(new URL('../.github/workflows/deploy-ios.yml', import.meta.url), 'utf8');
+
+  assert.strictEqual(cap.experimental?.ios?.spm?.swiftToolsVersion, '6.1');
+  assert.deepStrictEqual(cap.experimental?.ios?.spm?.packageTraits?.['@capacitor-firebase/analytics'], ['AnalyticsWithoutAdIdSupport']);
+  assert.strictEqual(cap.experimental?.ios?.spm?.packageOptions?.['@capacitor-firebase/analytics']?.symlink, true);
+
+  assert.doesNotMatch(plist, /NSUserTrackingUsageDescription/);
+  assert.match(plist, /GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE[\s\S]*?<false\/>/);
+  assert.match(plist, /GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA[\s\S]*?<false\/>/);
+  assert.match(plist, /GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS[\s\S]*?<false\/>/);
+  assert.match(plist, /GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED[\s\S]*?<false\/>/);
+
+  assert.match(pbx, /GoogleService-Info\.plist in Resources/);
+  assert.match(pbx, /OTHER_LDFLAGS[\s\S]*?"-ObjC"/);
+
+  assert.match(manifest, /com\.google\.android\.gms\.permission\.AD_ID" tools:node="remove"/);
+  assert.match(manifest, /android\.permission\.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/);
+  assert.match(manifest, /android\.permission\.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/);
+  assert.match(manifest, /google_analytics_adid_collection_enabled"[\s\S]*?android:value="false"/);
+
+  assert.match(gitignore, /android\/app\/google-services\.json/);
+  assert.match(gitignore, /ios\/App\/App\/GoogleService-Info\.plist/);
+  assert.match(ci, /IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64/);
+  assert.match(ci, /AnalyticsWithoutAdIdSupport/);
+});

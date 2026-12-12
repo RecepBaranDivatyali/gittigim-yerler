@@ -86,9 +86,13 @@ export function checkPrivacyConsent(onAccepted) {
           <span style="font-size: 1rem;">🗺️</span>
           <span><strong>${isTr ? 'Harita & Seyahat Verileri:' : 'Map & Travel Data:'}</strong> ${isTr ? 'İşaretlediğiniz ülkeler, şehirler ve notlar yalnızca sizin kontrolünüzde saklanır.' : 'Countries, cities, and notes you mark are stored strictly under your control.'}</span>
         </div>
-        <div style="display: flex; align-items: flex-start; gap: 8px;">
+        <div style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
           <span style="font-size: 1rem;">🔒</span>
           <span><strong>${isTr ? 'Sıfır Reklam & Satış:' : 'No Ads / No Sale:'}</strong> ${isTr ? 'Verileriniz reklam şirketlerine satılmaz ve üçüncü şahıslarla paylaşılmaz.' : 'Your data is never sold to advertisers or shared with third parties.'}</span>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 8px;">
+          <span style="font-size: 1rem;">📊</span>
+          <span><strong>${isTr ? 'Anonim & Reklamsız Analitik:' : 'Anonymous, Ad-Free Analytics:'}</strong> ${isTr ? 'Roamo yalnızca reklamsız, IDFA/reklam kimliği içermeyen ve uygulamalar arası takip yapmayan anonim Firebase Analytics kullanır; kişisel seyahat notları, fotoğraflar ve e-postalar asla gönderilmez.' : 'Roamo uses only anonymous, ad-free Firebase Analytics with no IDFA or cross-app tracking; personal travel notes, photos, and emails are never sent.'}</span>
         </div>
       </div>
 

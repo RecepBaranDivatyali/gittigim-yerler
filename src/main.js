@@ -3,6 +3,8 @@ import { renderWorldMapView, preloadMapGeoData } from './components/WorldMapView
 import { renderLoginPage } from './components/LoginPage.js';
 import { onStateChange, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible } from './utils/storage.js';
 import { applyTheme, getTheme } from './utils/theme.js';
+import { getLanguage } from './utils/i18n.js';
+import { initAnalytics, trackScreenView } from './services/analyticsService.js';
 import { checkOnboarding } from './components/OnboardingModal.js';
 import { checkPrivacyConsent } from './components/PrivacyConsentModal.js';
 import { initPhoneSimulator } from './components/PhoneSimulator.js';
@@ -46,6 +48,7 @@ function initApp() {
 
   // Apply saved theme and UI font scale immediately on startup
   applyTheme(getTheme());
+  initAnalytics({ language: getLanguage(), theme: getTheme() });
 
   const appContainer = document.getElementById('app');
   if (!appContainer) return;
@@ -94,6 +97,7 @@ function initApp() {
 
   function showMap() {
     currentView = 'map';
+    trackScreenView('world_map', 'WorldMapView');
     profileContainer.style.display = 'none';
     profileContainer.innerHTML = '';
     if (!mapInitialized) {
@@ -117,6 +121,7 @@ function initApp() {
 
   async function showProfile() {
     currentView = 'profile';
+    trackScreenView('profile', 'ProfileView');
     profileContainer.style.display = 'block';
     try {
       const { renderProfileView } = await import('./components/ProfileView.js');
@@ -212,6 +217,9 @@ function initApp() {
     loginContainer.remove();
     showMap();
   });
+  if (currentView === 'login') {
+    trackScreenView('login', 'LoginPage');
+  }
 }
 
 if (document.readyState === 'loading') {

@@ -37,6 +37,7 @@ import { formatMoney, EXPENSE_CATEGORIES, SUPPORTED_CURRENCIES } from '../utils/
 import { getAllCommunityTravelers, syncTripToBuddy } from '../utils/userDatabase.js';
 import { onNotificationsChange, getPendingNotifications, getAllNotifications, purgeDemoNotifications, acceptTripInvitation, declineTripInvitation, fetchCloudNotifications } from '../utils/notificationSystem.js';
 import { auth } from '../services/firebase.js';
+import { trackEvent } from '../services/analyticsService.js';
 import {
   fetchCommunityPlaces,
   addCommunityPlace,
@@ -5874,6 +5875,19 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
 
       refreshAllStyles();
       refreshStats();
+
+      const analyticsScope = type === 'province'
+        ? 'province'
+        : type === 'city'
+          ? 'city'
+          : (type === 'region' || type === 'subregion')
+            ? 'region'
+            : 'country';
+      trackEvent('mark_place', {
+        scope: analyticsScope,
+        place_id: id,
+        status: val
+      });
 
       content.querySelectorAll('.map-status-btn[data-val]').forEach(b => {
         if (b.dataset.val === val) b.classList.add('active');

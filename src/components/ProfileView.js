@@ -18,6 +18,7 @@ import {
   LEGACY_EVAL_STORAGE_KEY
 } from '../utils/storage.js';
 import { auth } from '../services/firebase.js';
+import { trackEvent, setAnalyticsUserProperties, resetAnalyticsSession } from '../services/analyticsService.js';
 import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoStorage.js';
 import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
@@ -394,6 +395,7 @@ export function renderProfileView(container, onBack) {
           try {
             await resetTravelData({ skipCloudSync: true });
           } catch {}
+          await resetAnalyticsSession();
           location.reload();
         }
       });
@@ -2287,6 +2289,8 @@ export function renderProfileView(container, onBack) {
       btn.addEventListener('click', () => {
         const tid = btn.getAttribute('data-theme');
         setTheme(tid);
+        setAnalyticsUserProperties({ app_theme: tid });
+        trackEvent('change_theme', { theme: tid });
         render();
       });
     });
@@ -2318,6 +2322,8 @@ export function renderProfileView(container, onBack) {
         const nextLang = btn.getAttribute('data-lang');
         setLanguage(nextLang);
         applyDocumentLanguage(nextLang);
+        setAnalyticsUserProperties({ app_language: nextLang });
+        trackEvent('change_language', { language: nextLang });
         render();
       });
     });
@@ -2392,6 +2398,7 @@ export function renderProfileView(container, onBack) {
       btn.addEventListener('click', (e) => {
         const pType = e.currentTarget.getAttribute('data-passport');
         setPassportType(pType);
+        trackEvent('change_passport', { passport_type: pType });
         render();
       });
     });
@@ -2532,6 +2539,7 @@ export function renderProfileView(container, onBack) {
           localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
           sessionStorage.removeItem('gv_logged_in');
           sessionStorage.removeItem('gv_profile');
+          await resetAnalyticsSession();
         } catch (cleanupErr) {
           console.warn('Local storage cleanup warning:', cleanupErr);
         }
@@ -3586,6 +3594,7 @@ export function renderProfileView(container, onBack) {
     `;
 
     document.body.appendChild(modal);
+    trackEvent('share_poster', { action: 'open' });
 
     // Highlight visited countries on the poster SVG map with active theme styling
     const svgEl = modal.querySelector('.poster-world-svg') || modal.querySelector('.poster-svg-wrapper svg') || modal.querySelector('svg');
@@ -3646,6 +3655,7 @@ export function renderProfileView(container, onBack) {
                 files: [file],
                 title: currentLang === 'tr' ? 'Roamo Seyahat Haritam' : 'My Roamo Travel Map'
               });
+              trackEvent('share_poster', { action: 'share' });
               return;
             }
           } catch (shareErr) {
@@ -3658,6 +3668,7 @@ export function renderProfileView(container, onBack) {
         link.download = fileName;
         link.href = dataUrl;
         link.click();
+        trackEvent('share_poster', { action: 'download' });
       } catch (err) {
         console.error('Poster generation error', err);
         alert(currentLang === 'tr' ? 'Poster oluşturulurken bir hata oluştu.' : 'Error generating poster.');
@@ -3685,12 +3696,14 @@ export function renderProfileView(container, onBack) {
             text: shareText,
             url: window.location.href
           });
+          trackEvent('share_poster', { action: 'share' });
         } else {
           await navigator.share({
             title: shareTitle,
             text: shareText,
             files: [file]
           });
+          trackEvent('share_poster', { action: 'share' });
         }
       } catch (err) {
         if (err.name !== 'AbortError') {
@@ -5115,6 +5128,9 @@ export function renderProfileView(container, onBack) {
         };
 
         saveUserVisa(visaData);
+        if (!isEdit) {
+          trackEvent('add_visa', { visa_type: visaType });
+        }
         closeFormDialog();
         closeModal();
         openPassportModal(currentPage || 2);
