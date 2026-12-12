@@ -13,7 +13,7 @@ AKTIF_GOREV: yok
 SOHBET_ROLU: yok
 
 ## Sohbetler Arası Devir (Kaldığımız Yerler)
-- **Geliştirici:** **Web + Android + iOS (IDFA/ATT/AD_ID-siz) Firebase Analytics** entegrasyonu tamamlandı (`@capacitor-firebase/analytics@8.7.0` + `firebase/analytics`, `AnalyticsWithoutAdIdSupport` SPM trait, sıfır PII, `IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64` GitHub sırrı, Android Gradle + `npm run check` 47/47 test + `guvenlikci` TEMİZ). Web `main`'den otomatik yayında; mobil derlemeler bir sonraki sürümde (v3.5) Yayınlayıcı'ya hazır.
+- **Geliştirici:** **Web + Android + iOS (IDFA/ATT/AD_ID-siz) Firebase Analytics** entegrasyonu ve iOS CI SPM imzalama düzeltmesi tamamlandı (`#49041999069` macOS'ta `Build Archive ✓`, `Export IPA ✓`, `AnalyticsWithoutAdIdSupport ✓` geçti; Apple 3.4 onaylı olduğu için yeni sürüm **3.5 / vc 22** olarak çıkılacak). 47/47 test + build + lint + Android Gradle + `guvenlikci` TEMİZ.
 - **Pazarlama:** Global marka **Roamo** videoları (`pazarlama-ciktilari/`, `.gitignore`'a alındı) Imoley Studio 6 hesapta paylaşılmaya hazır (`BACKLOG.md`); `store-metadata.json` v3.4 **Roamo** Yayınlayıcı tarafından tamamlanıp 3 mağazanın tamamına uygulandı.
 - **Yayınlayıcı:** **3 mağazanın tamamında ana dil `en-US` ve Roamo v3.4 tamamlandı!** Google Play **v3.4 (vc 21)** yayında 🟢; Apple App Store **v3.4 (Derleme 71)** inceleme bekliyor 🟡; Huawei AppGallery **v3.4 (Kod 21)** incelemede 🟡. Bir sonraki sürüm (v3.5) için Firebase Analytics (Web+Android+iOS IDFA/AD_ID-siz) kodları ve iOS CI sırrı hazır — v3.5 yayınında App Store Connect App Privacy (Product Interaction / Analytics, Tracking=Hayır) + Google Play Data Safety (App interactions / Analytics, Reklam Kimliği=Hayır) kontrol edilebilir.
 
