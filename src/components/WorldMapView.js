@@ -101,7 +101,8 @@ const COUNTRY_LABEL_OFFSETS = {
   'IR': [32.5, 53.7],  // Iran (Central plateau)
   'SY': [35.0, 38.5],  // Syria (Central body)
   'JO': [31.2, 36.5],  // Jordan (Central)
-  'IL': [31.5, 34.8],  // Israel (Central)
+  'IL': [30.95, 34.85], // Israel (Central/Southern Negev, cleanly separated from PS)
+  'PS': [32.10, 35.28], // Palestine (West Bank mainland center)
   'LB': [33.9, 35.8],  // Lebanon (Central)
   'EG': [26.8, 30.0],  // Egypt (Nile Valley interior)
   'SA': [24.0, 45.0],  // Saudi Arabia (Central Najd)
@@ -2533,8 +2534,11 @@ function updateCountryLabels() {
       const pixelWidth = Math.abs(se.x - nw.x);
       const pixelHeight = Math.abs(se.y - nw.y);
 
+      const isPriorityCompact = c.code === 'PS';
       // Balanced pixel dimensions: allow medium European countries to display clearly at Zoom 4
-      if (pixelWidth < 36 || pixelHeight < 18) {
+      if (isPriorityCompact) {
+        if (zoom < 5 || pixelHeight < 16) return;
+      } else if (pixelWidth < 36 || pixelHeight < 18) {
         return;
       }
 
@@ -2543,7 +2547,9 @@ function updateCountryLabels() {
       // Proportionate font size with minimum 9px for legibility
       const byWidth = Math.floor(pixelWidth / (textLen * 0.95));
       const byHeight = Math.floor(pixelHeight / 1.8);
-      let fontSize = Math.min(14, Math.max(9, Math.min(byWidth, byHeight)));
+      let fontSize = isPriorityCompact
+        ? Math.min(12, Math.max(9, Math.floor(pixelHeight / 2.2)))
+        : Math.min(14, Math.max(9, Math.min(byWidth, byHeight)));
 
       // Measure actual rendered text width
       const actualTextWidth = measureTextWidth(countryName, fontSize);
@@ -2551,7 +2557,7 @@ function updateCountryLabels() {
       const totalTextWidth = actualTextWidth + letterSpacingExtra;
 
       // Balanced boundary enforcement: allows clean fit without dropping European countries
-      if (totalTextWidth > pixelWidth * 1.05 || fontSize > pixelHeight * 0.90) {
+      if (!isPriorityCompact && (totalTextWidth > pixelWidth * 1.05 || fontSize > pixelHeight * 0.90)) {
         return;
       }
 
