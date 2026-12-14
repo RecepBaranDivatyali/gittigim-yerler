@@ -3912,6 +3912,7 @@ export function renderProfileView(container, onBack) {
           <button class="passport-modal-close" id="passport-close-btn">&times;</button>
         </div>
 
+        <div class="passport-modal-body">
           <!-- Passport Document Booklet Canvas (Swipeable/Slideable Carousel) -->
           <div id="traveler-passport-canvas" class="passport-book-card">
             <div class="passport-carousel-viewport" id="passport-viewport">
@@ -4553,6 +4554,7 @@ export function renderProfileView(container, onBack) {
               `).join('')}
             </div>
           </div>
+        </div>
       </div>
     `;
 

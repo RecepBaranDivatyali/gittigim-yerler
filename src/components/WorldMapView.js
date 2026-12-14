@@ -100,8 +100,8 @@ const COUNTRY_LABEL_OFFSETS = {
   'IQ': [33.2, 43.7],  // Iraq (Mesopotamian plain)
   'IR': [32.5, 53.7],  // Iran (Central plateau)
   'SY': [35.0, 38.5],  // Syria (Central body)
-  'JO': [31.2, 36.5],  // Jordan (Central)
-  'IL': [30.95, 34.85], // Israel (Central/Southern Negev, cleanly separated from PS)
+  'JO': [30.6, 37.2],  // Jordan (Central-south interior, cleanly separated from PS)
+  'IL': [30.7, 34.8],  // Israel (Southern Negev, cleanly separated from PS)
   'PS': [32.10, 35.28], // Palestine (West Bank mainland center)
   'LB': [33.9, 35.8],  // Lebanon (Central)
   'EG': [26.8, 30.0],  // Egypt (Nile Valley interior)
@@ -2537,7 +2537,7 @@ function updateCountryLabels() {
       const isPriorityCompact = c.code === 'PS';
       // Balanced pixel dimensions: allow medium European countries to display clearly at Zoom 4
       if (isPriorityCompact) {
-        if (zoom < 5 || pixelHeight < 16) return;
+        if (zoom < 3.8 || pixelHeight < 12) return;
       } else if (pixelWidth < 36 || pixelHeight < 18) {
         return;
       }
@@ -2566,8 +2566,8 @@ function updateCountryLabels() {
       const centerPt = map.latLngToContainerPoint(visualCenter);
 
       // Generous buffer (500px outside screen) so half-visible countries have their labels ready
-      const halfW = totalTextWidth / 2 + 8;
-      const halfH = fontSize / 2 + 4;
+      const halfW = totalTextWidth / 2 + (isPriorityCompact ? 2 : 8);
+      const halfH = fontSize / 2 + (isPriorityCompact ? 1 : 4);
       const vpBuffer = 500;
       if (centerPt.x < -vpBuffer || centerPt.x > mapSize.x + vpBuffer ||
           centerPt.y < -vpBuffer || centerPt.y > mapSize.y + vpBuffer) {
@@ -2575,11 +2575,13 @@ function updateCountryLabels() {
       }
 
       // Build collision box
+      const padX = isPriorityCompact ? 1 : 4;
+      const padY = isPriorityCompact ? 1 : 3;
       const box = {
-        x1: centerPt.x - halfW - 4,
-        y1: centerPt.y - halfH - 3,
-        x2: centerPt.x + halfW + 4,
-        y2: centerPt.y + halfH + 3
+        x1: centerPt.x - halfW - padX,
+        y1: centerPt.y - halfH - padY,
+        x2: centerPt.x + halfW + padX,
+        y2: centerPt.y + halfH + padY
       };
 
       // 2. Collision Detection

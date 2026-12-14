@@ -9905,18 +9905,22 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
   background: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 24px;
-  width: min(720px, 96vw);
-  max-height: 92vh;
+  width: min(540px, 94vw);
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
+  align-items: center;
   box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8);
   overflow: hidden;
   animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.passport-modal-top {
+.passport-modal-top,
+.passport-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
   padding: 14px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
@@ -9950,25 +9954,37 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
 }
 
 .passport-modal-body {
+  width: 100%;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 16px 18px;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
 }
-@media (max-width: 480px) {
+@media (max-width: 599px) {
+  .passport-modal-overlay {
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
   .passport-modal-dialog {
-    width: 98vw;
+    width: min(96vw, 480px);
+    max-height: 92dvh;
     border-radius: 18px;
   }
-  .passport-modal-top {
+  .passport-modal-top,
+  .passport-modal-header {
     padding: 10px 14px;
   }
   .passport-modal-body {
-    padding: 10px 8px;
+    padding: 10px 10px 14px;
     gap: 10px;
+  }
+  .passport-booklet-nav {
+    max-width: 100%;
   }
 }
 
@@ -9980,7 +9996,10 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
   gap: 5px;
   width: 100%;
   max-width: 440px;
-  margin-top: 10px;
+  margin-inline: auto;
+  align-self: center;
+  flex-shrink: 0;
+  margin-top: 2px;
   margin-bottom: 4px;
 }
 .booklet-page-pill {
@@ -10065,6 +10084,9 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
 .passport-book-card {
   width: 100%;
   max-width: 480px;
+  margin-inline: auto;
+  align-self: center;
+  flex-shrink: 0;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 16px 44px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(251, 191, 36, 0.28);
@@ -17992,6 +18014,16 @@ body[data-theme="light"] .auth-switch-prompt { color: #374151; }
   overflow: hidden;
   text-overflow: clip;
 }
+@media (max-width: 599px) {
+  .passport-mrz-box {
+    padding: 5px 6px;
+    overflow-x: hidden;
+  }
+  .passport-mrz-box .passport-mrz-line {
+    font-size: clamp(8.5px, 2.5vw, 11.5px);
+    letter-spacing: 0.4px;
+  }
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    🗺️ ENHANCED POPUP STAMP & VISITS DRAWER
@@ -20960,7 +20992,7 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
   }
   .passport-modal-dialog {
     margin: auto;
-    width: min(640px, 94vw);
+    width: min(540px, 94vw);
     max-height: min(860px, calc(100dvh - 32px));
   }
   .passport-modal-body {
@@ -20968,8 +21000,14 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
     -webkit-overflow-scrolling: touch;
   }
   .passport-book-card {
-    max-width: min(500px, 100%);
-    margin: 0 auto;
+    max-width: min(480px, 100%);
+    margin-inline: auto;
+    align-self: center;
+  }
+  .passport-booklet-nav {
+    max-width: min(440px, 100%);
+    margin-inline: auto;
+    align-self: center;
   }
   .leaflet-popup.clean-status-popup .leaflet-popup-content-wrapper {
     width: min(360px, calc(100vw - 32px)) !important;
