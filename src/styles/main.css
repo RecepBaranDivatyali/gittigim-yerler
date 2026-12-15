@@ -652,6 +652,9 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -666,6 +669,9 @@ body {
   border-radius: var(--radius-lg);
   width: 100%;
   max-width: 520px;
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 1.75rem;
   box-shadow: var(--shadow-glow);
   position: relative;
@@ -1174,7 +1180,7 @@ svg, g, path {
 /* ─── Floating Profile Button (Top-Left) ────────────────────────────── */
 .floating-profile-wrap {
   position: absolute;
-  top: max(14px, env(safe-area-inset-top));
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
   left: max(14px, env(safe-area-inset-left));
   z-index: 2000;
   pointer-events: auto;
@@ -2598,6 +2604,9 @@ body[data-theme="light"] .profile-compact-poster-btn:hover {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.2s ease;
 }
 .medal-spotlight-dialog {
@@ -2605,6 +2614,9 @@ body[data-theme="light"] .profile-compact-poster-btn:hover {
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 24px;
   width: min(380px, 92vw);
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 30px 24px 24px;
   text-align: center;
   position: relative;
@@ -2993,7 +3005,7 @@ body[data-theme="light"] .legacy-badge-pill {
 @media (max-width: 768px) {
   /* Profile button at top-left */
   .floating-profile-wrap {
-    top: max(12px, env(safe-area-inset-top));
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
     left: max(12px, env(safe-area-inset-left));
   }
 
@@ -4244,6 +4256,9 @@ body[data-theme="light"] .floating-zoom-btn:hover {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn .3s ease;
 }
 
@@ -4253,6 +4268,8 @@ body[data-theme="light"] .floating-zoom-btn:hover {
   border-radius: 20px;
   padding: 24px;
   width: min(480px, 94vw);
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+  overflow-y: auto;
   box-sizing: border-box;
   overflow-x: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -4448,7 +4465,7 @@ body[data-theme="light"] .floating-zoom-btn:hover {
 
 .floating-profile-wrap {
   position: absolute;
-  top: max(16px, env(safe-area-inset-top, 16px));
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
   left: max(16px, env(safe-area-inset-left, 16px));
   z-index: 2100;
   display: flex;
@@ -4552,7 +4569,7 @@ body[data-theme="light"] .floating-zoom-btn:hover {
 /* ── Floating Search Bar ── */
 .floating-search-wrap {
   position: absolute;
-  top: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 2150;
@@ -5770,6 +5787,9 @@ body[data-theme="light"] .aviation-subtab-btn.active {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.25s ease;
 }
 .poster-modal-dialog {
@@ -5778,7 +5798,7 @@ body[data-theme="light"] .aviation-subtab-btn.active {
   align-items: center;
   max-width: 480px;
   width: 100%;
-  max-height: 95vh;
+  max-height: min(95dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   overflow-y: auto;
 }
 .poster-modal-top {
@@ -6440,7 +6460,7 @@ body[data-theme="light"] .aviation-subtab-btn.active {
 @media (max-width: 768px) {
   /* Floating Top Row: Profile + Poster button */
   .floating-profile-wrap {
-    top: max(10px, env(safe-area-inset-top, 10px));
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
     left: max(10px, env(safe-area-inset-left, 10px));
     display: flex;
     flex-direction: row;
@@ -6522,7 +6542,7 @@ body[data-theme="light"] .aviation-subtab-btn.active {
 
   /* Floating Top-Right Group & Controls on Mobile */
   .floating-top-right-group {
-    top: max(10px, env(safe-area-inset-top, 10px));
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
     right: max(10px, env(safe-area-inset-right, 10px));
     gap: 6px;
     z-index: 2650;
@@ -6778,7 +6798,7 @@ body[data-theme="light"] .aviation-subtab-btn.active {
 
   /* Feedback Modal keyboard scroll safety */
   .feedback-modal-card {
-    max-height: 90vh;
+    max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -7014,7 +7034,7 @@ body[data-theme="light"] .aviation-subtab-btn.active {
 
   /* Travel Poster Modal */
   .poster-modal-overlay {
-    padding: 8px;
+    padding: max(12px, calc(env(safe-area-inset-top, 0px) + 10px)) 8px max(12px, calc(env(safe-area-inset-bottom, 0px) + 10px));
   }
   .poster-modal-dialog {
     max-width: 100%;
@@ -9898,6 +9918,9 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.3s ease;
   overflow-y: auto;
 }
@@ -9906,7 +9929,7 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 24px;
   width: min(540px, 94vw);
-  max-height: 92dvh;
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -9968,11 +9991,11 @@ body[data-theme="light"] .popup-visa-inline-badge.valid-personal-visa { backgrou
 }
 @media (max-width: 599px) {
   .passport-modal-overlay {
-    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    padding: max(16px, calc(env(safe-area-inset-top, 0px) + 12px)) 10px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
   }
   .passport-modal-dialog {
     width: min(96vw, 480px);
-    max-height: 92dvh;
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
     border-radius: 18px;
   }
   .passport-modal-top,
@@ -10985,6 +11008,9 @@ body[data-theme="nordic_frost"] .leaflet-container {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.3s ease;
 }
 .onboarding-card {
@@ -10992,6 +11018,9 @@ body[data-theme="nordic_frost"] .leaflet-container {
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 24px;
   width: min(440px, 92vw);
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 28px 24px;
   text-align: center;
   box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8);
@@ -11540,6 +11569,9 @@ body[data-theme="light"] .trip-picker-item:hover {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.25s ease;
 }
 .trip-modal-dialog {
@@ -11547,6 +11579,9 @@ body[data-theme="light"] .trip-picker-item:hover {
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 20px;
   width: min(440px, 94vw);
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8);
   overflow: hidden;
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -11557,6 +11592,7 @@ body[data-theme="light"] .trip-picker-item:hover {
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 .trip-modal-top h3 {
   font-size: 1rem;
@@ -11582,6 +11618,10 @@ body[data-theme="light"] .trip-picker-item:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  min-height: 0;
 }
 .trip-form-group {
   display: flex;
@@ -11698,13 +11738,20 @@ body[data-theme="light"] .trip-picker-item:hover {
 /* ── 1. Visa Mode Map Banner & Switcher ────────────────────────────────────────── */
 .visa-mode-banner {
   position: absolute;
-  top: 12px;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1500;
   width: min(500px, calc(100% - 24px));
+  max-width: calc(100vw - 24px);
   pointer-events: auto;
   animation: slideDownBanner 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (max-width: 768px) {
+  .visa-mode-banner {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    max-width: calc(100vw - 24px);
+  }
 }
 @keyframes slideDownBanner {
   from { opacity: 0; transform: translate(-50%, -12px); }
@@ -11789,12 +11836,15 @@ body[data-theme="light"] .trip-picker-item:hover {
 .btn-exit-visa-mode {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   background: rgba(239, 68, 68, 0.16);
   border: 1px solid rgba(239, 68, 68, 0.38);
   color: #fca5a5;
   border-radius: 99px;
   padding: 6px 14px;
+  min-width: 36px;
+  min-height: 36px;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -12063,11 +12113,18 @@ body[data-theme="light"] .popup-visa-note-bar {
   color: #64748b;
 }
 .btn-exit-visa-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background: rgba(239, 68, 68, 0.18);
   border: 1px solid rgba(239, 68, 68, 0.4);
   color: #f87171;
   border-radius: 10px;
   padding: 6px 14px;
+  min-width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
@@ -12082,8 +12139,8 @@ body[data-theme="light"] .popup-visa-note-bar {
 }
 .floating-top-right-group {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: max(16px, env(safe-area-inset-right, 16px));
   z-index: 2200;
   display: flex;
   align-items: center;
@@ -12436,7 +12493,7 @@ svg path.daynight-night-polygon {
 /* Mobile Override for Visa Button & Top-Right Group (guarantees 32px round icon and 56px search top) */
 @media (max-width: 768px) {
   .floating-top-right-group {
-    top: max(10px, env(safe-area-inset-top, 10px)) !important;
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
     right: max(10px, env(safe-area-inset-right, 10px)) !important;
     gap: 6px !important;
     z-index: 2200;
@@ -15287,6 +15344,9 @@ body[data-theme="light"] .stamp-transport-select {
   align-items: center;
   justify-content: center;
   padding: 12px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -15295,7 +15355,7 @@ body[data-theme="light"] .stamp-transport-select {
   border-radius: 18px;
   width: 100%;
   max-width: 420px;
-  max-height: 92vh;
+  max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -15711,6 +15771,9 @@ body[data-theme="light"] .stamp-transport-select {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.22s ease;
 }
 .passport-stamps-zoom-modal {
@@ -15718,7 +15781,7 @@ body[data-theme="light"] .stamp-transport-select {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
   width: min(560px, 96vw);
-  max-height: 88vh;
+  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   display: flex;
   flex-direction: column;
   box-shadow: 0 28px 80px -15px rgba(0, 0, 0, 0.85), 0 0 30px rgba(56, 189, 248, 0.12);
@@ -18828,6 +18891,9 @@ body[data-theme="natgeo_atlas"] .map-status-popup {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  box-sizing: border-box;
   animation: fadeIn 0.2s ease-out;
 }
 .notifications-modal-card {
@@ -18839,7 +18905,7 @@ body[data-theme="natgeo_atlas"] .map-status-popup {
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
-  max-height: 85vh;
+  max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   overflow: hidden;
 }
 .notifications-modal-header {
@@ -20498,7 +20564,8 @@ body[data-theme="vintage"] .quick-country-pill.selected {
 /* ═══════════════════════════════════════════════════════════════════
    🗺️ Haritada Aktif Mod Çubuğu (Active Map Mode Banner)
    ═══════════════════════════════════════════════════════════════════ */
-.map-active-mode-banner {
+.map-active-mode-banner,
+.map-active-mode-badge {
   position: absolute;
   top: max(56px, calc(env(safe-area-inset-top, 0px) + 52px));
   left: 50%;
@@ -20590,7 +20657,8 @@ body[data-theme="vintage"] .quick-country-pill.selected {
   background: rgba(255, 255, 255, 0.1);
 }
 
-body[data-theme="light"] .map-active-mode-banner {
+body[data-theme="light"] .map-active-mode-banner,
+body[data-theme="light"] .map-active-mode-badge {
   background: rgba(255, 255, 255, 0.96) !important;
   border: 1px solid rgba(203, 213, 225, 0.9) !important;
   color: #0f172a !important;
@@ -20884,7 +20952,7 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
 /* 2. Map Top Bar Collision Prevention on Tablets (769px – 1200px) */
 @media (min-width: 769px) and (max-width: 1200px) {
   .floating-profile-wrap {
-    top: max(14px, env(safe-area-inset-top, 14px));
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
     left: max(12px, env(safe-area-inset-left, 12px));
     gap: 6px;
   }
@@ -20898,7 +20966,7 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
     max-width: 110px;
   }
   .floating-top-right-group {
-    top: max(14px, env(safe-area-inset-top, 14px));
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
     right: max(12px, env(safe-area-inset-right, 12px));
     gap: 6px;
     max-width: calc(100vw - 240px);
@@ -20988,12 +21056,12 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
     align-items: flex-start;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    padding: max(16px, calc(env(safe-area-inset-top, 0px) + 12px)) 16px max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
   }
   .passport-modal-dialog {
     margin: auto;
     width: min(540px, 94vw);
-    max-height: min(860px, calc(100dvh - 32px));
+    max-height: min(860px, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   }
   .passport-modal-body {
     overflow-y: auto;
@@ -21027,18 +21095,28 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
   .passport-modal-overlay,
   .notifications-modal-overlay,
   .feedback-modal-overlay,
-  .poster-modal-overlay {
+  .poster-modal-overlay,
+  .trip-modal-overlay,
+  .onboarding-overlay,
+  .passport-visa-form-overlay,
+  .passport-stamps-zoom-overlay,
+  .medal-spotlight-overlay {
     align-items: flex-start;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: max(20px, env(safe-area-inset-top, 20px)) 16px max(20px, env(safe-area-inset-bottom, 20px)) 16px;
+    padding: max(20px, calc(env(safe-area-inset-top, 0px) + 12px)) 16px max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)) 16px;
   }
   .login-card,
   .modal-card,
   .passport-modal-dialog,
   .notifications-modal-card,
   .feedback-modal-card,
-  .poster-modal-dialog {
+  .poster-modal-dialog,
+  .trip-modal-dialog,
+  .onboarding-card,
+  .passport-visa-form-dialog,
+  .passport-stamps-zoom-modal,
+  .medal-spotlight-dialog {
     margin: auto;
   }
   .login-card {
@@ -21057,8 +21135,13 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
   }
   .passport-modal-dialog,
   .notifications-modal-card,
-  .poster-modal-dialog {
-    max-height: calc(100dvh - 40px);
+  .poster-modal-dialog,
+  .trip-modal-dialog,
+  .onboarding-card,
+  .passport-visa-form-dialog,
+  .passport-stamps-zoom-modal,
+  .medal-spotlight-dialog {
+    max-height: min(calc(100dvh - 40px), calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
   }
   .passport-modal-body,
   .notifications-modal-list {
