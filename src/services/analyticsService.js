@@ -52,6 +52,8 @@ function getPlatformLabel() {
 let webAnalytics = null;
 let nativeReady = false;
 let initPromise = null;
+let lastScreenViewName = '';
+let lastScreenViewAt = 0;
 
 /**
  * Normalizes a custom event name to comply with GA4 constraints:
@@ -230,17 +232,24 @@ async function ensureReady() {
  */
 export async function trackScreenView(screenName, screenClass) {
   try {
+    const cleanScreen = String(screenName ?? '').trim().slice(0, 100);
+    if (!cleanScreen) return;
+    const cleanClass = String(screenClass ?? '').trim().slice(0, 100) || cleanScreen;
+
     const ready = await ensureReady();
     if (!ready) return;
 
-    const cleanScreen = String(screenName ?? '').trim().slice(0, 100);
-    if (!cleanScreen) return;
-    const cleanClass = screenClass ? String(screenClass).trim().slice(0, 100) : undefined;
+    const now = Date.now();
+    if (lastScreenViewName === cleanScreen && now - lastScreenViewAt < 400) {
+      return;
+    }
+    lastScreenViewName = cleanScreen;
+    lastScreenViewAt = now;
 
     if (isNative()) {
       await FirebaseAnalytics.setCurrentScreen({
         screenName: cleanScreen,
-        ...(cleanClass ? { screenClassOverride: cleanClass } : {})
+        screenClassOverride: cleanClass
       });
     } else if (webAnalytics) {
       logEvent(
@@ -248,7 +257,10 @@ export async function trackScreenView(screenName, screenClass) {
         'screen_view',
         sanitizeAnalyticsParams({
           firebase_screen: cleanScreen,
-          ...(cleanClass ? { firebase_screen_class: cleanClass } : {})
+          firebase_screen_class: cleanClass,
+          screen_name: cleanScreen,
+          screen_class: cleanClass,
+          page_title: cleanClass
         })
       );
     }
@@ -317,6 +329,8 @@ export async function setAnalyticsUserProperties(props = {}) {
  * Resets analytics user identity and native analytics session data on logout or account deletion.
  */
 export async function resetAnalyticsSession() {
+  lastScreenViewName = '';
+  lastScreenViewAt = 0;
   try {
     const ready = await ensureReady();
     if (!ready) return;

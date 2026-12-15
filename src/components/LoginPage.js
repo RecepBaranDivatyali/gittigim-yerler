@@ -101,56 +101,122 @@ function hasLegacyData() {
   return false;
 }
 
-export function renderLoginPage(container, onLogin) {
-  // Check if already logged in (Persistent localStorage or current sessionStorage)
+export function restoreExistingSession() {
   const isLogged = localStorage.getItem('gv_logged_in') === '1' || sessionStorage.getItem('gv_logged_in') === '1';
-  if (isLogged) {
+  if (!isLogged) return null;
+
+  try {
+    const profileStr = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
+    if (!profileStr) return null;
+    const profile = JSON.parse(profileStr);
+    if (!profile || !profile.username) return null;
+
+    if (!localStorage.getItem('gv_data_owner_key')) {
+      try {
+        const ownerKey = profile.isGuest
+          ? '__guest__'
+          : String(profile.uid || auth?.currentUser?.uid || profile.email || profile.username || '').trim().toLowerCase();
+        localStorage.setItem('gv_data_owner_key', ownerKey);
+      } catch {}
+    }
+    if (navigator.onLine && !profile.isGuest) {
+      suppressAchievementNotifications(true);
+      fetchAndMergeUserDataFromCloud(profile.uid || profile.username).then(() => {
+        if (auth?.currentUser) {
+          const granted = grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
+          if (granted) queueCloudSync(true);
+        }
+        silenceAndHydrateUnlockedAchievements();
+        if (window.__refreshMapVisuals) window.__refreshMapVisuals();
+        else if (window.__refreshMapStats) window.__refreshMapStats();
+        setTimeout(() => suppressAchievementNotifications(false), 2000);
+      }).catch(() => {
+        setTimeout(() => suppressAchievementNotifications(false), 2000);
+      });
+    }
+    if (!profile.isGuest && auth?.currentUser) {
+      grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
+    }
+    silenceAndHydrateUnlockedAchievements();
+    setAnalyticsUser(profile.isGuest ? null : (profile.uid || auth?.currentUser?.uid || null));
+    setAnalyticsUserProperties({ account_type: profile.isGuest ? 'guest' : 'auth' });
+    return profile;
+  } catch (e) {
+    console.error('Profile parse error', e);
+    localStorage.removeItem('gv_logged_in');
+    sessionStorage.removeItem('gv_logged_in');
+    return null;
+  }
+}
+
+export async function ensureGuestSession() {
+  const prevOwnerKey = localStorage.getItem('gv_data_owner_key') || '';
+  if ((prevOwnerKey && prevOwnerKey !== '__guest__') || auth?.currentUser) {
     try {
-      const profileStr = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
-      if (profileStr) {
-        const profile = JSON.parse(profileStr);
-        if (profile && profile.username) {
-          if (!localStorage.getItem('gv_data_owner_key')) {
-            try {
-              const ownerKey = profile.isGuest
-                ? '__guest__'
-                : String(profile.uid || auth?.currentUser?.uid || profile.email || profile.username || '').trim().toLowerCase();
-              localStorage.setItem('gv_data_owner_key', ownerKey);
-            } catch {}
-          }
-          if (navigator.onLine && !profile.isGuest) {
-            suppressAchievementNotifications(true);
-            fetchAndMergeUserDataFromCloud(profile.uid || profile.username).then(() => {
-              if (auth?.currentUser) {
-                const granted = grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
-                if (granted) queueCloudSync(true);
-              }
-              silenceAndHydrateUnlockedAchievements();
-              if (window.__refreshMapStats) window.__refreshMapStats();
-              setTimeout(() => suppressAchievementNotifications(false), 2000);
-            }).catch(() => {
-              setTimeout(() => suppressAchievementNotifications(false), 2000);
-            });
-          }
-          if (!profile.isGuest && auth?.currentUser) {
-            grantLegacyFounderAchievementsIfEligible({ authUser: auth.currentUser });
-          }
-          silenceAndHydrateUnlockedAchievements();
-          setAnalyticsUser(profile.isGuest ? null : (profile.uid || auth?.currentUser?.uid || null));
-          setAnalyticsUserProperties({ account_type: profile.isGuest ? 'guest' : 'auth' });
-          onLogin(profile);
-          return;
+      if (auth?.currentUser) await auth.signOut();
+    } catch {}
+    try {
+      localStorage.removeItem('gv_admin_active');
+    } catch {}
+  }
+  if (prevOwnerKey && prevOwnerKey !== '__guest__') {
+    try {
+      await resetTravelData({ skipCloudSync: true });
+    } catch (err) {
+      console.warn('Reset local travel data before guest session warning:', err);
+    }
+    try {
+      localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
+      localStorage.removeItem('gv_unlocked_achievements');
+    } catch {}
+  } else if (localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
+    try {
+      const rawUn = localStorage.getItem('gv_unlocked_achievements');
+      if (rawUn) {
+        const parsedUn = JSON.parse(rawUn);
+        if (Array.isArray(parsedUn)) {
+          const filteredUn = parsedUn.filter(id => !LEGACY_FEEDBACK_ACHIEVEMENT_IDS.includes(id));
+          localStorage.setItem('gv_unlocked_achievements', JSON.stringify(filteredUn));
         }
       }
-    } catch (e) {
-      console.error('Profile parse error', e);
-      localStorage.removeItem('gv_logged_in');
-      sessionStorage.removeItem('gv_logged_in');
+    } catch {}
+  }
+
+  const currentLang = getLanguage();
+  const guestProfile = {
+    isGuest: true,
+    username: currentLang === 'tr' ? 'Misafir Gezgin' : 'Guest Traveler',
+    avatar: '🧭',
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    localStorage.setItem('gv_data_owner_key', '__guest__');
+    localStorage.setItem('gv_logged_in', '1');
+    localStorage.setItem('gv_profile', JSON.stringify(guestProfile));
+    sessionStorage.removeItem('gv_logged_in');
+    sessionStorage.removeItem('gv_profile');
+  } catch {}
+
+  setAnalyticsUser(null);
+  setAnalyticsUserProperties({ account_type: 'guest' });
+  return guestProfile;
+}
+
+export function renderLoginPage(container, onLogin, options = {}) {
+  const { forceShow = false, onClose = null } = options || {};
+
+  // Check if already logged in (Persistent localStorage or current sessionStorage)
+  if (!forceShow) {
+    const existingProfile = restoreExistingSession();
+    if (existingProfile) {
+      onLogin(existingProfile);
+      return;
     }
   }
 
-  // Eski veri var mı? Migration modu bayrağı
-  const showMigrationBanner = hasLegacyData() && !localStorage.getItem('gv_migration_dismissed');
+  // Eski veri var mı? Migration modu bayrağı (yalnızca owner key'i olmayan gerçek pre-auth verisi için)
+  const showMigrationBanner = !localStorage.getItem('gv_data_owner_key') && hasLegacyData() && !localStorage.getItem('gv_migration_dismissed');
 
   let authMode = 'login'; // 'login' | 'register'
   let rememberMe = true;
@@ -163,7 +229,7 @@ export function renderLoginPage(container, onLogin) {
   let migrateLegacyData = false;
 
 
-  async function saveAndCompleteLogin(profile, remember) {
+  async function saveAndCompleteLogin(profile, remember, { isNewAccount = false } = {}) {
     suppressAchievementNotifications(true);
     if (profile && !profile.isGuest && auth?.currentUser?.uid) {
       profile.uid = auth.currentUser.uid;
@@ -174,20 +240,36 @@ export function renderLoginPage(container, onLogin) {
     const legacyEmailKey = String(profile?.email || profile?.username || '').trim().toLowerCase();
     const prevOwnerKey = localStorage.getItem('gv_data_owner_key') || '';
     const isSameOwner = prevOwnerKey !== '' && (prevOwnerKey === newOwnerKey || prevOwnerKey === legacyEmailKey);
+    const wasGuest = prevOwnerKey === '__guest__';
+    const isCreatingAccount = Boolean(isNewAccount);
+    const canMigrateUnownedLegacy = Boolean(migrateLegacyData && !prevOwnerKey);
 
-    // Clear local travel storage whenever switching accounts, registering a new account, logging in from guest state,
-    // or transitioning from a real account into guest mode so previous data never contaminates another session.
+    // Clear local travel storage whenever switching accounts, registering a new non-guest account,
+    // signing into an existing account from guest mode (so guest data never pollutes an existing account),
+    // or transitioning from a real account into guest mode.
+    // Exception: guest -> brand-new account preserves guest map progress and syncs it to the new account!
     const isSwitchingFromAccountToGuest = Boolean(profile?.isGuest && prevOwnerKey && prevOwnerKey !== '__guest__');
-    if (isSwitchingFromAccountToGuest || (!profile?.isGuest && (!isSameOwner || authMode === 'register') && !migrateLegacyData)) {
+    const isSwitchingBetweenRealAccounts = Boolean(!profile?.isGuest && !wasGuest && !isSameOwner);
+    const isGuestSigningIntoExistingAccount = Boolean(!profile?.isGuest && wasGuest && !isCreatingAccount);
+    const isGuestCreatingNewAccount = Boolean(!profile?.isGuest && wasGuest && isCreatingAccount);
+
+    if (
+      isSwitchingFromAccountToGuest ||
+      isGuestSigningIntoExistingAccount ||
+      ((isSwitchingBetweenRealAccounts || (!profile?.isGuest && !wasGuest && isCreatingAccount)) && !canMigrateUnownedLegacy)
+    ) {
       try {
         await resetTravelData({ skipCloudSync: true });
       } catch (err) {
         console.warn('Reset local travel data on account switch warning:', err);
       }
     }
-    if (profile?.isGuest && localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
+    if (isCreatingAccount || isSwitchingFromAccountToGuest) {
+      try { localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install'); } catch {}
+    }
+    if ((profile?.isGuest || isGuestCreatingNewAccount) && localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
       try {
-        if (prevOwnerKey !== '__guest__') {
+        if (profile?.isGuest && prevOwnerKey !== '__guest__') {
           localStorage.removeItem('gv_unlocked_achievements');
         } else {
           const rawUn = localStorage.getItem('gv_unlocked_achievements');
@@ -200,9 +282,6 @@ export function renderLoginPage(container, onLogin) {
           }
         }
       } catch {}
-    }
-    if (authMode === 'register') {
-      try { localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install'); } catch {}
     }
     migrateLegacyData = false;
 
@@ -246,10 +325,10 @@ export function renderLoginPage(container, onLogin) {
         try {
           const cloudData = await withTimeout(fetchAndMergeUserDataFromCloud(profile.username), 6000, null);
           if (cloudData) {
-            if (cloudData.displayName && authMode !== 'register') {
+            if (cloudData.displayName && !isCreatingAccount) {
               profile.username = cloudData.displayName;
             }
-            if (cloudData.avatar && authMode !== 'register') {
+            if (cloudData.avatar && !isCreatingAccount) {
               profile.avatar = cloudData.avatar;
             }
             if (cloudData.bio && !profile.bio) {
@@ -306,6 +385,9 @@ export function renderLoginPage(container, onLogin) {
 
     container.innerHTML = `
       <div class="login-overlay">
+        ${typeof onClose === 'function' ? `
+          <button type="button" id="login-back-to-map" class="login-back-btn">← ${escapeHtml(t('back_to_map'))}</button>
+        ` : ''}
         <!-- Language Switcher in Top Right -->
         <div style="position:fixed;top:max(12px, env(safe-area-inset-top, 12px));right:max(12px, env(safe-area-inset-right, 12px));z-index:10001;">
           <div class="lang-toggle-btn" id="login-lang-toggle" style="background:var(--theme-ui-bg, rgba(30,41,59,0.85));border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:6px 14px;color:var(--theme-text-main, #f8fafc);font-size:0.85rem;cursor:pointer;display:flex;align-items:center;gap:6px;backdrop-filter:blur(8px);">
@@ -569,6 +651,7 @@ export function renderLoginPage(container, onLogin) {
       if (authMode !== 'login') {
         clearAuthMessage();
         syncFormState();
+        migrateLegacyData = false;
         authMode = 'login';
         render();
       }
@@ -578,6 +661,7 @@ export function renderLoginPage(container, onLogin) {
       if (authMode !== 'register') {
         clearAuthMessage();
         syncFormState();
+        migrateLegacyData = false;
         authMode = 'register';
         render();
       }
@@ -586,6 +670,7 @@ export function renderLoginPage(container, onLogin) {
     container.querySelector('#link-switch-register')?.addEventListener('click', () => {
       clearAuthMessage();
       syncFormState();
+      migrateLegacyData = false;
       authMode = 'register';
       render();
     });
@@ -593,11 +678,23 @@ export function renderLoginPage(container, onLogin) {
     container.querySelector('#link-switch-login')?.addEventListener('click', () => {
       clearAuthMessage();
       syncFormState();
+      migrateLegacyData = false;
       authMode = 'login';
       render();
     });
 
-    container.querySelector('#btn-guest-continue')?.addEventListener('click', () => {
+    container.querySelector('#login-back-to-map')?.addEventListener('click', () => {
+      if (typeof onClose === 'function') onClose();
+    });
+
+    container.querySelector('#btn-guest-continue')?.addEventListener('click', async () => {
+      if (auth?.currentUser) {
+        try { await auth.signOut(); } catch {}
+      }
+      if (typeof onClose === 'function' && localStorage.getItem('gv_data_owner_key') === '__guest__') {
+        onClose();
+        return;
+      }
       if (localStorage.getItem(LEGACY_EVAL_STORAGE_KEY) === 'new_install') {
         try {
           if (localStorage.getItem('gv_data_owner_key') !== '__guest__') {
@@ -752,7 +849,7 @@ export function renderLoginPage(container, onLogin) {
         photoUrl: user.photoURL || null,
         authProvider: providerName,
         createdAt: new Date().toISOString()
-      }, rememberMe);
+      }, rememberMe, { isNewAccount: Boolean(isNewUser) });
     };
 
     const requestNativeGoogleIdToken = () => new Promise((resolve, reject) => {
@@ -1075,7 +1172,7 @@ export function renderLoginPage(container, onLogin) {
         }
 
         // Authenticate via real Firebase Auth
-        const isNewEmailUser = authMode === 'register';
+        let isNewEmailUser = false;
         try {
           try {
             await withTimeout(setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence), 3500);
@@ -1083,6 +1180,7 @@ export function renderLoginPage(container, onLogin) {
 
           if (authMode === 'register') {
             const cred = await withTimeout(createUserWithEmailAndPassword(auth, emailVal, passwordVal), 20000);
+            isNewEmailUser = true;
             if (cred?.user) {
               await withTimeout(updateProfile(cred.user, { displayName: profileUsername }), 4000).catch(() => {});
             }
@@ -1135,7 +1233,7 @@ export function renderLoginPage(container, onLogin) {
           createdAt: new Date().toISOString()
         };
 
-        await saveAndCompleteLogin(profile, rememberMe);
+        await saveAndCompleteLogin(profile, rememberMe, { isNewAccount: isNewEmailUser });
         setAnalyticsUser(profile.uid || auth?.currentUser?.uid || null);
         setAnalyticsUserProperties({ account_type: 'auth' });
         trackEvent(isNewEmailUser ? 'sign_up' : 'login', { method: 'email' });

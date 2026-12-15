@@ -21156,7 +21156,7 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
 /* 5. Mobile Login Compact Layout (max-width: 600px) */
 @media (max-width: 600px) {
   .login-overlay {
-    padding: max(14px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom)) 12px;
+    padding: max(68px, calc(env(safe-area-inset-top, 0px) + 64px)) 12px max(24px, env(safe-area-inset-bottom)) 12px;
   }
   .login-card {
     padding: 20px 16px;
@@ -21177,6 +21177,410 @@ body[data-theme="light"] .map-active-mode-banner .mode-banner-close-btn:hover {
     gap: 11px;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   🗺️ Map-First Launch: Login Back Button, Guest Backup Nudge & Profile CTA
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Login Page Top-Left Back to Map Button */
+.login-back-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: max(16px, env(safe-area-inset-left, 16px));
+  z-index: 10001;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--theme-ui-bg, rgba(30, 41, 59, 0.88));
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.16));
+  color: var(--theme-text-main, #f8fafc);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-back-btn:hover {
+  border-color: var(--theme-accent, #38bdf8);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.24);
+}
+
+.login-back-btn:active {
+  transform: scale(0.96);
+}
+
+.login-back-btn:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  .login-back-btn {
+    min-height: 44px;
+    padding: 9px 15px;
+    font-size: 0.84rem;
+  }
+}
+
+/* 2. WorldMapView Floating Guest Cloud Backup Nudge */
+@keyframes guestNudgeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.guest-backup-nudge {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  left: max(12px, env(safe-area-inset-left, 12px));
+  right: max(12px, env(safe-area-inset-right, 12px));
+  max-width: 440px;
+  margin-inline: auto;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--theme-ui-bg, var(--bg-card, rgba(30, 41, 59, 0.92)));
+  border: 1px solid var(--theme-ui-border, var(--border-glass, rgba(255, 255, 255, 0.14)));
+  color: var(--theme-text-main, var(--text-main, #f8fafc));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.14);
+  animation: guestNudgeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.guest-backup-nudge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.16);
+  border: 1px solid rgba(var(--theme-accent-rgb, 56, 189, 248), 0.28);
+}
+
+.guest-backup-nudge-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guest-backup-nudge-title {
+  font-size: clamp(0.84rem, 2.4vw, 0.92rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--theme-text-main, var(--text-main, #f8fafc));
+  overflow-wrap: break-word;
+}
+
+.guest-backup-nudge-desc {
+  font-size: clamp(0.74rem, 2.1vw, 0.8rem);
+  line-height: 1.35;
+  color: var(--theme-text-muted, var(--text-muted, #94a3b8));
+  overflow-wrap: break-word;
+}
+
+.guest-backup-nudge-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.guest-backup-nudge-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 11px;
+  background: var(--theme-accent, #38bdf8);
+  color: var(--theme-accent-contrast, #ffffff);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 14px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.3);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.guest-backup-nudge-cta:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.4);
+}
+
+.guest-backup-nudge-cta:active {
+  transform: scale(0.96);
+}
+
+.guest-backup-nudge-cta:focus-visible,
+.guest-backup-nudge-close:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+.guest-backup-nudge-close {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--theme-ui-border, var(--border-glass, rgba(255, 255, 255, 0.14)));
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.08);
+  color: var(--theme-text-muted, var(--text-muted, #94a3b8));
+  font-family: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.guest-backup-nudge-close::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.guest-backup-nudge-close:hover {
+  color: var(--theme-text-main, var(--text-main, #f8fafc));
+  border-color: var(--theme-accent, #38bdf8);
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.16);
+}
+
+.guest-backup-nudge-close:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 768px) {
+  .guest-backup-nudge {
+    /* Clears bottom-left #stats-overlay (~94px tall) on mobile viewports */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 102px);
+    left: max(12px, env(safe-area-inset-left, 12px));
+    right: max(12px, env(safe-area-inset-right, 12px));
+    max-width: 440px;
+  }
+}
+
+@media (max-width: 420px) {
+  .guest-backup-nudge {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 12px;
+  }
+  .guest-backup-nudge-body {
+    min-width: 170px;
+  }
+  .guest-backup-nudge-actions {
+    margin-left: auto;
+  }
+}
+
+/* 3. ProfileView Guest Sign-In Button & Cloud Backup Banner Card */
+.profile-guest-signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.16);
+  border: 1px solid rgba(var(--theme-accent-rgb, 56, 189, 248), 0.48);
+  color: var(--theme-accent, #38bdf8);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body[data-theme="light"] .profile-guest-signin-btn {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.42);
+  color: #1d4ed8;
+}
+
+body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
+  background: rgba(234, 179, 8, 0.24);
+  border-color: rgba(140, 112, 82, 0.5);
+  color: #451a03;
+}
+
+.profile-guest-signin-btn:hover {
+  background: var(--theme-accent, #38bdf8);
+  border-color: var(--theme-accent, #38bdf8);
+  color: var(--theme-accent-contrast, #ffffff);
+  box-shadow: 0 4px 14px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.28);
+  transform: translateY(-1px);
+}
+
+.profile-guest-signin-btn:active {
+  transform: scale(0.96);
+}
+
+.profile-guest-signin-btn:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .profile-guest-signin-btn {
+    font-size: 0.78rem;
+    padding: 6px 12px;
+    min-height: 36px;
+  }
+}
+
+.guest-profile-cta-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--theme-accent-rgb, 56, 189, 248), 0.14) 0%,
+    var(--theme-ui-bg, var(--bg-card, rgba(30, 41, 59, 0.88))) 100%
+  );
+  border: 1px solid rgba(var(--theme-accent-rgb, 56, 189, 248), 0.36);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.guest-profile-cta-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guest-profile-cta-title {
+  font-size: clamp(0.92rem, 2.5vw, 1rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--theme-text-main, var(--text-main, #f8fafc));
+  overflow-wrap: break-word;
+}
+
+.guest-profile-cta-desc {
+  font-size: clamp(0.78rem, 2.2vw, 0.85rem);
+  line-height: 1.45;
+  color: var(--theme-text-muted, var(--text-muted, #94a3b8));
+  overflow-wrap: break-word;
+}
+
+.guest-profile-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  background: var(--theme-accent, #38bdf8);
+  color: var(--theme-accent-contrast, #ffffff);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 14px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.28);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.guest-profile-cta-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.38);
+}
+
+.guest-profile-cta-btn:active {
+  transform: scale(0.97);
+}
+
+.guest-profile-cta-btn:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .guest-profile-cta-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+  .guest-profile-cta-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest-backup-nudge {
+    animation: none;
+  }
+  .login-back-btn,
+  .guest-backup-nudge-cta,
+  .guest-backup-nudge-close,
+  .profile-guest-signin-btn,
+  .guest-profile-cta-btn {
+    transition: none;
+  }
+}
+
 
 
 

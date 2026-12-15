@@ -18,7 +18,7 @@ import {
   LEGACY_EVAL_STORAGE_KEY
 } from '../utils/storage.js';
 import { auth } from '../services/firebase.js';
-import { trackEvent, setAnalyticsUserProperties, resetAnalyticsSession } from '../services/analyticsService.js';
+import { trackEvent, trackScreenView, setAnalyticsUserProperties, resetAnalyticsSession } from '../services/analyticsService.js';
 import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoStorage.js';
 import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
@@ -299,7 +299,7 @@ const ALLOWED_AVATARS = [
   '🧳', '📸', '🏄', '🧗', '🚵', '🎿', '⛵', '🛰️', '🪂'
 ];
 
-export function renderProfileView(container, onBack) {
+export function renderProfileView(container, onBack, options = {}) {
   let activeTab = 'profile'; // profile, medals, compare, settings
   let activeCountdownTimerId = null;
   let activeSyncUnsubscribe = null;
@@ -307,6 +307,10 @@ export function renderProfileView(container, onBack) {
   const expandedAlliances = new Set();
   const expandedAircraftFamilies = new Set();
   const expandedAircraftDetails = new Set();
+
+  function openLoginModal() {
+    (options?.onOpenLogin || window.__openRoamoLogin)?.();
+  }
 
   function clearActiveTimers() {
     if (activeCountdownTimerId) {
@@ -335,6 +339,13 @@ export function renderProfileView(container, onBack) {
       prevScrollTop = oldContentArea.scrollTop;
     }
 
+    let currentUserProfile = null;
+    try {
+      const pRaw = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
+      if (pRaw) currentUserProfile = JSON.parse(pRaw);
+    } catch {}
+    const isGuest = Boolean(currentUserProfile?.isGuest) || localStorage.getItem('gv_data_owner_key') === '__guest__';
+
     container.innerHTML = `
       <div class="profile-overlay">
         <div class="profile-topbar">
@@ -348,7 +359,11 @@ export function renderProfileView(container, onBack) {
             <button class="ptab ${activeTab === 'settings' ? 'active' : ''}" data-tab="settings"><span class="tab-icon">⚙️</span><span class="tab-label">${t('settings')}</span></button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <button id="profile-logout" class="profile-logout-btn" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:${isLightTheme(getTheme()) ? '#dc2626' : '#f87171'};border-radius:10px;padding:8px 14px;font-size:0.85rem;cursor:pointer;font-family:inherit;font-weight:600;">${t('logout')}</button>
+            ${isGuest ? `
+              <button id="profile-guest-signin" class="profile-guest-signin-btn">${escapeHtml(t('guest_sign_in_cta'))}</button>
+            ` : `
+              <button id="profile-logout" class="profile-logout-btn" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:${isLightTheme(getTheme()) ? '#dc2626' : '#f87171'};border-radius:10px;padding:8px 14px;font-size:0.85rem;cursor:pointer;font-family:inherit;font-weight:600;">${t('logout')}</button>
+            `}
           </div>
         </div>
         <div class="profile-content" id="profile-content-area"></div>
@@ -359,6 +374,14 @@ export function renderProfileView(container, onBack) {
       clearActiveTimers();
       onBack();
     });
+
+    const guestSignInBtn = document.getElementById('profile-guest-signin');
+    if (guestSignInBtn) {
+      guestSignInBtn.addEventListener('click', () => {
+        clearActiveTimers();
+        openLoginModal();
+      });
+    }
 
     const logoutBtn = document.getElementById('profile-logout');
     if (logoutBtn) {
@@ -396,15 +419,26 @@ export function renderProfileView(container, onBack) {
             await resetTravelData({ skipCloudSync: true });
           } catch {}
           await resetAnalyticsSession();
+          try { sessionStorage.setItem('gv_open_login_after_logout', '1'); } catch {}
           location.reload();
         }
       });
     }
     
+    const TAB_SCREEN_NAMES = {
+      profile: 'Profile',
+      medals: 'Medals',
+      bucket: 'Wishlist',
+      flights: 'Flights & Trips',
+      compare: 'Compare Maps',
+      settings: 'Settings'
+    };
     const tabs = container.querySelectorAll('.ptab');
     tabs.forEach(tab => {
       tab.addEventListener('click', (e) => {
         activeTab = e.target.closest('.ptab').getAttribute('data-tab');
+        const screenTitle = TAB_SCREEN_NAMES[activeTab] || 'Profile';
+        trackScreenView(screenTitle, screenTitle);
         render(false);
       });
     });
@@ -505,8 +539,19 @@ export function renderProfileView(container, onBack) {
       ? (isYesilPassport ? (currentLang === 'tr' ? 'YEŞİL' : 'GREEN') : (currentLang === 'tr' ? 'BORDO' : 'BURGUNDY'))
       : (homeCountryObj ? escapeHtml(homeCountryObj.code) : 'GLOBAL');
 
+    const isGuest = Boolean(profile?.isGuest) || localStorage.getItem('gv_data_owner_key') === '__guest__';
+
     contentArea.innerHTML = `
       <div class="profile-main">
+        ${isGuest ? `
+          <div class="guest-profile-cta-card">
+            <div class="guest-profile-cta-text">
+              <div class="guest-profile-cta-title">☁️ ${escapeHtml(t('guest_profile_banner_title'))}</div>
+              <div class="guest-profile-cta-desc">${escapeHtml(t('guest_profile_banner_desc'))}</div>
+            </div>
+            <button type="button" id="btn-profile-guest-backup" class="guest-profile-cta-btn">${escapeHtml(t('guest_sign_in_cta'))}</button>
+          </div>
+        ` : ''}
         <div class="profile-card">
           <button type="button" id="btn-trigger-poster" class="profile-compact-poster-btn" title="${t('createPoster')}">
             <span class="poster-icon-emoji">📸</span>
@@ -743,6 +788,11 @@ export function renderProfileView(container, onBack) {
       </div>
     `;
 
+    document.getElementById('btn-profile-guest-backup')?.addEventListener('click', () => {
+      clearActiveTimers();
+      openLoginModal();
+    });
+
     document.getElementById('btn-trigger-poster')?.addEventListener('click', () => {
       openPosterModal();
     });
@@ -794,12 +844,10 @@ export function renderProfileView(container, onBack) {
       activeSyncUnsubscribe = onSyncStatusChange(updateSyncPillUI);
       syncPill.addEventListener('click', async () => {
         const cur = getSyncStatus();
-        if (cur.status === 'error') {
-          alert((currentLang === 'tr' ? 'Bulut eşitleme hatası:\n\n' : 'Cloud sync error:\n\n') + (cur.error || (currentLang === 'tr' ? 'Bilinmeyen hata' : 'Unknown error')) + (currentLang === 'tr' ? '\n\nTekrar deneniyor...' : '\n\nRetrying...'));
-        } else if (cur.status === 'local') {
-          alert(currentLang === 'tr'
-            ? 'Seyahatleriniz ve vizeleriniz bu cihazda güvenle saklanmaktadır.\n\nGoogle Firebase bulutunda yedeklemek ve diğer cihazlarınızla eşitlemek için lütfen Google veya E-posta ile giriş yapın.'
-            : 'Your travels are safely stored on this device.\n\nTo sync with the cloud, please sign in with Google or Email.');
+        if (isGuest || cur.status === 'local') {
+          clearActiveTimers();
+          openLoginModal();
+          return;
         }
         await queueCloudSync(true);
       });
@@ -3464,6 +3512,7 @@ export function renderProfileView(container, onBack) {
   // ─── 📸 Instagram / Story Travel Poster Generator Modal ───────────────────────
   let _cachedPosterSvg = null;
   async function openPosterModal() {
+    trackScreenView('Map Poster', 'Map Poster');
     if (!_cachedPosterSvg) {
       const m = await import('../data/posterWorldMapSvg.js');
       _cachedPosterSvg = m.POSTER_WORLD_MAP_SVG || m.POSTER_WORLD_PATHS;
@@ -3714,6 +3763,7 @@ export function renderProfileView(container, onBack) {
   }
 
   async function openPassportModal(initialPageIndex = 0) {
+    trackScreenView('Virtual Passport', 'Virtual Passport');
     const currentLang = getLanguage();
     const storageData = getStorageData();
     const stats = calculateStats();
@@ -4828,6 +4878,7 @@ export function renderProfileView(container, onBack) {
     // ─── Visa Form Logic ───────────────────────────────────────────────────
 
     function openVisaFormModal(existingVisa) {
+      trackScreenView('Visa Manager', 'Visa Manager');
       const isEdit = !!existingVisa;
       const lang = currentLang;
       const formDialog = document.createElement('div');

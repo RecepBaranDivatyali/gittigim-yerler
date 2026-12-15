@@ -44,3 +44,38 @@ test('LoginPage.js - novalidate, inline mesaj kutusu, kompakt avatar seçici ve 
   assert.doesNotMatch(src, /\balert\s*\(/);
   assert.doesNotMatch(src, /profileUsername\.replace\(\/\[._-\]\/g/);
 });
+
+test('main.js - Harita-öncelikli açılış ve Android geri tuşunda login modal kapatma içerir', () => {
+  const mainSrc = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(mainSrc, /restoreExistingSession/);
+  assert.match(mainSrc, /ensureGuestSession/);
+  assert.match(mainSrc, /window\.__openRoamoLogin\s*=\s*showLoginModal/);
+  assert.match(mainSrc, /currentView\s*===\s*'login'[\s\S]*?showMap\(\)[\s\S]*?return\s+'consumed'/);
+});
+
+test('LoginPage.js - misafir/hesap geçiş izolasyonu ve legacy rozet temizliği kurallarını uygular', () => {
+  const loginSrc = fs.readFileSync(new URL('../src/components/LoginPage.js', import.meta.url), 'utf8');
+  assert.match(loginSrc, /export function restoreExistingSession\(/);
+  assert.match(loginSrc, /export async function ensureGuestSession\(/);
+  assert.match(loginSrc, /isCreatingAccount\s*=\s*Boolean\(isNewAccount\)/);
+  assert.match(loginSrc, /canMigrateUnownedLegacy\s*=\s*Boolean\(migrateLegacyData\s*&&\s*!prevOwnerKey\)/);
+  assert.match(loginSrc, /ensureGuestSession[\s\S]*?auth\.signOut\(\)/);
+  assert.match(loginSrc, /isGuestCreatingNewAccount/);
+  assert.match(loginSrc, /isGuestSigningIntoExistingAccount/);
+  assert.match(loginSrc, /isSwitchingFromAccountToGuest/);
+  assert.match(loginSrc, /resetTravelData\(\{\s*skipCloudSync:\s*true\s*\}\)/);
+  assert.match(loginSrc, /LEGACY_FEEDBACK_ACHIEVEMENT_IDS/);
+  assert.match(loginSrc, /'new_install'/);
+});
+
+test('WorldMapView.js & ProfileView.js - misafir yedekleme önerileri içerir ve sync pill alert() kullanmaz', () => {
+  const mapSrc = fs.readFileSync(new URL('../src/components/WorldMapView.js', import.meta.url), 'utf8');
+  const profileSrc = fs.readFileSync(new URL('../src/components/ProfileView.js', import.meta.url), 'utf8');
+
+  assert.match(mapSrc, /guest-backup-nudge/);
+  assert.match(profileSrc, /guest-profile-cta-card/);
+
+  const syncPillMatch = profileSrc.match(/syncPill\.addEventListener\('click',[\s\S]{0,350}/);
+  assert.ok(syncPillMatch, 'profile-cloud-sync-pill click listener bulunmalı');
+  assert.doesNotMatch(syncPillMatch[0], /\balert\s*\(/);
+});

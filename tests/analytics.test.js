@@ -167,3 +167,34 @@ test('Native iOS/Android/CI ayarları IDFA, ATT ve AD_ID olmadan gizli dosya kor
   assert.match(ci, /IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64/);
   assert.match(ci, /AnalyticsWithoutAdIdSupport/);
 });
+
+test('Otomatik native ekran raporlaması kapalıdır ve temiz ekran adları + 400ms dedup kullanılır', () => {
+  const manifest = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  const plist = fs.readFileSync(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8');
+  const analyticsSrc = fs.readFileSync(new URL('../src/services/analyticsService.js', import.meta.url), 'utf8');
+  const mainSrc = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const mapSrc = fs.readFileSync(new URL('../src/components/WorldMapView.js', import.meta.url), 'utf8');
+  const profileSrc = fs.readFileSync(new URL('../src/components/ProfileView.js', import.meta.url), 'utf8');
+
+  assert.match(manifest, /google_analytics_automatic_screen_reporting_enabled"[\s\S]*?android:value="false"/);
+  assert.match(plist, /FirebaseAutomaticScreenReportingEnabled[\s\S]*?<false\/>/);
+
+  assert.match(analyticsSrc, /page_title:\s*cleanClass/);
+  assert.match(analyticsSrc, /screen_name:\s*cleanScreen/);
+  assert.match(analyticsSrc, /screen_class:\s*cleanClass/);
+  assert.match(analyticsSrc, /lastScreenViewName/);
+  assert.match(analyticsSrc, /lastScreenViewAt/);
+  assert.match(analyticsSrc, /<\s*400/);
+
+  assert.match(mainSrc, /trackScreenView\('World Map',\s*'World Map'\)/);
+  assert.match(mainSrc, /trackScreenView\('Profile',\s*'Profile'\)/);
+  assert.match(mainSrc, /trackScreenView\('Sign In',\s*'Sign In'\)/);
+
+  assert.match(mapSrc, /trackScreenView\([\s\S]*?'Visa Mode'/);
+  assert.match(mapSrc, /trackScreenView\([\s\S]*?'Travel Routes'/);
+  assert.match(mapSrc, /trackScreenView\('Place Details',\s*'Place Details'\)/);
+
+  assert.match(profileSrc, /trackScreenView\('Virtual Passport',\s*'Virtual Passport'\)/);
+  assert.match(profileSrc, /trackScreenView\('Map Poster',\s*'Map Poster'\)/);
+  assert.match(profileSrc, /trackScreenView\('Visa Manager',\s*'Visa Manager'\)/);
+});

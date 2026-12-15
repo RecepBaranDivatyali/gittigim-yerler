@@ -1,6 +1,6 @@
 import './styles/main.css';
 import { renderWorldMapView, preloadMapGeoData } from './components/WorldMapView.js';
-import { renderLoginPage } from './components/LoginPage.js';
+import { renderLoginPage, restoreExistingSession, ensureGuestSession } from './components/LoginPage.js';
 import { onStateChange, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible } from './utils/storage.js';
 import { applyTheme, getTheme } from './utils/theme.js';
 import { getLanguage } from './utils/i18n.js';
@@ -40,7 +40,7 @@ function syncAppHeight() {
   }
 }
 
-function initApp() {
+async function initApp() {
   // If user selected mobile phone simulator mode on desktop, run simulator
   if (initPhoneSimulator()) {
     return;
@@ -89,20 +89,21 @@ function initApp() {
   // Login container
   const loginContainer = document.createElement('div');
   loginContainer.id = 'login-app-root';
-  loginContainer.style.cssText = 'position:fixed;inset:0;width:100vw;height:100%;z-index:10000;';
+  loginContainer.style.cssText = 'position:fixed;inset:0;width:100vw;height:100%;z-index:10000;display:none;';
   appContainer.appendChild(loginContainer);
 
   let mapInitialized = false;
-  let currentView = 'login';
+  let currentView = 'map';
 
   function showMap() {
     currentView = 'map';
-    trackScreenView('world_map', 'WorldMapView');
+    trackScreenView('World Map', 'World Map');
+    loginContainer.style.display = 'none';
     profileContainer.style.display = 'none';
     profileContainer.innerHTML = '';
     if (!mapInitialized) {
       mapInitialized = true;
-      renderWorldMapView(mapContainer, { onOpenProfile: showProfile });
+      renderWorldMapView(mapContainer, { onOpenProfile: showProfile, onOpenLogin: showLoginModal });
       setTimeout(() => {
         checkPrivacyConsent(() => {
           checkOnboarding();
@@ -121,19 +122,45 @@ function initApp() {
 
   async function showProfile() {
     currentView = 'profile';
-    trackScreenView('profile', 'ProfileView');
+    trackScreenView('Profile', 'Profile');
     profileContainer.style.display = 'block';
     try {
       const { renderProfileView } = await import('./components/ProfileView.js');
       renderProfileView(profileContainer, () => {
         showMap();
-      });
+      }, { onOpenLogin: showLoginModal });
     } catch (err) {
       currentView = 'map';
       profileContainer.style.display = 'none';
       console.warn('Profile load error:', err);
     }
   }
+
+  function showLoginModal() {
+    loginContainer.style.display = 'block';
+    currentView = 'login';
+    trackScreenView('Sign In', 'Sign In');
+    renderLoginPage(
+      loginContainer,
+      () => {
+        loginContainer.style.display = 'none';
+        loginContainer.innerHTML = '';
+        showMap();
+        if (window.__refreshMapVisuals) window.__refreshMapVisuals();
+        else if (window.__refreshMapStats) window.__refreshMapStats();
+        if (window.__refreshMapProfileUI) window.__refreshMapProfileUI();
+      },
+      {
+        forceShow: true,
+        onClose: () => {
+          loginContainer.style.display = 'none';
+          loginContainer.innerHTML = '';
+          showMap();
+        }
+      }
+    );
+  }
+  window.__openRoamoLogin = showLoginModal;
 
   window.addEventListener('GezginFlyToCountry', (e) => {
     if (currentView === 'profile' || (profileContainer && profileContainer.style.display !== 'none')) {
@@ -193,7 +220,15 @@ function initApp() {
         return 'consumed';
       }
 
-      // 2) Profil görünümündeyse -> Haritaya dön
+      // 2) Giriş ekranı açıksa -> Haritaya dön
+      if (currentView === 'login' && loginContainer && loginContainer.style.display !== 'none') {
+        loginContainer.style.display = 'none';
+        loginContainer.innerHTML = '';
+        showMap();
+        return 'consumed';
+      }
+
+      // 3) Profil görünümündeyse -> Haritaya dön
       if (currentView === 'profile' || (profileContainer && profileContainer.style.display !== 'none')) {
         showMap();
         return 'consumed';
@@ -213,12 +248,24 @@ function initApp() {
     });
   }
 
-  renderLoginPage(loginContainer, (profile) => {
-    loginContainer.remove();
+  let shouldOpenLoginAfterLogout = false;
+  try {
+    shouldOpenLoginAfterLogout = sessionStorage.getItem('gv_open_login_after_logout') === '1';
+    if (shouldOpenLoginAfterLogout) {
+      sessionStorage.removeItem('gv_open_login_after_logout');
+    }
+  } catch {}
+
+  let activeProfile = restoreExistingSession();
+  if (shouldOpenLoginAfterLogout) {
+    await ensureGuestSession();
     showMap();
-  });
-  if (currentView === 'login') {
-    trackScreenView('login', 'LoginPage');
+    showLoginModal();
+  } else {
+    if (!activeProfile) {
+      activeProfile = await ensureGuestSession();
+    }
+    showMap();
   }
 }
 

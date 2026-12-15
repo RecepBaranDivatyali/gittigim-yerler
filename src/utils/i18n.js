@@ -175,7 +175,14 @@ const TRANSLATIONS = {
     addTrip: '➕ Ekle',
     deleteTrip: '🗑️ Sil',
     tripInvite: 'Seyahat Daveti',
-    activeVisasBadge: 'Aktif Vize'
+    activeVisasBadge: 'Aktif Vize',
+    back_to_map: 'Haritaya Dön',
+    backup_nudge_title: 'Haritanı buluta yedekle',
+    backup_nudge_desc: 'Yerlerin cihazlar arasında kaybolmasın — Apple, Google veya E-posta ile ücretsiz koru.',
+    backup_nudge_cta: 'Ücretsiz Yedekle',
+    guest_sign_in_cta: 'Giriş Yap ve Yedekle',
+    guest_profile_banner_title: 'Misafir Modu (Sadece bu cihazda)',
+    guest_profile_banner_desc: 'Haritanı kaybetmemek ve telefonlar arasında eşitlemek için ücretsiz hesap aç.'
   },
   en: {
     appName: 'Roamo',
@@ -348,7 +355,14 @@ const TRANSLATIONS = {
     addTrip: '➕ Add',
     deleteTrip: '🗑️ Delete',
     tripInvite: 'Trip Invitation',
-    activeVisasBadge: 'Active Visa'
+    activeVisasBadge: 'Active Visa',
+    back_to_map: 'Back to Map',
+    backup_nudge_title: 'Save your travel map',
+    backup_nudge_desc: 'Sign in free with Apple, Google or Email so your places stay safe across devices.',
+    backup_nudge_cta: 'Back Up Free',
+    guest_sign_in_cta: 'Sign In & Back Up',
+    guest_profile_banner_title: 'Guest Mode (Saved on this device)',
+    guest_profile_banner_desc: 'Create a free account to sync across phones and never lose your map.'
   }
 };
 

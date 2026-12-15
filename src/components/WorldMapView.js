@@ -37,7 +37,7 @@ import { formatMoney, EXPENSE_CATEGORIES, SUPPORTED_CURRENCIES } from '../utils/
 import { getAllCommunityTravelers, syncTripToBuddy } from '../utils/userDatabase.js';
 import { onNotificationsChange, getPendingNotifications, getAllNotifications, purgeDemoNotifications, acceptTripInvitation, declineTripInvitation, fetchCloudNotifications } from '../utils/notificationSystem.js';
 import { auth } from '../services/firebase.js';
-import { trackEvent } from '../services/analyticsService.js';
+import { trackEvent, trackScreenView } from '../services/analyticsService.js';
 import {
   fetchCommunityPlaces,
   addCommunityPlace,
@@ -666,6 +666,79 @@ function buildStatsCountriesHtml(worldCount, stats, visitedColor) {
   `;
 }
 
+function isGuestUser() {
+  try {
+    const raw = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return Boolean(parsed.isGuest);
+    }
+  } catch {}
+  try {
+    return localStorage.getItem('gv_data_owner_key') === '__guest__';
+  } catch {
+    return false;
+  }
+}
+
+function getVisitedPlaceCountForBackupNudge() {
+  const { turkeyVisits = {}, worldVisits = {}, worldCities = [] } = getStorageData();
+  const visitedRegionEntries = Object.entries(worldVisits).filter(([k, v]) => k.includes('::') && v?.status === 'visited');
+  const countriesWithVisitedSub = new Set(visitedRegionEntries.map(([k]) => k.split('::')[0]));
+  const visitedTurkeyProvinces = Object.values(turkeyVisits).filter(v => v?.status === 'visited').length;
+  if (visitedTurkeyProvinces > 0) countriesWithVisitedSub.add('TR');
+
+  const visitedStandaloneCountries = Object.entries(worldVisits).filter(
+    ([k, v]) => !k.includes('::') && v?.status === 'visited' && !countriesWithVisitedSub.has(k)
+  ).length;
+
+  const visitedCityExtras = (worldCities || []).filter(
+    c => !worldVisits[`${c.countryCode}::${c.cityName}`]
+  ).length;
+
+  return visitedStandaloneCountries + visitedRegionEntries.length + visitedTurkeyProvinces + visitedCityExtras;
+}
+
+function maybeShowGuestBackupNudge() {
+  if (!isGuestUser()) return;
+  try {
+    if (localStorage.getItem('gv_backup_nudge_dismissed') === '1') return;
+  } catch {}
+  const mapRoot = document.getElementById('map-root') || document.getElementById('map-app-root');
+  if (!mapRoot || mapRoot.querySelector('.guest-backup-nudge')) return;
+  if (getVisitedPlaceCountForBackupNudge() < 2) return;
+
+  const nudgeEl = document.createElement('div');
+  nudgeEl.className = 'guest-backup-nudge';
+  nudgeEl.innerHTML = `
+    <div class="guest-backup-nudge-icon">☁️</div>
+    <div class="guest-backup-nudge-body">
+      <div class="guest-backup-nudge-title">${escapeHtml(t('backup_nudge_title'))}</div>
+      <div class="guest-backup-nudge-desc">${escapeHtml(t('backup_nudge_desc'))}</div>
+    </div>
+    <div class="guest-backup-nudge-actions">
+      <button type="button" id="btn-backup-nudge-cta" class="guest-backup-nudge-cta">${escapeHtml(t('backup_nudge_cta'))}</button>
+      <button type="button" id="btn-backup-nudge-close" class="guest-backup-nudge-close" aria-label="Close">&times;</button>
+    </div>
+  `;
+  mapRoot.appendChild(nudgeEl);
+  trackEvent('backup_nudge_shown');
+
+  nudgeEl.querySelector('#btn-backup-nudge-cta')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    trackEvent('backup_nudge_clicked');
+    nudgeEl.remove();
+    window.__openRoamoLogin?.();
+  });
+
+  nudgeEl.querySelector('#btn-backup-nudge-close')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    trackEvent('backup_nudge_dismissed');
+    try { localStorage.setItem('gv_backup_nudge_dismissed', '1'); } catch {}
+    nudgeEl.remove();
+  });
+}
+
 // ─── Entry point ──────────────────────────────────────────────────────────────
 export function renderWorldMapView(container, options = {}) {
   applyTheme(getTheme());
@@ -702,6 +775,53 @@ export function renderWorldMapView(container, options = {}) {
       if (parsed.username) userName = parsed.username;
     }
   } catch {}
+
+  function refreshMapProfileUI() {
+    try {
+      const raw = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          userAvatar = parsed.avatar || '🧭';
+          userPhotoUrl = parsed.photoUrl || null;
+          userName = parsed.username || t('profile');
+        }
+      }
+    } catch {}
+
+    const nameEl = container.querySelector('.floating-profile-name');
+    const avatarEl = container.querySelector('.floating-profile-avatar');
+    if (nameEl) nameEl.textContent = userName;
+    if (avatarEl) {
+      if (userPhotoUrl && sanitizePhotoUrl(userPhotoUrl)) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(sanitizePhotoUrl(userPhotoUrl))}" class="floating-profile-photo-img" style="width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span style="display:none;">${escapeHtml(userAvatar)}</span>`;
+      } else {
+        avatarEl.textContent = userAvatar;
+      }
+    }
+
+    const syncDot = container.querySelector('#map-profile-sync-dot');
+    if (syncDot) {
+      const st = getSyncStatus();
+      syncDot.className = 'map-profile-sync-dot sync-' + st.status;
+      const lang = getLanguage();
+      if (st.status === 'syncing') {
+        syncDot.title = lang === 'tr' ? 'Bulut ile eşitleniyor...' : 'Syncing with cloud...';
+      } else if (st.status === 'offline') {
+        syncDot.title = lang === 'tr' ? 'Çevrimdışı mod' : 'Offline mode';
+      } else if (st.status === 'error') {
+        syncDot.title = lang === 'tr' ? 'Eşitleme hatası' : 'Sync error';
+      } else if (st.status === 'local') {
+        syncDot.title = lang === 'tr' ? 'Bu cihazda kayıtlı' : 'Saved on this device';
+      } else {
+        syncDot.title = lang === 'tr' ? 'Bulut eşitlendi' : 'Cloud synced';
+      }
+    }
+
+    if (!isGuestUser()) {
+      container.querySelector('.guest-backup-nudge')?.remove();
+    }
+  }
 
   function getHtml() {
     const currentLang = getLanguage();
@@ -1319,6 +1439,7 @@ export function renderWorldMapView(container, options = {}) {
 
     function toggleVisaMode() {
       isVisaModeActive = !isVisaModeActive;
+      trackScreenView(isVisaModeActive ? 'Visa Mode' : 'World Map', isVisaModeActive ? 'Visa Mode' : 'World Map');
       const pType = getPassportType();
 
       if (isVisaModeActive) {
@@ -1368,6 +1489,7 @@ export function renderWorldMapView(container, options = {}) {
     const routesToggleBtn = container.querySelector('#btn-toggle-routes-mode');
     function toggleRoutesMode() {
       isRoutesModeActive = !isRoutesModeActive;
+      trackScreenView(isRoutesModeActive ? 'Travel Routes' : 'World Map', isRoutesModeActive ? 'Travel Routes' : 'World Map');
       if (routesToggleBtn) {
         routesToggleBtn.classList.toggle('active', isRoutesModeActive);
       }
@@ -1851,7 +1973,19 @@ export function renderWorldMapView(container, options = {}) {
     refreshStats();
   });
 
+  const refreshMapVisuals = () => {
+    invalidateStorageCache();
+    refreshAllStyles();
+    scheduleLabelUpdate();
+    refreshStats();
+    if (isRoutesModeActive) {
+      renderTravelRoutes();
+    }
+  };
+
   window.__refreshMapStats = refreshStats;
+  window.__refreshMapVisuals = refreshMapVisuals;
+  window.__refreshMapProfileUI = refreshMapProfileUI;
   window.__leafletMapInstance = map;
   window.__openStatusPopup = openStatusPopup;
   refreshStats();
@@ -1859,6 +1993,8 @@ export function renderWorldMapView(container, options = {}) {
   const cleanup = () => {
     closeActivePopup();
     clearDocListeners();
+    if (window.__refreshMapVisuals === refreshMapVisuals) window.__refreshMapVisuals = null;
+    if (window.__refreshMapProfileUI === refreshMapProfileUI) window.__refreshMapProfileUI = null;
     if (typeof unsubLang === 'function') unsubLang();
     if (typeof unsubTheme === 'function') unsubTheme();
     if (typeof unsubSync === 'function') unsubSync();
@@ -4095,6 +4231,7 @@ function openPhotoLightbox(imgSrc, title = '', caption = '') {
 // ─── Status Popup & Two-Way Sync Logic ─────────────────────────────────────────
 // ─── Status Popup & Two-Way Sync Logic (Clean Centered Popup with Glow Buttons) ───
 function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
+  trackScreenView('Place Details', 'Place Details');
   const currentLang = getLanguage();
   const STATUS = getStatusConfig();
   const { turkeyVisits, worldVisits, worldCities = [] } = getStorageData();
@@ -5896,6 +6033,7 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         place_id: id,
         status: val
       });
+      maybeShowGuestBackupNudge();
 
       content.querySelectorAll('.map-status-btn[data-val]').forEach(b => {
         if (b.dataset.val === val) b.classList.add('active');
