@@ -4,8 +4,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
+import android.content.pm.InstallSourceInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -24,8 +27,11 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
+import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONObject;
 
@@ -118,6 +124,100 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void openGoogleOAuthModal() {
             runOnUiThread(() -> openGoogleOAuthWebViewDialog());
+        }
+
+        @JavascriptInterface
+        public String getInstallEnvironmentJson() {
+            try {
+                String installerPkg = resolveInstallerPackageName();
+                String installSource = classifyInstallSource(installerPkg);
+                boolean hasGms = checkHasGms();
+                JSONObject payload = new JSONObject();
+                payload.put("install_source", installSource);
+                payload.put("has_gms", hasGms);
+                return payload.toString();
+            } catch (Exception e) {
+                return "{\"install_source\":\"android_unknown\",\"has_gms\":true}";
+            }
+        }
+    }
+
+    private String resolveInstallerPackageName() throws PackageManager.NameNotFoundException {
+        PackageManager pm = getPackageManager();
+        String packageName = getPackageName();
+        if (pm == null || packageName == null) {
+            return null;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            InstallSourceInfo info = pm.getInstallSourceInfo(packageName);
+            if (info != null) {
+                String installing = info.getInstallingPackageName();
+                if (installing != null && !installing.trim().isEmpty()) {
+                    return installing;
+                }
+                String initiating = info.getInitiatingPackageName();
+                if (initiating != null && !initiating.trim().isEmpty()) {
+                    return initiating;
+                }
+            }
+            return null;
+        }
+        return getLegacyInstallerPackageName(pm, packageName);
+    }
+
+    @SuppressWarnings("deprecation")
+    private String getLegacyInstallerPackageName(PackageManager pm, String packageName) {
+        return pm.getInstallerPackageName(packageName);
+    }
+
+    private static String classifyInstallSource(String installerPkg) {
+        if (installerPkg == null) {
+            return "direct_apk";
+        }
+        String normalized = installerPkg.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return "direct_apk";
+        }
+        switch (normalized) {
+            case "com.android.vending":
+                return "google_play";
+            case "com.huawei.appmarket":
+                return "huawei_appgallery";
+            case "com.hihonor.appmarket":
+                return "honor_appmarket";
+            case "com.sec.android.app.samsungapps":
+                return "samsung_galaxy_store";
+            case "com.amazon.venezia":
+                return "amazon_appstore";
+            case "com.google.android.packageinstaller":
+            case "com.android.packageinstaller":
+            case "com.android.shell":
+                return "direct_apk";
+            default:
+                if (
+                    normalized.contains("browser") ||
+                    normalized.contains("chrome") ||
+                    normalized.contains("firefox") ||
+                    normalized.contains("documentsui") ||
+                    normalized.contains("download") ||
+                    normalized.contains("files") ||
+                    normalized.contains("miui.packageinstaller") ||
+                    normalized.contains("huawei.android.packageinstaller")
+                ) {
+                    return "direct_apk";
+                }
+                return "other_android_store";
+        }
+    }
+
+    private boolean checkHasGms() {
+        try {
+            return (
+                GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(MainActivity.this) ==
+                ConnectionResult.SUCCESS
+            );
+        } catch (Exception e) {
+            return false;
         }
     }
 

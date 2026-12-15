@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import {
   normalizeEventName,
   sanitizeAnalyticsParams,
+  detectInstallEnvironment,
   initAnalytics,
   trackEvent,
   trackScreenView,
@@ -197,4 +198,112 @@ test('Otomatik native ekran raporlaması kapalıdır ve temiz ekran adları + 40
   assert.match(profileSrc, /trackScreenView\('Virtual Passport',\s*'Virtual Passport'\)/);
   assert.match(profileSrc, /trackScreenView\('Map Poster',\s*'Map Poster'\)/);
   assert.match(profileSrc, /trackScreenView\('Visa Manager',\s*'Visa Manager'\)/);
+});
+
+test('detectInstallEnvironment - Node, Web, iOS, Android GMS/HMS, Direct APK ve geçersiz değer sanitize', () => {
+  const prevWindow = globalThis.window;
+  try {
+    delete globalThis.window;
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'web',
+      hasGms: true,
+      androidServices: 'web'
+    });
+
+    globalThis.window = {};
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'web',
+      hasGms: true,
+      androidServices: 'web'
+    });
+
+    globalThis.window = {
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => 'ios'
+      }
+    };
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'apple_app_store',
+      hasGms: true,
+      androidServices: 'ios'
+    });
+
+    globalThis.window = {
+      Capacitor: {
+        isNativePlatform: () => true,
+        getPlatform: () => 'android'
+      },
+      NativeAuthBridge: {
+        getInstallEnvironmentJson: () => JSON.stringify({ install_source: 'google_play', has_gms: true })
+      }
+    };
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'google_play',
+      hasGms: true,
+      androidServices: 'gms'
+    });
+
+    globalThis.window.NativeAuthBridge.getInstallEnvironmentJson = () =>
+      JSON.stringify({ install_source: 'huawei_appgallery', has_gms: false });
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'huawei_appgallery',
+      hasGms: false,
+      androidServices: 'hms'
+    });
+
+    globalThis.window.NativeAuthBridge.getInstallEnvironmentJson = () =>
+      JSON.stringify({ install_source: 'direct_apk', has_gms: true });
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'direct_apk',
+      hasGms: true,
+      androidServices: 'gms'
+    });
+
+    globalThis.window.NativeAuthBridge.getInstallEnvironmentJson = () =>
+      JSON.stringify({ install_source: '<script>evil</script>', has_gms: 'invalid' });
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'android_unknown',
+      hasGms: true,
+      androidServices: 'gms'
+    });
+
+    globalThis.window.NativeAuthBridge.getInstallEnvironmentJson = () => '{broken_json';
+    assert.deepStrictEqual(detectInstallEnvironment(), {
+      installSource: 'android_unknown',
+      hasGms: true,
+      androidServices: 'gms'
+    });
+  } finally {
+    if (prevWindow === undefined) {
+      delete globalThis.window;
+    } else {
+      globalThis.window = prevWindow;
+    }
+  }
+});
+
+test('MainActivity.java - install_source ve GMS kontrol köprüsü metodlarını içerir', () => {
+  const mainActivitySrc = fs.readFileSync(
+    new URL('../android/app/src/main/java/com/gittigimyerler/app/MainActivity.java', import.meta.url),
+    'utf8'
+  );
+
+  assert.match(mainActivitySrc, /getInstallEnvironmentJson/);
+  assert.match(mainActivitySrc, /com\.huawei\.appmarket/);
+  assert.match(mainActivitySrc, /huawei_appgallery/);
+  assert.match(mainActivitySrc, /com\.android\.vending/);
+  assert.match(mainActivitySrc, /google_play/);
+  assert.match(mainActivitySrc, /GoogleApiAvailability/);
+});
+
+test('analyticsService.js - install_source, android_services, store_session_huawei ve HMS fallback mantığını içerir', () => {
+  const src = fs.readFileSync(new URL('../src/services/analyticsService.js', import.meta.url), 'utf8');
+
+  assert.match(src, /install_source/);
+  assert.match(src, /android_services/);
+  assert.match(src, /store_session_huawei/);
+  assert.match(src, /activeChannel/);
+  assert.match(src, /gv_store_session_logged/);
+  assert.match(src, /detectInstallEnvironment/);
 });

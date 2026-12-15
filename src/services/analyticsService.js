@@ -32,10 +32,70 @@ const ALLOWED_USER_PROPERTY_KEYS = new Set([
   'app_language',
   'app_theme',
   'account_type',
-  'platform'
+  'platform',
+  'install_source',
+  'android_services'
 ]);
 
+const ALLOWED_INSTALL_SOURCES = new Set([
+  'google_play',
+  'huawei_appgallery',
+  'honor_appmarket',
+  'samsung_galaxy_store',
+  'amazon_appstore',
+  'apple_app_store',
+  'direct_apk',
+  'other_android_store',
+  'android_unknown',
+  'web'
+]);
+
+const STORE_SESSION_EVENTS = {
+  huawei_appgallery: 'store_session_huawei',
+  google_play: 'store_session_google_play',
+  apple_app_store: 'store_session_apple',
+  direct_apk: 'store_session_direct_apk',
+  web: 'store_session_web'
+};
+
 const isNative = () => typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+
+/**
+ * Detects store installation source and GMS/HMS availability for analytics attribution and fallback.
+ * @returns {{ installSource: string, hasGms: boolean, androidServices: 'web' | 'ios' | 'gms' | 'hms' }}
+ */
+export function detectInstallEnvironment() {
+  if (typeof window === 'undefined' || !isNative()) {
+    return { installSource: 'web', hasGms: true, androidServices: 'web' };
+  }
+
+  let capPlatform = '';
+  try {
+    capPlatform = window.Capacitor?.getPlatform?.() || '';
+  } catch {}
+
+  if (capPlatform === 'ios') {
+    return { installSource: 'apple_app_store', hasGms: true, androidServices: 'ios' };
+  }
+
+  let parsed = null;
+  try {
+    const rawJson = window.NativeAuthBridge?.getInstallEnvironmentJson?.();
+    if (typeof rawJson === 'string' && rawJson.trim()) {
+      parsed = JSON.parse(rawJson);
+    }
+  } catch {}
+
+  const rawSource = typeof parsed?.install_source === 'string' ? parsed.install_source.trim() : '';
+  const installSource = ALLOWED_INSTALL_SOURCES.has(rawSource) ? rawSource : 'android_unknown';
+  const hasGms = typeof parsed?.has_gms === 'boolean' ? parsed.has_gms : true;
+
+  return {
+    installSource,
+    hasGms,
+    androidServices: hasGms ? 'gms' : 'hms'
+  };
+}
 
 function getPlatformLabel() {
   if (typeof window === 'undefined') return 'unknown';
@@ -50,7 +110,7 @@ function getPlatformLabel() {
 }
 
 let webAnalytics = null;
-let nativeReady = false;
+let activeChannel = 'none'; // 'native' | 'web' | 'none'
 let initPromise = null;
 let lastScreenViewName = '';
 let lastScreenViewAt = 0;
@@ -138,19 +198,77 @@ async function applyUserProperties(props) {
   const entries = Object.entries(cleanProps);
   if (entries.length === 0) return;
 
-  if (isNative()) {
-    if (!nativeReady) return;
+  if (activeChannel === 'native') {
     for (const [key, value] of entries) {
       await FirebaseAnalytics.setUserProperty({ key, value });
     }
-  } else if (webAnalytics) {
+  } else if (activeChannel === 'web' && webAnalytics) {
     setUserProperties(webAnalytics, cleanProps);
+  }
+}
+
+async function initNativeChannel() {
+  await FirebaseAnalytics.setConsent({
+    type: ConsentType.AdStorage,
+    status: ConsentStatus.Denied
+  });
+  await FirebaseAnalytics.setConsent({
+    type: ConsentType.AdUserData,
+    status: ConsentStatus.Denied
+  });
+  await FirebaseAnalytics.setConsent({
+    type: ConsentType.AdPersonalization,
+    status: ConsentStatus.Denied
+  });
+  await FirebaseAnalytics.setConsent({
+    type: ConsentType.AnalyticsStorage,
+    status: ConsentStatus.Granted
+  });
+  await FirebaseAnalytics.setEnabled({ enabled: true });
+  activeChannel = 'native';
+  return true;
+}
+
+async function initWebChannel() {
+  const supported = await isSupported().catch(() => false);
+  if (!supported) {
+    return false;
+  }
+
+  setConsent({
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'granted'
+  });
+
+  webAnalytics = getAnalytics(app);
+  setAnalyticsCollectionEnabled(webAnalytics, true);
+  activeChannel = 'web';
+  return true;
+}
+
+function getStoreSessionEventName(installSource) {
+  return STORE_SESSION_EVENTS[installSource] || 'store_session_other';
+}
+
+async function sendEventNow(name, params = {}) {
+  const eventName = normalizeEventName(name);
+  const cleanParams = sanitizeAnalyticsParams(params);
+
+  if (activeChannel === 'native') {
+    await FirebaseAnalytics.logEvent({
+      name: eventName,
+      params: cleanParams
+    });
+  } else if (activeChannel === 'web' && webAnalytics) {
+    logEvent(webAnalytics, eventName, cleanParams);
   }
 }
 
 /**
  * Initializes Firebase Analytics with ad-free, non-tracking consent defaults.
- * Native uses @capacitor-firebase/analytics exclusively; Web uses firebase/analytics exclusively.
+ * Uses native SDK on GMS devices and falls back to Web HTTPS Analytics on Web and HMS-only devices.
  * @param {{ language?: string, theme?: string }} [options]
  * @returns {Promise<boolean>}
  */
@@ -161,47 +279,48 @@ export async function initAnalytics({ language, theme } = {}) {
 
     initPromise = (async () => {
       try {
-        if (isNative()) {
-          await FirebaseAnalytics.setConsent({
-            type: ConsentType.AdStorage,
-            status: ConsentStatus.Denied
-          });
-          await FirebaseAnalytics.setConsent({
-            type: ConsentType.AdUserData,
-            status: ConsentStatus.Denied
-          });
-          await FirebaseAnalytics.setConsent({
-            type: ConsentType.AdPersonalization,
-            status: ConsentStatus.Denied
-          });
-          await FirebaseAnalytics.setConsent({
-            type: ConsentType.AnalyticsStorage,
-            status: ConsentStatus.Granted
-          });
-          await FirebaseAnalytics.setEnabled({ enabled: true });
-          nativeReady = true;
-        } else {
-          const supported = await isSupported().catch(() => false);
-          if (!supported) {
-            return false;
+        const env = detectInstallEnvironment();
+
+        if (isNative() && env.hasGms) {
+          try {
+            await initNativeChannel();
+          } catch {
+            const webReady = await initWebChannel();
+            if (!webReady) return false;
           }
-
-          setConsent({
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied',
-            analytics_storage: 'granted'
-          });
-
-          webAnalytics = getAnalytics(app);
-          setAnalyticsCollectionEnabled(webAnalytics, true);
+        } else {
+          const webReady = await initWebChannel();
+          if (!webReady) return false;
         }
 
         await applyUserProperties({
           app_language: language,
           app_theme: theme,
-          platform: getPlatformLabel()
+          platform: getPlatformLabel(),
+          install_source: env.installSource,
+          android_services: env.androidServices
         });
+
+        let alreadyLogged = false;
+        try {
+          alreadyLogged =
+            typeof sessionStorage !== 'undefined' &&
+            sessionStorage.getItem('gv_store_session_logged') === '1';
+        } catch {}
+
+        if (!alreadyLogged) {
+          const storeParams = {
+            install_source: env.installSource,
+            android_services: env.androidServices
+          };
+          await sendEventNow('store_session', storeParams);
+          await sendEventNow(getStoreSessionEventName(env.installSource), storeParams);
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.setItem('gv_store_session_logged', '1');
+            }
+          } catch {}
+        }
 
         return true;
       } catch {
@@ -222,7 +341,7 @@ async function ensureReady() {
       await initPromise;
     } catch {}
   }
-  return isNative() ? nativeReady : Boolean(webAnalytics);
+  return activeChannel === 'native' || activeChannel === 'web';
 }
 
 /**
@@ -246,12 +365,12 @@ export async function trackScreenView(screenName, screenClass) {
     lastScreenViewName = cleanScreen;
     lastScreenViewAt = now;
 
-    if (isNative()) {
+    if (activeChannel === 'native') {
       await FirebaseAnalytics.setCurrentScreen({
         screenName: cleanScreen,
         screenClassOverride: cleanClass
       });
-    } else if (webAnalytics) {
+    } else if (activeChannel === 'web' && webAnalytics) {
       logEvent(
         webAnalytics,
         'screen_view',
@@ -276,18 +395,7 @@ export async function trackEvent(name, params = {}) {
   try {
     const ready = await ensureReady();
     if (!ready) return;
-
-    const eventName = normalizeEventName(name);
-    const cleanParams = sanitizeAnalyticsParams(params);
-
-    if (isNative()) {
-      await FirebaseAnalytics.logEvent({
-        name: eventName,
-        params: cleanParams
-      });
-    } else if (webAnalytics) {
-      logEvent(webAnalytics, eventName, cleanParams);
-    }
+    await sendEventNow(name, params);
   } catch {}
 }
 
@@ -305,16 +413,16 @@ export async function setAnalyticsUser(uid) {
         ? uid.trim().slice(0, 256)
         : null;
 
-    if (isNative()) {
+    if (activeChannel === 'native') {
       await FirebaseAnalytics.setUserId({ userId: safeUid });
-    } else if (webAnalytics) {
+    } else if (activeChannel === 'web' && webAnalytics) {
       setUserId(webAnalytics, safeUid);
     }
   } catch {}
 }
 
 /**
- * Sets allowed non-PII user properties (`app_language`, `app_theme`, `account_type`, `platform`).
+ * Sets allowed non-PII user properties (`app_language`, `app_theme`, `account_type`, `platform`, `install_source`, `android_services`).
  * @param {Record<string, unknown>} props
  */
 export async function setAnalyticsUserProperties(props = {}) {
@@ -336,7 +444,7 @@ export async function resetAnalyticsSession() {
     if (!ready) return;
 
     await setAnalyticsUser(null);
-    if (isNative()) {
+    if (activeChannel === 'native') {
       await FirebaseAnalytics.resetAnalyticsData();
     }
   } catch {}
