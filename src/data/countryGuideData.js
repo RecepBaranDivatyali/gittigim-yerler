@@ -1311,10 +1311,10 @@ export function getCountryGuide(countryCode, lang = getLanguage()) {
   return getLocalizedCountryGuide(countryCode, lang);
 }
 
-export function getVisaBadgeInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage()) {
+export function getVisaBadgeInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage(), passportCountry = undefined) {
   if (!countryCode) return null;
   const code = countryCode.toUpperCase();
   const override = customOverride !== null ? customOverride : getUserVisaOverride(code);
-  return getCountryVisaInfo(code, passportType, override, lang);
+  return getCountryVisaInfo(code, passportType, override, lang, passportCountry);
 }
 export { getCountryVisaInfo, getOfficialVisaData };

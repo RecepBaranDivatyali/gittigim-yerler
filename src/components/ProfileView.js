@@ -23,6 +23,7 @@ import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoSto
 import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
 import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
+import { ensureGlobalVisaMatrixLoaded } from '../data/worldVisaData.js';
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { getAirlineCountryLabel } from '../data/airlineData.js';
 import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
@@ -2423,6 +2424,10 @@ export function renderProfileView(container, onBack, options = {}) {
           const newCode = opt.getAttribute('data-code');
           if (newCode) {
             setHomeCountry(newCode);
+            if (newCode !== 'TR') {
+              ensureGlobalVisaMatrixLoaded().then(() => window.__refreshMapVisuals?.());
+            }
+            window.__refreshMapVisuals?.();
             if (window.__refreshMapStats) {
               window.__refreshMapStats();
             }

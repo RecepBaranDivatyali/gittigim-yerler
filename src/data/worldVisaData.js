@@ -2,6 +2,72 @@
 // Türkiye Cumhuriyeti Dışişleri Bakanlığı Resmi Konsolosluk Verileri (Bordo ve Yeşil Pasaport)
 // 4 Ana Kategori: vizesiz | vize | kapida_vize | e_vize
 import { getLanguage } from '../utils/i18n.js';
+import { getHomeCountry } from '../utils/storage.js';
+
+export const TERRITORY_PARENT_MAP = {
+  PR: 'US', GU: 'US', VI: 'US', AS: 'US', MP: 'US', UM: 'US',
+  GI: 'GB', BM: 'GB', KY: 'GB', VG: 'GB', TC: 'GB', AI: 'GB', MS: 'GB', SH: 'GB', FK: 'GB', JE: 'GB', GG: 'GB', IM: 'GB', PN: 'GB', IO: 'GB', GS: 'GB',
+  NC: 'FR', PF: 'FR', MF: 'FR', BL: 'FR', PM: 'FR', WF: 'FR', TF: 'FR',
+  AW: 'NL', CW: 'NL', SX: 'NL',
+  GL: 'DK', FO: 'DK',
+  AX: 'FI',
+  CK: 'NZ', NU: 'NZ',
+  NF: 'AU', HM: 'AU',
+  EH: 'MA',
+  XN: 'CY'
+};
+
+let matrixCache = null;
+let matrixPromise = null;
+let destIndexMap = new Map();
+
+export function setGlobalVisaMatrixForTest(matrix) {
+  matrixCache = matrix || null;
+  destIndexMap = new Map();
+  if (matrixCache?.codes && Array.isArray(matrixCache.codes)) {
+    matrixCache.codes.forEach((c, idx) => destIndexMap.set(c, idx));
+  }
+}
+
+export function isGlobalVisaMatrixLoaded() {
+  return Boolean(matrixCache);
+}
+
+export async function ensureGlobalVisaMatrixLoaded() {
+  if (matrixCache) return matrixCache;
+  if (!matrixPromise) {
+    matrixPromise = import('./globalVisaMatrix.json')
+      .then(mod => {
+        const data = mod?.default || mod;
+        setGlobalVisaMatrixForTest(data);
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('RoamoVisaMatrixLoaded'));
+        }
+        return matrixCache;
+      })
+      .catch(err => {
+        matrixPromise = null;
+        console.warn('Failed to lazy-load global visa matrix:', err);
+        return null;
+      });
+  }
+  return matrixPromise;
+}
+
+export function lookupGlobalVisaEntry(passportCode, destinationCode) {
+  const rawP = String(passportCode || '').trim().toUpperCase();
+  const rawD = String(destinationCode || '').trim().toUpperCase();
+  if (!rawP || !rawD) return null;
+  const p = TERRITORY_PARENT_MAP[rawP] || rawP;
+  const d = TERRITORY_PARENT_MAP[rawD] || rawD;
+  if (p === d) return { s: 'home' };
+  const row = matrixCache?.m?.[p];
+  const idx = destIndexMap.get(d);
+  if (!row || idx === undefined) return null;
+  const ch = row[idx];
+  if (!ch || !matrixCache?.legend?.[ch]) return null;
+  return matrixCache.legend[ch];
+}
 
 export const VISA_CATEGORIES = {
   vizesiz: {
@@ -1433,14 +1499,22 @@ export function translateVisaTextToEn(text) {
 export function getLocalizedVisaInfo(entry, lang = getLanguage()) {
   if (!entry) return null;
   if (typeof entry === 'string') {
-    return getCountryVisaInfo(entry, 'bordo', null, lang);
+    return getCountryVisaInfo(entry, 'bordo', null, lang, getHomeCountry() || 'TR');
+  }
+  if (entry.passportCountry && entry.passportCountry !== 'TR') {
+    return {
+      ...entry,
+      passportNote: entry.passportNote !== undefined ? entry.passportNote : ''
+    };
   }
   const isEn = lang === 'en';
   const status = entry.status || normalizeVisaStatus(entry.vb || entry.vy || 'vize');
   const cfg = VISA_CATEGORIES[status] || VISA_CATEGORIES.vize;
   const rawDays = entry.days ?? entry.vd ?? (isEn ? cfg.labelEn : cfg.label);
   const localizedDays = isEn ? translateVisaTextToEn(rawDays) : rawDays;
-  const passportNote = isEn ? 'Reference: Turkish Passport' : 'Referans: Türk Pasaportu';
+  const passportNote = entry.passportNote !== undefined
+    ? entry.passportNote
+    : (isEn ? 'Reference: Turkish Passport' : 'Referans: Türk Pasaportu');
 
   const result = {
     ...entry,
@@ -1461,31 +1535,214 @@ export function getLocalizedVisaInfo(entry, lang = getLanguage()) {
 }
 
 // Kullanıcı özel tercihi dahil nihai vize rozet/durum nesnesini döndürür
-export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage()) {
+export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOverride = null, lang = getLanguage(), passportCountry = undefined) {
   if (!countryCode) return null;
-  const code = countryCode.toUpperCase();
-  const official = getOfficialVisaData(code);
-
-  const isBordo = passportType === 'bordo';
-  const officialStatus = normalizeVisaStatus(isBordo ? official.vb : official.vy);
+  const code = String(countryCode || '').trim().toUpperCase();
+  const effectivePassport = passportCountry === undefined
+    ? String(getHomeCountry() || '').trim().toUpperCase()
+    : String(passportCountry || '').trim().toUpperCase();
+  const isTr = lang === 'tr';
 
   // Kullanıcı bu ülke için vize durumunu elle seçmişse:
-  const activeStatus = customOverride ? normalizeVisaStatus(customOverride) : officialStatus;
-  const isCustom = Boolean(customOverride && customOverride !== officialStatus);
+  if (customOverride) {
+    if (effectivePassport === 'TR') {
+      const official = getOfficialVisaData(code);
+      const isBordo = passportType === 'bordo';
+      const officialStatus = normalizeVisaStatus(isBordo ? official.vb : official.vy);
+      const activeStatus = normalizeVisaStatus(customOverride);
+      const isCustom = Boolean(customOverride !== officialStatus);
+      const cfg = VISA_CATEGORIES[activeStatus] || VISA_CATEGORIES.vize;
+      return getLocalizedVisaInfo({
+        status: activeStatus,
+        officialStatus,
+        isCustom,
+        label: cfg.label,
+        desc: cfg.desc,
+        icon: cfg.icon,
+        color: cfg.color,
+        bg: cfg.bg,
+        border: cfg.border,
+        days: official.vd || cfg.label,
+        passportType,
+        passportCountry: 'TR'
+      }, lang);
+    }
+    const activeStatus = normalizeVisaStatus(customOverride);
+    const cfg = VISA_CATEGORIES[activeStatus] || VISA_CATEGORIES.vize;
+    return {
+      status: activeStatus,
+      officialStatus: activeStatus,
+      isCustom: true,
+      label: isTr ? cfg.label : cfg.labelEn,
+      desc: isTr ? cfg.desc : cfg.descEn,
+      icon: cfg.icon,
+      color: cfg.color,
+      bg: cfg.bg,
+      border: cfg.border,
+      days: null,
+      passportType: 'standard',
+      passportCountry: effectivePassport,
+      passportNote: ''
+    };
+  }
 
-  const cfg = VISA_CATEGORIES[activeStatus] || VISA_CATEGORIES.vize;
+  // Pasaport ülkesi seçilmemişse asla Türk pasaportu kuralını varsayılan basma!
+  if (!effectivePassport) return null;
 
-  return getLocalizedVisaInfo({
-    status: activeStatus,
-    officialStatus,
-    isCustom,
-    label: cfg.label,
-    desc: cfg.desc,
+  if (effectivePassport === 'TR') {
+    const official = getOfficialVisaData(code);
+    const isBordo = passportType === 'bordo';
+    const officialStatus = normalizeVisaStatus(isBordo ? official.vb : official.vy);
+    const cfg = VISA_CATEGORIES[officialStatus] || VISA_CATEGORIES.vize;
+
+    return getLocalizedVisaInfo({
+      status: officialStatus,
+      officialStatus,
+      isCustom: false,
+      label: cfg.label,
+      desc: cfg.desc,
+      icon: cfg.icon,
+      color: cfg.color,
+      bg: cfg.bg,
+      border: cfg.border,
+      days: official.vd || cfg.label,
+      passportType,
+      passportCountry: 'TR'
+    }, lang);
+  }
+
+  const buildHomeObj = () => ({
+    status: 'home',
+    officialStatus: 'home',
+    isCustom: false,
+    label: isTr ? 'Ana Ülkeniz' : 'Home Country',
+    desc: isTr ? 'Pasaport ülkeniz' : 'Your passport country',
+    icon: '🏠',
+    color: '#38bdf8',
+    bg: 'rgba(56, 189, 248, 0.16)',
+    border: 'rgba(56, 189, 248, 0.4)',
+    days: null,
+    passportType: 'standard',
+    passportCountry: effectivePassport,
+    passportNote: ''
+  });
+
+  if (code === effectivePassport) {
+    return buildHomeObj();
+  }
+
+  if (!matrixCache) {
+    ensureGlobalVisaMatrixLoaded();
+    return null;
+  }
+
+  const entry = lookupGlobalVisaEntry(effectivePassport, code);
+  if (!entry) {
+    if (code === 'AQ') {
+      const cfg = VISA_CATEGORIES.vizesiz;
+      return {
+        status: 'vizesiz',
+        officialStatus: 'vizesiz',
+        isCustom: false,
+        label: isTr ? 'Vizesiz' : 'Visa-Free',
+        desc: isTr ? 'Vizesiz Giriş' : 'Visa-Free Entry',
+        icon: cfg.icon,
+        color: cfg.color,
+        bg: cfg.bg,
+        border: cfg.border,
+        days: null,
+        passportType: 'standard',
+        passportCountry: effectivePassport,
+        passportNote: ''
+      };
+    }
+    return null;
+  }
+
+  if (entry.s === 'home') {
+    return buildHomeObj();
+  }
+
+  if (entry.s === 'vizesiz') {
+    const cfg = VISA_CATEGORIES.vizesiz;
+    const days = entry.d || null;
+    return {
+      status: 'vizesiz',
+      officialStatus: 'vizesiz',
+      isCustom: false,
+      label: isTr ? 'Vizesiz' : 'Visa-Free',
+      desc: days
+        ? (isTr ? `Vizesiz (${days} güne kadar)` : `Visa-Free (up to ${days} days)`)
+        : (isTr ? 'Vizesiz Giriş' : 'Visa-Free Entry'),
+      icon: cfg.icon,
+      color: cfg.color,
+      bg: cfg.bg,
+      border: cfg.border,
+      days,
+      passportType: 'standard',
+      passportCountry: effectivePassport,
+      passportNote: ''
+    };
+  }
+
+  if (entry.s === 'kapida_vize') {
+    const cfg = VISA_CATEGORIES.kapida_vize;
+    return {
+      status: 'kapida_vize',
+      officialStatus: 'kapida_vize',
+      isCustom: false,
+      label: isTr ? 'Kapıda Vize' : 'Visa on Arrival',
+      desc: isTr ? cfg.desc : cfg.descEn,
+      icon: cfg.icon,
+      color: cfg.color,
+      bg: cfg.bg,
+      border: cfg.border,
+      days: entry.d || null,
+      passportType: 'standard',
+      passportCountry: effectivePassport,
+      passportNote: ''
+    };
+  }
+
+  if (entry.s === 'e_vize') {
+    const cfg = VISA_CATEGORIES.e_vize;
+    const isEta = entry.k === 'eta';
+    return {
+      status: 'e_vize',
+      officialStatus: 'e_vize',
+      isCustom: false,
+      label: isEta ? (isTr ? 'eTA / e-Vize' : 'eTA / e-Visa') : (isTr ? 'e-Vize' : 'e-Visa'),
+      desc: isEta
+        ? (isTr ? 'Elektronik Seyahat İzni (eTA / ESTA)' : 'Electronic Travel Authorization (eTA / ESTA)')
+        : (isTr ? cfg.desc : cfg.descEn),
+      icon: cfg.icon,
+      color: cfg.color,
+      bg: cfg.bg,
+      border: cfg.border,
+      days: entry.d || null,
+      passportType: 'standard',
+      passportCountry: effectivePassport,
+      passportNote: ''
+    };
+  }
+
+  const cfg = VISA_CATEGORIES.vize;
+  const isRestricted = entry.k === 'restricted';
+  return {
+    status: 'vize',
+    officialStatus: 'vize',
+    isCustom: false,
+    label: isRestricted ? (isTr ? 'Giriş Kısıtlı' : 'Entry Restricted') : (isTr ? 'Vize Gerekli' : 'Visa Required'),
+    desc: isRestricted
+      ? (isTr ? 'Özel izin veya giriş kısıtlaması geçerli' : 'Special permit or entry restriction applies')
+      : (isTr ? cfg.desc : cfg.descEn),
     icon: cfg.icon,
     color: cfg.color,
     bg: cfg.bg,
     border: cfg.border,
-    days: official.vd || cfg.label,
-    passportType
-  }, lang);
+    days: null,
+    passportType: 'standard',
+    passportCountry: effectivePassport,
+    passportNote: ''
+  };
 }

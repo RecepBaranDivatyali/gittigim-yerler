@@ -22034,6 +22034,816 @@ body[data-theme="pure_oled"] .web-welcome-hint {
   }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════════
+   GLOBAL PASSPORT PICKER MODAL & VISA BANNER PASSPORT PILL (195+ COUNTRIES)
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+.passport-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 15000;
+  background: rgba(6, 11, 23, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px) 16px;
+  box-sizing: border-box;
+  animation: fadeIn 0.2s ease;
+}
+
+.passport-picker-modal {
+  width: min(480px, 94vw);
+  max-height: min(82vh, 640px);
+  max-height: min(82dvh, 640px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: var(--theme-ui-bg, rgba(15, 23, 42, 0.96));
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.24));
+  color: var(--theme-text-main, #f1f5f9);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  box-sizing: border-box;
+  animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.passport-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.18));
+  flex-shrink: 0;
+}
+
+.passport-picker-header h2,
+.passport-picker-header h3,
+.passport-picker-title {
+  margin: 0;
+  font-size: clamp(1rem, 2.5vw, 1.125rem);
+  font-weight: 800;
+  color: var(--theme-text-main, #f1f5f9);
+  line-height: 1.25;
+  min-width: 0;
+}
+
+#btn-close-passport-picker,
+.passport-picker-close {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.22));
+  color: var(--theme-text-muted, #94a3b8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  font-family: inherit;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+}
+
+#btn-close-passport-picker:hover,
+.passport-picker-close:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+#btn-close-passport-picker:focus-visible,
+.passport-picker-close:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.passport-picker-desc {
+  margin: 0;
+  padding: 10px 18px 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--theme-text-muted, #94a3b8);
+  flex-shrink: 0;
+}
+
+.passport-picker-search-wrap {
+  padding: 12px 18px 8px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+#passport-picker-search {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.42);
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.28));
+  color: var(--theme-text-main, #f1f5f9);
+  font-size: 0.9rem;
+  font-family: inherit;
+  line-height: 1.3;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.passport-picker-modal > #passport-picker-search {
+  width: calc(100% - 36px);
+  margin: 12px 18px 8px;
+  flex-shrink: 0;
+}
+
+#passport-picker-search::placeholder {
+  color: var(--theme-text-muted, #94a3b8);
+  opacity: 0.85;
+}
+
+#passport-picker-search:focus,
+#passport-picker-search:focus-visible {
+  border-color: #38bdf8;
+  background: rgba(2, 6, 23, 0.65);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
+}
+
+.passport-picker-popular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px 10px;
+  border-bottom: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.16));
+  flex-shrink: 0;
+}
+
+.passport-popular-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--theme-text-muted, #94a3b8);
+  letter-spacing: 0.2px;
+  margin-right: 2px;
+}
+
+.passport-popular-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.24));
+  color: var(--theme-text-main, #f1f5f9);
+  font-size: 0.77rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.passport-popular-chip:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.passport-popular-chip:active {
+  transform: scale(0.97);
+}
+
+.passport-popular-chip.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  font-weight: 700;
+}
+
+.passport-popular-chip:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.passport-picker-list {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.passport-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--theme-text-main, #f1f5f9);
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.passport-picker-item:hover {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.passport-picker-item:active {
+  transform: scale(0.99);
+}
+
+.passport-picker-item.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.58);
+  color: var(--theme-text-main, #f8fafc);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+.passport-picker-item:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: -2px;
+}
+
+.passport-picker-item-main,
+.passport-picker-item-name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.passport-picker-item-code,
+.passport-picker-item-check {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--theme-text-muted, #94a3b8);
+}
+
+.passport-picker-item.active .passport-picker-item-check,
+.passport-picker-item.active .passport-picker-item-code {
+  color: #38bdf8;
+}
+
+.passport-picker-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--theme-text-muted, #94a3b8);
+}
+
+/* ─── Visa Mode Banner Passport Indicator Pill ─── */
+.visa-banner-top-row {
+  flex-wrap: wrap;
+}
+
+.visa-banner-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#visa-banner-passport-pill,
+.visa-banner-passport-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 5px 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-sizing: border-box;
+}
+
+#visa-banner-passport-pill > span:not(:last-child),
+.visa-banner-passport-pill > span:not(:last-child) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#btn-visa-change-passport,
+.visa-change-passport-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #7dd3fc;
+  font-size: 0.73rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+#btn-visa-change-passport:hover,
+.visa-change-passport-btn:hover {
+  background: rgba(56, 189, 248, 0.32);
+  border-color: #38bdf8;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+#btn-visa-change-passport:focus-visible,
+.visa-change-passport-btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* ─── Country Detail Popup Select Passport Chip ─── */
+.popup-visa-select-chip,
+#btn-popup-select-passport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.2;
+  background: rgba(56, 189, 248, 0.13);
+  border: 1px dashed rgba(56, 189, 248, 0.52);
+  color: #38bdf8;
+  white-space: nowrap;
+  max-width: 100%;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.popup-visa-select-chip:hover,
+#btn-popup-select-passport:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-style: solid;
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.popup-visa-select-chip:active,
+#btn-popup-select-passport:active {
+  transform: scale(0.97);
+}
+
+.popup-visa-select-chip:focus-visible,
+#btn-popup-select-passport:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* ─── 10-Theme High-Contrast Overrides ─── */
+body.light-theme .passport-picker-overlay,
+body[data-theme="light"] .passport-picker-overlay {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+body.light-theme .passport-picker-modal,
+body[data-theme="light"] .passport-picker-modal {
+  background: var(--theme-card-bg, #ffffff);
+  border-color: var(--theme-card-border, rgba(148, 163, 184, 0.45));
+  color: var(--theme-text-main, #0f172a);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+}
+
+body.light-theme .passport-picker-header,
+body[data-theme="light"] .passport-picker-header,
+body.light-theme .passport-picker-popular,
+body[data-theme="light"] .passport-picker-popular {
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+body.light-theme .passport-picker-header h2,
+body.light-theme .passport-picker-header h3,
+body.light-theme .passport-picker-title,
+body[data-theme="light"] .passport-picker-header h2,
+body[data-theme="light"] .passport-picker-header h3,
+body[data-theme="light"] .passport-picker-title {
+  color: var(--theme-text-main, #0f172a);
+}
+
+body.light-theme .passport-picker-desc,
+body[data-theme="light"] .passport-picker-desc,
+body.light-theme .passport-popular-label,
+body[data-theme="light"] .passport-popular-label,
+body.light-theme .passport-picker-empty,
+body[data-theme="light"] .passport-picker-empty {
+  color: var(--theme-text-muted, #475569);
+}
+
+body.light-theme #btn-close-passport-picker,
+body.light-theme .passport-picker-close,
+body[data-theme="light"] #btn-close-passport-picker,
+body[data-theme="light"] .passport-picker-close {
+  background: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #334155;
+}
+
+body.light-theme #btn-close-passport-picker:hover,
+body.light-theme .passport-picker-close:hover,
+body[data-theme="light"] #btn-close-passport-picker:hover,
+body[data-theme="light"] .passport-picker-close:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(220, 38, 38, 0.4);
+  color: #b91c1c;
+}
+
+body.light-theme #passport-picker-search,
+body[data-theme="light"] #passport-picker-search {
+  background: #f8fafc;
+  border-color: rgba(100, 116, 139, 0.36);
+  color: #0f172a;
+}
+
+body.light-theme #passport-picker-search::placeholder,
+body[data-theme="light"] #passport-picker-search::placeholder {
+  color: #64748b;
+}
+
+body.light-theme #passport-picker-search:focus,
+body.light-theme #passport-picker-search:focus-visible,
+body[data-theme="light"] #passport-picker-search:focus,
+body[data-theme="light"] #passport-picker-search:focus-visible {
+  background: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+body.light-theme .passport-popular-chip,
+body[data-theme="light"] .passport-popular-chip {
+  background: #f1f5f9;
+  border-color: rgba(100, 116, 139, 0.28);
+  color: #0f172a;
+}
+
+body.light-theme .passport-popular-chip:hover,
+body[data-theme="light"] .passport-popular-chip:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+}
+
+body.light-theme .passport-popular-chip.active,
+body[data-theme="light"] .passport-popular-chip.active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+body.light-theme .passport-picker-item,
+body[data-theme="light"] .passport-picker-item {
+  color: #0f172a;
+}
+
+body.light-theme .passport-picker-item:hover,
+body[data-theme="light"] .passport-picker-item:hover {
+  background: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+body.light-theme .passport-picker-item.active,
+body[data-theme="light"] .passport-picker-item.active {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+  box-shadow: inset 3px 0 0 #0284c7;
+}
+
+body.light-theme .passport-picker-item-code,
+body.light-theme .passport-picker-item-check,
+body[data-theme="light"] .passport-picker-item-code,
+body[data-theme="light"] .passport-picker-item-check {
+  color: #64748b;
+}
+
+body.light-theme .passport-picker-item.active .passport-picker-item-code,
+body.light-theme .passport-picker-item.active .passport-picker-item-check,
+body[data-theme="light"] .passport-picker-item.active .passport-picker-item-code,
+body[data-theme="light"] .passport-picker-item.active .passport-picker-item-check {
+  color: #0369a1;
+}
+
+body.light-theme #visa-banner-passport-pill,
+body.light-theme .visa-banner-passport-pill,
+body[data-theme="light"] #visa-banner-passport-pill,
+body[data-theme="light"] .visa-banner-passport-pill {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #0f172a;
+}
+
+body.light-theme #btn-visa-change-passport,
+body.light-theme .visa-change-passport-btn,
+body[data-theme="light"] #btn-visa-change-passport,
+body[data-theme="light"] .visa-change-passport-btn {
+  background: #e0f2fe;
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #0369a1;
+}
+
+body.light-theme #btn-visa-change-passport:hover,
+body.light-theme .visa-change-passport-btn:hover,
+body[data-theme="light"] #btn-visa-change-passport:hover,
+body[data-theme="light"] .visa-change-passport-btn:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+body.light-theme .popup-visa-select-chip,
+body.light-theme #btn-popup-select-passport,
+body[data-theme="light"] .popup-visa-select-chip,
+body[data-theme="light"] #btn-popup-select-passport {
+  background: rgba(2, 132, 199, 0.09);
+  border-color: rgba(2, 132, 199, 0.55);
+  color: #0369a1;
+}
+
+body.light-theme .popup-visa-select-chip:hover,
+body.light-theme #btn-popup-select-passport:hover,
+body[data-theme="light"] .popup-visa-select-chip:hover,
+body[data-theme="light"] #btn-popup-select-passport:hover {
+  background: rgba(2, 132, 199, 0.17);
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+/* NatGeo Atlas (warm parchment light theme) */
+body[data-theme="natgeo_atlas"] .passport-picker-overlay {
+  background: rgba(43, 33, 24, 0.48);
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-modal {
+  background: var(--theme-ui-bg, rgba(247, 238, 225, 0.98));
+  border-color: var(--theme-ui-border, rgba(140, 112, 82, 0.42));
+  color: var(--theme-text-main, #2b2118);
+  box-shadow: 0 24px 64px rgba(43, 33, 24, 0.32);
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-header,
+body[data-theme="natgeo_atlas"] .passport-picker-popular {
+  border-color: rgba(140, 112, 82, 0.25);
+}
+
+body[data-theme="natgeo_atlas"] #btn-close-passport-picker,
+body[data-theme="natgeo_atlas"] .passport-picker-close {
+  background: rgba(140, 112, 82, 0.14);
+  border-color: rgba(140, 112, 82, 0.34);
+  color: #4a3725;
+}
+
+body[data-theme="natgeo_atlas"] #btn-close-passport-picker:hover,
+body[data-theme="natgeo_atlas"] .passport-picker-close:hover {
+  background: rgba(185, 28, 28, 0.14);
+  border-color: rgba(185, 28, 28, 0.4);
+  color: #991b1b;
+}
+
+body[data-theme="natgeo_atlas"] #passport-picker-search {
+  background: #fffaf2;
+  border-color: rgba(140, 112, 82, 0.4);
+  color: #2b2118;
+}
+
+body[data-theme="natgeo_atlas"] #passport-picker-search::placeholder {
+  color: #7c6349;
+}
+
+body[data-theme="natgeo_atlas"] #passport-picker-search:focus,
+body[data-theme="natgeo_atlas"] #passport-picker-search:focus-visible {
+  background: #ffffff;
+  border-color: #b45309;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.2);
+}
+
+body[data-theme="natgeo_atlas"] .passport-popular-chip {
+  background: rgba(140, 112, 82, 0.13);
+  border-color: rgba(140, 112, 82, 0.32);
+  color: #2b2118;
+}
+
+body[data-theme="natgeo_atlas"] .passport-popular-chip:hover {
+  background: rgba(180, 83, 9, 0.16);
+  border-color: #b45309;
+}
+
+body[data-theme="natgeo_atlas"] .passport-popular-chip.active {
+  background: #9a3412;
+  border-color: #9a3412;
+  color: #fffaf2;
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-item {
+  color: #2b2118;
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-item:hover {
+  background: rgba(140, 112, 82, 0.14);
+  border-color: rgba(140, 112, 82, 0.28);
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-item.active {
+  background: rgba(180, 83, 9, 0.15);
+  border-color: rgba(180, 83, 9, 0.55);
+  color: #431407;
+  box-shadow: inset 3px 0 0 #b45309;
+}
+
+body[data-theme="natgeo_atlas"] .passport-picker-item.active .passport-picker-item-code,
+body[data-theme="natgeo_atlas"] .passport-picker-item.active .passport-picker-item-check {
+  color: #9a3412;
+}
+
+body[data-theme="natgeo_atlas"] #visa-banner-passport-pill,
+body[data-theme="natgeo_atlas"] .visa-banner-passport-pill {
+  background: #f7eee1;
+  border-color: rgba(140, 112, 82, 0.55);
+  color: #2b2118;
+}
+
+body[data-theme="natgeo_atlas"] #btn-visa-change-passport,
+body[data-theme="natgeo_atlas"] .visa-change-passport-btn {
+  background: rgba(180, 83, 9, 0.14);
+  border-color: rgba(180, 83, 9, 0.45);
+  color: #9a3412;
+}
+
+body[data-theme="natgeo_atlas"] #btn-visa-change-passport:hover,
+body[data-theme="natgeo_atlas"] .visa-change-passport-btn:hover {
+  background: #9a3412;
+  border-color: #9a3412;
+  color: #fffaf2;
+}
+
+body[data-theme="natgeo_atlas"] .popup-visa-select-chip,
+body[data-theme="natgeo_atlas"] #btn-popup-select-passport {
+  background: rgba(180, 83, 9, 0.1);
+  border-color: rgba(180, 83, 9, 0.5);
+  color: #9a3412;
+}
+
+body[data-theme="natgeo_atlas"] .popup-visa-select-chip:hover,
+body[data-theme="natgeo_atlas"] #btn-popup-select-passport:hover {
+  background: rgba(180, 83, 9, 0.18);
+  border-color: #9a3412;
+  color: #431407;
+}
+
+/* Vintage, Midnight Gold, Cyberpunk & Pure OLED refinements */
+body[data-theme="vintage"] #passport-picker-search {
+  background: rgba(24, 12, 8, 0.55);
+  border-color: rgba(184, 160, 136, 0.35);
+}
+
+body[data-theme="midnight_gold"] .passport-picker-item.active,
+body[data-theme="midnight_gold"] .passport-popular-chip.active {
+  background: rgba(212, 175, 55, 0.2);
+  border-color: rgba(212, 175, 55, 0.65);
+  color: #fef3c7;
+  box-shadow: inset 3px 0 0 #d4af37;
+}
+
+body[data-theme="cyberpunk"] #passport-picker-search {
+  background: rgba(7, 5, 20, 0.72);
+  color: #e2e8f0;
+}
+
+body[data-theme="pure_oled"] .passport-picker-modal {
+  background: #050505;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+body[data-theme="pure_oled"] #passport-picker-search {
+  background: #0d0d0d;
+}
+
+/* Responsive Mobile Ergonomics (360px-768px) */
+@media (max-width: 768px) {
+  .passport-picker-modal {
+    width: min(480px, 95vw);
+    max-height: min(85vh, 660px);
+    max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+    border-radius: 20px;
+  }
+
+  #btn-close-passport-picker,
+  .passport-picker-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .visa-banner-top-row {
+    gap: 8px;
+  }
+
+  .visa-banner-left {
+    gap: 6px;
+  }
+
+  #btn-visa-change-passport,
+  .visa-change-passport-btn {
+    min-height: 34px;
+    padding: 5px 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .passport-picker-header {
+    padding: 14px 14px 10px;
+  }
+
+  .passport-picker-desc {
+    padding: 8px 14px 0;
+    font-size: 0.77rem;
+  }
+
+  .passport-picker-search-wrap {
+    padding: 10px 14px 6px;
+  }
+
+  .passport-picker-modal > #passport-picker-search {
+    width: calc(100% - 28px);
+    margin: 10px 14px 6px;
+  }
+
+  .passport-picker-popular {
+    padding: 6px 14px 10px;
+  }
+
+  .passport-picker-list {
+    padding: 6px 10px 12px;
+  }
+
+  #visa-banner-passport-pill,
+  .visa-banner-passport-pill {
+    max-width: 100%;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passport-picker-overlay,
+  .passport-picker-modal {
+    animation: none;
+  }
+
+  #btn-close-passport-picker,
+  .passport-picker-close,
+  #passport-picker-search,
+  .passport-popular-chip,
+  .passport-picker-item,
+  #btn-visa-change-passport,
+  .visa-change-passport-btn,
+  .popup-visa-select-chip,
+  #btn-popup-select-passport {
+    transition: none;
+  }
+}
+
+
 
 
 

@@ -182,7 +182,16 @@ const TRANSLATIONS = {
     backup_nudge_cta: 'Ücretsiz Yedekle',
     guest_sign_in_cta: 'Giriş Yap ve Yedekle',
     guest_profile_banner_title: 'Misafir Modu (Sadece bu cihazda)',
-    guest_profile_banner_desc: 'Haritanı kaybetmemek ve telefonlar arasında eşitlemek için ücretsiz hesap aç.'
+    guest_profile_banner_desc: 'Haritanı kaybetmemek ve telefonlar arasında eşitlemek için ücretsiz hesap aç.',
+    visa_select_passport_title: 'Pasaport Ülkeni Seç',
+    visa_select_passport_desc: '195+ ülke pasaportu için gerçek vizesiz, e-vize ve kapıda vize haritanı gör.',
+    visa_select_passport_search: 'Ülke ara (örn. Türkiye, Almanya, ABD)...',
+    visa_select_passport_cta: 'Vize bilgisi için pasaport seç',
+    visa_change_passport: 'Değiştir',
+    visa_passport_label: 'Pasaportu',
+    visa_home_country: 'Ana Ülkeniz',
+    visa_eta_label: 'eTA / e-Vize',
+    visa_restricted_label: 'Giriş Kısıtlı'
   },
   en: {
     appName: 'Roamo',
@@ -362,7 +371,16 @@ const TRANSLATIONS = {
     backup_nudge_cta: 'Back Up Free',
     guest_sign_in_cta: 'Sign In & Back Up',
     guest_profile_banner_title: 'Guest Mode (Saved on this device)',
-    guest_profile_banner_desc: 'Create a free account to sync across phones and never lose your map.'
+    guest_profile_banner_desc: 'Create a free account to sync across phones and never lose your map.',
+    visa_select_passport_title: 'Select Your Passport',
+    visa_select_passport_desc: 'See accurate visa-free, e-Visa, and arrival rules for 195+ passports worldwide.',
+    visa_select_passport_search: 'Search country (e.g. United States, Germany, Turkey)...',
+    visa_select_passport_cta: 'Select passport for visa info',
+    visa_change_passport: 'Change',
+    visa_passport_label: 'Passport',
+    visa_home_country: 'Home Country',
+    visa_eta_label: 'eTA / e-Visa',
+    visa_restricted_label: 'Entry Restricted'
   }
 };
 

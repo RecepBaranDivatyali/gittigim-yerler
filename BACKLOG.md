@@ -6,6 +6,7 @@
 - Şu an açık P0 görev yok.
 
 ## P1
+- [ ] `[Yayınlayıcı]` **Roamo v3.8 Mağaza Yayını (195+ Ülke Küresel Pasaport Vize Desteği & Pasaport Seçici):** Apple & Huawei v3.7 incelemeleri tamamlanınca `build.gradle` (`vc 25`, `3.8`) + `deploy-ios.yml` (`3.8`) sürümünü artırıp imzalı Android AAB/APK + iOS CI ile 3 mağazayı ve Genel Müdürlük (`hq.mjs gonder`) portföyünü güncelle.
 - [ ] `[Kullanıcı / Mağaza Paneli]` **Firebase Analytics Gizlilik Beyanı Teyidi:** App Store Connect **App Privacy** (`Usage Data → Product Interaction`, Purpose: `Analytics`, Tracking: `No`, Linked to User: `No`) ve Google Play Console **Data Safety** (`App activity → App interactions`, Purpose: `Analytics`, Advertising ID: `No`) kutucuklarını teyit et.
 - [ ] `[Pazarlama]` **Rakip Yorum & ASO Boşluk Analizi (İlk Tur):** *Countries Been*, *Been*, *Skratch* gibi rakiplerin son olumsuz mağaza yorumlarını tarayıp (özellikle *Countries Been*'deki veri kaybı şikayetleri), Roamo'nun mevcut **"Optional Cloud Sync / İsteğe Bağlı Bulut Yedekleme"** ve diğer güçlü yanlarını kısa açıklamaya (`store-metadata.json`, ≤80 krk) ve 1. ekran görüntüsüne taşıyacak A/B test önerisini hazırla.
 - [ ] **Gerçek iPhone Testi:** Apple App Store'daki **3.7 (`Roamo`, Derleme 77)** onaylanıp yayına girdikten sonra gerçek iPhone'da doğrudan harita açılışını, misafir yedekleme kartını ve Apple ile Giriş + hesap silme akışını dene.

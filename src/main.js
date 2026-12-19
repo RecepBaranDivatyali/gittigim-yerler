@@ -183,6 +183,7 @@ async function initApp() {
         '.city-modal-overlay',
         '.photo-lightbox-modal',
         '.passport-modal-overlay',
+        '.passport-picker-overlay',
         '.friends-modal-overlay',
         '.privacy-consent-overlay'
       ];
