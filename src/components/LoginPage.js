@@ -17,7 +17,8 @@ import {
   getAdditionalUserInfo
 } from 'firebase/auth';
 import { trackEvent, setAnalyticsUser, setAnalyticsUserProperties } from '../services/analyticsService.js';
-import { queueCloudSync, fetchAndMergeUserDataFromCloud, getUsernameLoginHint } from '../services/syncService.js';
+import { queueCloudSync, fetchAndMergeUserDataFromCloud, getUsernameLoginHint, clearSyncState, repairLocalWorldCities } from '../services/syncService.js';
+import { restorePhotos, stashPhotos } from '../utils/photoStorage.js';
 import { isUsernameAvailable, isUsernameAvailableAsync } from '../utils/userDatabase.js';
 import { resetTravelData, silenceAndHydrateUnlockedAchievements, grantLegacyFounderAchievementsIfEligible, LEGACY_EVAL_STORAGE_KEY } from '../utils/storage.js';
 import { LEGACY_FEEDBACK_ACHIEVEMENT_IDS } from '../data/achievements.js';
@@ -101,6 +102,33 @@ function hasLegacyData() {
   return false;
 }
 
+// The owner key is lowercased; photos are stashed/restored under the exact auth uid.
+const DATA_OWNER_UID_KEY = 'gv_data_owner_uid';
+
+async function restoreAccountPhotos() {
+  try {
+    if (typeof auth?.authStateReady === 'function') await auth.authStateReady();
+    const uid = auth?.currentUser?.uid;
+    if (!uid) return;
+    localStorage.setItem(DATA_OWNER_UID_KEY, uid);
+    await restorePhotos(uid);
+  } catch (err) {
+    console.warn('Photo restore warning:', err);
+  }
+}
+
+// Set the previous owner's photos aside before their local data is reset
+async function stashAccountPhotos(ownerKey, authUid) {
+  if (!ownerKey || ownerKey === '__guest__') return;
+  const known = [localStorage.getItem(DATA_OWNER_UID_KEY), authUid]
+    .find(uid => uid && uid.toLowerCase() === ownerKey);
+  try {
+    await stashPhotos(known || ownerKey);
+  } catch (err) {
+    console.warn('Photo stash warning:', err);
+  }
+}
+
 export function restoreExistingSession() {
   const isLogged = localStorage.getItem('gv_logged_in') === '1' || sessionStorage.getItem('gv_logged_in') === '1';
   if (!isLogged) return null;
@@ -119,6 +147,8 @@ export function restoreExistingSession() {
         localStorage.setItem('gv_data_owner_key', ownerKey);
       } catch {}
     }
+    repairLocalWorldCities();
+    if (!profile.isGuest) restoreAccountPhotos();
     if (navigator.onLine && !profile.isGuest) {
       suppressAchievementNotifications(true);
       fetchAndMergeUserDataFromCloud(profile.uid || profile.username).then(() => {
@@ -151,6 +181,7 @@ export function restoreExistingSession() {
 
 export async function ensureGuestSession() {
   const prevOwnerKey = localStorage.getItem('gv_data_owner_key') || '';
+  const prevAuthUid = auth?.currentUser?.uid || null;
   if ((prevOwnerKey && prevOwnerKey !== '__guest__') || auth?.currentUser) {
     try {
       if (auth?.currentUser) await auth.signOut();
@@ -159,7 +190,9 @@ export async function ensureGuestSession() {
       localStorage.removeItem('gv_admin_active');
     } catch {}
   }
+  if (prevOwnerKey !== '__guest__') clearSyncState();
   if (prevOwnerKey && prevOwnerKey !== '__guest__') {
+    await stashAccountPhotos(prevOwnerKey, prevAuthUid);
     try {
       await resetTravelData({ skipCloudSync: true });
     } catch (err) {
@@ -253,11 +286,15 @@ export function renderLoginPage(container, onLogin, options = {}) {
     const isGuestSigningIntoExistingAccount = Boolean(!profile?.isGuest && wasGuest && !isCreatingAccount);
     const isGuestCreatingNewAccount = Boolean(!profile?.isGuest && wasGuest && isCreatingAccount);
 
+    // A base from another owner (or from before a logout) must never drive deletions
+    if (!isSameOwner) clearSyncState();
+
     if (
       isSwitchingFromAccountToGuest ||
       isGuestSigningIntoExistingAccount ||
       ((isSwitchingBetweenRealAccounts || (!profile?.isGuest && !wasGuest && isCreatingAccount)) && !canMigrateUnownedLegacy)
     ) {
+      if (!isSameOwner) await stashAccountPhotos(prevOwnerKey, auth?.currentUser?.uid);
       try {
         await resetTravelData({ skipCloudSync: true });
       } catch (err) {
@@ -331,10 +368,10 @@ export function renderLoginPage(container, onLogin, options = {}) {
             if (cloudData.avatar && !isCreatingAccount) {
               profile.avatar = cloudData.avatar;
             }
-            if (cloudData.bio && !profile.bio) {
+            if (cloudData.bio && (!profile.bio || !isCreatingAccount)) {
               profile.bio = cloudData.bio;
             }
-            if (cloudData.photoUrl && !profile.photoUrl) {
+            if (cloudData.photoUrl && (!profile.photoUrl || !isCreatingAccount)) {
               profile.photoUrl = cloudData.photoUrl;
             }
             if (remember) {
@@ -345,6 +382,8 @@ export function renderLoginPage(container, onLogin, options = {}) {
           }
         } catch {}
       }
+
+      if (!profile?.isGuest) await restoreAccountPhotos();
 
       let worldVisits = {};
       let turkeyVisits = {};

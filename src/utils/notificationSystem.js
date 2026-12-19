@@ -1,10 +1,10 @@
 // notificationSystem.js - Travel Buddy Trip Notifications & Approval Engine
 import { 
-  saveWorldVisit, 
-  saveTurkeyVisit, 
+  addTripVisit,
   getStorageData, 
   notifyStateChange 
 } from './storage.js';
+import { t } from './i18n.js';
 import { db, auth } from '../services/firebase.js';
 import { 
   collection, 
@@ -169,29 +169,23 @@ export async function acceptTripInvitation(notificationId) {
   notif.handledAt = new Date().toISOString();
   saveLocalNotification(notif);
 
-  // Automatically add trip to current user's travel collection
+  // Daveti yeni bir seyahat olarak ekle; mevcut not ve tarihlerin üstüne yazma.
   const { placeId, visitData, fromUsername } = notif;
-  const buddies = [fromUsername];
+  const isProvince = placeId.startsWith('TR::');
+  const { turkeyVisits, worldVisits } = getStorageData();
+  const existing = (isProvince ? turkeyVisits[placeId.slice(4)] : worldVisits[placeId]) || {};
+  let note = '';
+  if (visitData?.notes) note = `(${t('tripWithLabel', { user: fromUsername })}): ${visitData.notes}`;
+  else if (!existing.notes) note = t('tripWithBuddy', { user: fromUsername });
 
-  if (placeId.startsWith('TR::')) {
-    // Turkey province
-    const provId = placeId.replace('TR::', '');
-    saveTurkeyVisit(provId, 'visited', {
-      entryDate: visitData?.entryDate || '',
-      entryTransport: visitData?.entryTransport || 'car',
-      buddies,
-      notes: visitData?.notes ? `(${fromUsername} ile birlikte): ${visitData.notes}` : `${fromUsername} ile birlikte gezildi`
-    });
-  } else {
-    // World country or city
-    saveWorldVisit(placeId, 'visited', {
-      entryDate: visitData?.entryDate || '',
-      exitDate: visitData?.exitDate || '',
-      entryTransport: visitData?.entryTransport || 'flight',
-      buddies,
-      notes: visitData?.notes ? `(${fromUsername} ile birlikte): ${visitData.notes}` : `${fromUsername} ile birlikte gezildi`
-    });
-  }
+  addTripVisit(placeId, {
+    id: `v_${notificationId}`,
+    entryDate: visitData?.entryDate || '',
+    exitDate: isProvince ? '' : (visitData?.exitDate || ''),
+    entryTransport: visitData?.entryTransport || (isProvince ? 'car' : 'flight'),
+    buddies: [fromUsername],
+    note
+  });
 
   // Update cloud doc if online & authenticated (skip demo invitations)
   if (navigator.onLine && db && auth?.currentUser && !notificationId.startsWith('demo_')) {

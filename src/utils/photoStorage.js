@@ -189,8 +189,9 @@ export async function getPhotosByTarget(targetId) {
 
       req.onsuccess = (e) => {
         const results = e.target.result || [];
-        results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        resolve(results);
+        const visible = results.filter(p => !p.stashUid);
+        visible.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        resolve(visible);
       };
 
       req.onerror = () => resolve([]);
@@ -252,27 +253,53 @@ export async function deletePhotosByTarget(targetId) {
   }
 }
 
+/** Gizli (çıkış yapmış hesaplara ait) olanlar dahil tüm kayıtlar; okunamazsa null. */
+async function readAllRecords() {
+  const db = await getDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = (e) => resolve(e.target.result || []);
+    req.onerror = () => resolve(null);
+  });
+}
+
+/** Tek işlemde yazar/siler; yalnızca işlem tamamlanınca true döner. */
+async function writeRecords(puts = [], deleteIds = []) {
+  const db = await getDB();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+    tx.onabort = () => resolve(false);
+    puts.forEach(p => store.put(p));
+    deleteIds.forEach(id => store.delete(id));
+  });
+}
+
+async function changeRecords(build) {
+  try {
+    const all = await readAllRecords();
+    if (!all) return false;
+    const { puts = [], deleteIds = [] } = build(all);
+    return await writeRecords(puts, deleteIds);
+  } catch (err) {
+    console.error('Photo storage update error:', err);
+    return false;
+  }
+}
+
 /**
  * Retrieves all photos stored in the database.
  */
 export async function getAllPhotos(limit = 100) {
   try {
-    const db = await getDB();
-    if (!db) return [];
-
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.getAll();
-
-      req.onsuccess = (e) => {
-        const results = e.target.result || [];
-        results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        resolve(results.slice(0, limit));
-      };
-
-      req.onerror = () => resolve([]);
-    });
+    const results = (await readAllRecords() || []).filter(p => !p.stashUid);
+    results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return results.slice(0, limit);
   } catch (err) {
     console.error('Error fetching all photos:', err);
     return [];
@@ -283,39 +310,43 @@ export async function getAllPhotos(limit = 100) {
  * Gets total count of photos stored in IndexedDB.
  */
 export async function getTotalPhotoCount() {
-  try {
-    const db = await getDB();
-    if (!db) return 0;
+  return (await getAllPhotos(Infinity)).length;
+}
 
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.count();
+export async function hasPhotosMatching(matchesTarget) {
+  return (await getAllPhotos(Infinity)).some(p => matchesTarget(String(p.targetId)));
+}
 
-      req.onsuccess = (e) => resolve(e.target.result || 0);
-      req.onerror = () => resolve(0);
-    });
-  } catch {
-    return 0;
-  }
+/** Çıkışta: görünen fotoğrafları bu hesabın gizli alanına taşır. */
+export async function stashPhotos(uid) {
+  if (!uid) return false;
+  return changeRecords(all => ({ puts: all.filter(p => !p.stashUid).map(p => ({ ...p, stashUid: String(uid) })) }));
+}
+
+// Kesin uid bilinmediğinde fotoğraflar küçük harfli sahip anahtarıyla saklanabilir (gv_data_owner_key).
+const isStashOf = (p, uid) => Boolean(p.stashUid) && (p.stashUid === String(uid) || p.stashUid === String(uid).toLowerCase());
+
+/** Girişte: yalnızca bu hesabın gizli fotoğraflarını geri getirir. Tekrar çağrılması güvenlidir. */
+export async function restorePhotos(uid) {
+  if (!uid) return false;
+  return changeRecords(all => ({
+    puts: all.filter(p => isStashOf(p, uid)).map(p => {
+      const visible = { ...p };
+      delete visible.stashUid;
+      return visible;
+    })
+  }));
+}
+
+/** Hesap silmede: bu hesabın gizli fotoğraflarını kalıcı olarak siler. */
+export async function deleteStashedPhotos(uid) {
+  if (!uid) return false;
+  return changeRecords(all => ({ deleteIds: all.filter(p => isStashOf(p, uid)).map(p => p.id) }));
 }
 
 /**
- * Deletes all photos stored in the database.
+ * Deletes all visible photos. Other accounts' stashed photos are kept.
  */
 export async function deleteAllPhotos() {
-  try {
-    const db = await getDB();
-    if (!db) return false;
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.clear();
-      req.onsuccess = () => resolve(true);
-      req.onerror = (e) => { console.error('Error clearing photos:', e); resolve(false); };
-    });
-  } catch (err) {
-    console.error('Error in deleteAllPhotos:', err);
-    return false;
-  }
+  return changeRecords(all => ({ deleteIds: all.filter(p => !p.stashUid).map(p => p.id) }));
 }

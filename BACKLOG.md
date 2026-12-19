@@ -3,7 +3,9 @@
 Öncelik: **P0** acil/kırık · **P1** önemli · **P2** iyileştirme. Biten maddeyi `[x]` yapıp `STATE.md` → Son Değişiklikler'e taşı, sonra buradan sil.
 
 ## P0
-- Şu an açık P0 görev yok.
+- [ ] `[Geliştirici]` Veri kaybı onarımlarını gerçek test hesabıyla iki cihazda dene, sonra `git push`.
+- [ ] `[Geliştirici / Kullanıcı]` Daha önce kendiliğinden yayınlanmış özel notları `community_reviews` içinde kontrol et ve temizle.
+- [ ] `[Geliştirici]` Kalanlar: 500 kayıt / belge sınırı; eski uygulama sürümü silinenleri geri yazabilir. Diğer bulgular: yerel `inceleme/ONCELIK-LISTESI.md` (Sıra 2+).
 
 ## P1
 - [ ] `[Yayınlayıcı]` **Roamo v3.8 Mağaza Yayını (195+ Ülke Küresel Pasaport Vize Desteği & Pasaport Seçici):** Apple & Huawei v3.7 incelemeleri tamamlanınca `build.gradle` (`vc 25`, `3.8`) + `deploy-ios.yml` (`3.8`) sürümünü artırıp imzalı Android AAB/APK + iOS CI ile 3 mağazayı ve Genel Müdürlük (`hq.mjs gonder`) portföyünü güncelle.

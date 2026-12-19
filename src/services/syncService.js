@@ -4,6 +4,7 @@ import {
   doc,
   setDoc,
   getDoc,
+  runTransaction,
   deleteDoc,
   collection,
   getDocs,
@@ -91,6 +92,7 @@ let syncStatus = navigator.onLine ? 'synced' : 'offline';
 let lastSyncTime = null;
 let lastSyncError = null;
 let syncTimeout = null;
+let sessionEpoch = 0;
 const statusListeners = new Set();
 
 export function getSyncStatus() {
@@ -103,11 +105,14 @@ export function getSyncStatus() {
   };
 }
 
+// Called when local travel data is being reset: an in-flight sync must no longer touch local storage.
 export function cancelPendingCloudSync() {
   if (syncTimeout) {
     clearTimeout(syncTimeout);
     syncTimeout = null;
   }
+  clearRetry();
+  sessionEpoch += 1;
 }
 
 export function onSyncStatusChange(callback) {
@@ -141,6 +146,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('offline', () => {
     notifyStatus('offline');
   });
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    // Send pending edits when backgrounded, pick up other devices' edits when foregrounded
+    document.addEventListener('visibilitychange', () => {
+      queueCloudSync(true);
+    });
+  }
 }
 
 /**
@@ -188,8 +199,14 @@ export function getLocalDataPayload() {
   let cityNotes = {};
   let customRoutes = [];
   let unlockedAchievements = [];
+  let savedFriends = [];
+  let visaOverrides = {};
+  let visaData = {};
 
   try {
+    try { savedFriends = JSON.parse(localStorage.getItem('gittigim_yerler_saved_friends_v1') || '[]'); } catch { savedFriends = []; }
+    try { visaOverrides = JSON.parse(localStorage.getItem('gv_visa_overrides') || '{}'); } catch { visaOverrides = {}; }
+    try { visaData = JSON.parse(localStorage.getItem('gv_visa_data') || '{}'); } catch { visaData = {}; }
     try { worldVisits = JSON.parse(localStorage.getItem('gittigim_yerler_world_v2') || '{}'); } catch { worldVisits = {}; }
     try { turkeyVisits = JSON.parse(localStorage.getItem('gittigim_yerler_turkey_v2') || '{}'); } catch { turkeyVisits = {}; }
     try { worldCities = JSON.parse(localStorage.getItem('gittigim_yerler_cities_v2') || '[]'); } catch { worldCities = []; }
@@ -284,7 +301,7 @@ export function getLocalDataPayload() {
     },
     worldVisits,
     turkeyVisits,
-    worldCities,
+    worldCities: dedupeWorldCities(worldCities),
     userVisas,
     userPlaces,
     notes,
@@ -293,13 +310,513 @@ export function getLocalDataPayload() {
     airlines,
     aircraft,
     unlockedAchievements,
+    savedFriends,
+    visaOverrides,
+    visaData,
     clientUpdatedAt: new Date().toISOString()
   };
 }
 
+// ─── Merge logic (pure) ──────────────────────────────────────────────────────
+// Every sync is a three-way merge: base = last state acknowledged by the server for this uid,
+// local = this device, cloud = server. A field/entry that differs from base on this device is a
+// pending local change (deletions included) and wins; anything else follows the cloud.
+// The base is persisted, so pending changes survive restarts and offline periods.
+const SYNC_BASE_KEY = 'gv_sync_base_v1';
+const MAX_FRIENDS_BYTES = 200 * 1024; // keeps the user doc below Firestore's 1 MB limit
+
+const lower = (v) => String(v || '').trim().toLowerCase();
+const isPlainObject = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+
+const itemKeys = {
+  worldCities: (c) => typeof c === 'string' ? lower(c) : `${lower(c?.countryCode || c?.country)}|${lower(c?.cityName || c?.name)}`,
+  userVisas: (v) => v?.id || `${v?.countryCode || v?.issuingCountry || v?.country || ''}_${v?.visaType || v?.type || ''}`,
+  customRoutes: (r) => r?.id || `${r?.from || ''}_${r?.to || ''}_${r?.date || ''}`,
+  savedFriends: (f) => lower(f?.username) || String(f?.id || JSON.stringify(f)),
+  unlockedAchievements: (a) => String(a)
+};
+
+const SYNC_FIELDS = {
+  worldVisits: { key: 'gittigim_yerler_world_v2', type: 'map', clean: sanitizeVisits },
+  turkeyVisits: { key: 'gittigim_yerler_turkey_v2', type: 'map', clean: sanitizeVisits },
+  worldCities: { key: 'gittigim_yerler_cities_v2', type: 'list' },
+  userVisas: { key: 'gv_user_visas_v1', type: 'list' },
+  visaData: { key: 'gv_visa_data', type: 'map' },
+  visaOverrides: { key: 'gv_visa_overrides', type: 'map' },
+  userPlaces: { key: 'gittigim_yerler_user_places_v1', type: 'map' },
+  notes: { key: 'gittigim_yerler_country_notes_v1', type: 'map', clean: stripAutoNotes },
+  ratings: { key: 'gittigim_yerler_country_ratings_v1', type: 'map' },
+  cityNotes: { key: 'gv_city_notes', type: 'map' },
+  customRoutes: { key: 'gv_custom_routes', type: 'routes' },
+  savedFriends: { key: 'gittigim_yerler_saved_friends_v1', type: 'list' },
+  unlockedAchievements: { key: 'gv_unlocked_achievements', type: 'list' },
+  airlines: { key: 'gittigim_yerler_airlines_v1', type: 'map' },
+  aircraft: { key: 'gittigim_yerler_aircraft_v1', type: 'map' },
+  bucketRanks: { key: 'gittigim_yerler_bucket_ranks_v1', type: 'ordered' },
+  upcomingTrip: { key: 'gv_upcoming_trip', type: 'object' },
+  homeCountry: { key: 'gv_home_country', type: 'string' },
+  passportType: { key: 'gv_passport_type', type: 'string' },
+  // Stored inside gv_profile
+  displayName: { profileKey: 'username', type: 'string' },
+  avatar: { profileKey: 'avatar', type: 'string' },
+  photoUrl: { profileKey: 'photoUrl', type: 'string' },
+  bio: { profileKey: 'bio', type: 'string' }
+};
+
+function stripAutoNotes(notes) {
+  return Object.fromEntries(Object.entries(notes).filter(([, v]) => !isAutoGeneratedNote(v)));
+}
+
+function dedupeList(list, keyOf) {
+  const map = new Map();
+  for (const item of list) {
+    if (item === null || item === undefined) continue;
+    const key = keyOf(item);
+    const prev = map.get(key);
+    if (prev === undefined) {
+      map.set(key, item);
+    } else if (isPlainObject(prev) && isPlainObject(item)) {
+      // keep the first entry, fill its empty fields from the duplicate
+      const filled = Object.fromEntries(Object.entries(prev).filter(([, v]) => v !== '' && v !== null));
+      map.set(key, { ...prev, ...item, ...filled });
+    }
+  }
+  return map;
+}
+
+export function dedupeWorldCities(cities) {
+  return Array.isArray(cities) ? Array.from(dedupeList(cities, itemKeys.worldCities).values()) : [];
+}
+
+/** Repairs an already duplicated local city list (works offline). */
+export function repairLocalWorldCities() {
+  try {
+    const list = JSON.parse(localStorage.getItem(SYNC_FIELDS.worldCities.key) || '[]');
+    const clean = dedupeWorldCities(list);
+    if (Array.isArray(list) && clean.length !== list.length) {
+      localStorage.setItem(SYNC_FIELDS.worldCities.key, JSON.stringify(clean));
+    }
+  } catch {}
+}
+
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length &&
+    keys.every(k => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]));
+}
+
+// Profile photos can be large data URLs: the base only keeps a fingerprint (idempotent).
+function toBaseForm(name, value) {
+  if (name !== 'photoUrl' || typeof value !== 'string' || value.length <= 100) return value;
+  let hash = 5381;
+  for (let i = 0; i < value.length; i++) hash = ((hash * 33) ^ value.charCodeAt(i)) >>> 0;
+  return `fp:${value.length}:${hash}`;
+}
+
+function isKeyedObject(v) {
+  return isPlainObject(v) && Object.keys(v).length > 0;
+}
+
+/** Entry-wise view of a collection field, or null when the field is compared as a whole. */
+function asEntries(name, value, asObject) {
+  const type = SYNC_FIELDS[name].type;
+  if (value === undefined) return undefined;
+  if (type === 'map' || (type === 'routes' && asObject)) return new Map(Object.entries(isPlainObject(value) ? value : {}));
+  if (type === 'list' || type === 'routes') return dedupeList(Array.isArray(value) ? value : [], itemKeys[name]);
+  return null;
+}
+
+function sameValue(name, a, b) {
+  if (a === undefined || b === undefined) return a === b;
+  const asObject = isKeyedObject(a) || isKeyedObject(b);
+  const ea = asEntries(name, a, asObject);
+  if (ea === null) return deepEqual(toBaseForm(name, a), toBaseForm(name, b));
+  const eb = asEntries(name, b, asObject);
+  return ea.size === eb.size && [...ea].every(([k, v]) => eb.has(k) && deepEqual(v, eb.get(k)));
+}
+
+function mergeValue(name, base, local, cloud) {
+  if (local === undefined) return cloud; // unreadable local copy
+  if (cloud === undefined) return local; // cloud doc never had this field: nothing was deleted
+  const asObject = isKeyedObject(local) || isKeyedObject(cloud);
+  const localEntries = asEntries(name, local, asObject);
+  if (localEntries === null) {
+    if (base === undefined) {
+      const empty = cloud === null || cloud === '' || (Array.isArray(cloud) && cloud.length === 0);
+      return empty ? local : cloud;
+    }
+    return deepEqual(toBaseForm(name, local), toBaseForm(name, base)) ? cloud : local;
+  }
+  const cloudEntries = asEntries(name, cloud, asObject);
+  const baseEntries = asEntries(name, base, asObject);
+  const keys = new Set([...localEntries.keys(), ...cloudEntries.keys()]);
+  const result = [];
+  for (const k of keys) {
+    let value;
+    if (!baseEntries) {
+      // First sync on this device (or guest -> new account): union, local wins
+      value = localEntries.has(k) ? localEntries.get(k) : cloudEntries.get(k);
+    } else {
+      const changedHere = !deepEqual(localEntries.get(k), baseEntries.get(k));
+      value = changedHere ? localEntries.get(k) : cloudEntries.get(k);
+    }
+    if (value !== undefined) result.push([k, value]);
+  }
+  const type = SYNC_FIELDS[name].type;
+  return (type === 'map' || (type === 'routes' && asObject)) ? Object.fromEntries(result) : result.map(([, v]) => v);
+}
+
+export function mergeSyncData(base, local, cloud) {
+  const merged = {};
+  for (const name of Object.keys(SYNC_FIELDS)) {
+    const value = mergeValue(name, base?.[name], local?.[name], cloud?.[name]);
+    if (value !== undefined) merged[name] = value;
+  }
+  return merged;
+}
+
+function normalizeValue(name, value) {
+  const { type, clean } = SYNC_FIELDS[name];
+  let ok;
+  if (type === 'map') ok = isPlainObject(value);
+  else if (type === 'list' || type === 'ordered') ok = Array.isArray(value);
+  else if (type === 'routes') ok = Array.isArray(value) || isPlainObject(value);
+  else if (type === 'object') ok = value === null || isPlainObject(value);
+  else ok = value === null || typeof value === 'string';
+  if (!ok) return undefined;
+  if (name === 'worldCities') return dedupeWorldCities(value);
+  return clean ? clean(value) : value;
+}
+
+export function normalizeCloudData(data) {
+  const out = {};
+  if (!data) return out;
+  for (const name of Object.keys(SYNC_FIELDS)) {
+    const value = normalizeValue(name, data[name]);
+    if (value !== undefined) out[name] = value;
+  }
+  // Legacy documents kept the visa list under visaData
+  if (out.userVisas === undefined && Array.isArray(data.visaData)) out.userVisas = data.visaData;
+  return out;
+}
+
+function readProfile() {
+  try {
+    return JSON.parse(localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile') || 'null') || {};
+  } catch {
+    return {};
+  }
+}
+
+function readLocalSnapshot() {
+  const out = {};
+  const profile = readProfile();
+  for (const [name, field] of Object.entries(SYNC_FIELDS)) {
+    if (field.profileKey) {
+      out[name] = profile[field.profileKey] || null;
+      continue;
+    }
+    const raw = localStorage.getItem(field.key);
+    let value;
+    if (raw === null || raw === undefined) {
+      if (field.type === 'map') value = {};
+      else value = (field.type === 'object' || field.type === 'string') ? null : [];
+    } else if (field.type === 'string') {
+      value = raw;
+    } else {
+      try { value = JSON.parse(raw); } catch { continue; }
+    }
+    value = normalizeValue(name, value);
+    if (value !== undefined) out[name] = value;
+  }
+  return out;
+}
+
+/** Writes merged values to local storage. Returns changed and failed field names. */
+function applyToLocal(merged, current) {
+  const changed = [];
+  const failed = [];
+  const profile = readProfile();
+  let profileChanged = false;
+  for (const [name, value] of Object.entries(merged)) {
+    const field = SYNC_FIELDS[name];
+    let dirty = !sameValue(name, current[name], value);
+    if (name === 'worldCities') {
+      try { dirty = dirty || JSON.parse(localStorage.getItem(field.key) || '[]').length !== value.length; } catch { dirty = true; }
+    }
+    if (!dirty) continue;
+    if (field.profileKey) {
+      if (value) profile[field.profileKey] = value;
+      else if (name === 'photoUrl' || name === 'bio') delete profile[field.profileKey];
+      else continue;
+      profileChanged = true;
+    } else {
+      try {
+        if (value === null) localStorage.removeItem(field.key);
+        else localStorage.setItem(field.key, field.type === 'string' ? value : JSON.stringify(value));
+      } catch (e) {
+        console.warn('Storage write failed:', e);
+        failed.push(name);
+        continue;
+      }
+    }
+    changed.push(name);
+  }
+  // Never create a profile here: that would look like a signed-in session
+  if (profileChanged && (localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile'))) {
+    try {
+      const store = localStorage.getItem('gv_profile') ? localStorage : sessionStorage;
+      store.setItem('gv_profile', JSON.stringify(profile));
+    } catch (e) {
+      console.warn('Storage write failed:', e);
+      failed.push('displayName', 'avatar', 'photoUrl', 'bio');
+    }
+  }
+  return { changed, failed };
+}
+
+function loadSyncBase(uid) {
+  try {
+    const state = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null');
+    return state && state.uid === uid ? state.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSyncBase(uid, data) {
+  const slim = { ...data };
+  if (slim.photoUrl !== undefined) slim.photoUrl = toBaseForm('photoUrl', slim.photoUrl);
+  try {
+    localStorage.setItem(SYNC_BASE_KEY, JSON.stringify({ uid, data: slim }));
+  } catch {
+    // A stale base is dangerous, a missing one only means "union on next sync"
+    try { localStorage.removeItem(SYNC_BASE_KEY); } catch {}
+  }
+}
+
+/** Forget what was synced. Must be called whenever local data is discarded for an owner change. */
+export function clearSyncState() {
+  sessionEpoch += 1;
+  try { localStorage.removeItem(SYNC_BASE_KEY); } catch {}
+}
+
+/** Local data may only be uploaded to the account it belongs to. */
+export function isLocalDataOwnedBy(uid, { ownerKey, email, profile } = {}) {
+  const owner = lower(ownerKey);
+  if (!uid || !owner || owner === '__guest__' || profile?.isGuest) return false;
+  if (owner === lower(uid) || (email && owner === lower(email))) return true;
+  // Very old profiles have no uid: trust the username key only if the signed-in e-mail is the profile's e-mail
+  if (profile && !profile.uid && email && lower(profile.email) === lower(email) && owner === lower(profile.username)) return true;
+  // Keys written by older versions (email / username of the same profile)
+  return profile?.uid === uid && (owner === lower(profile.email) || owner === lower(profile.username));
+}
+
+/**
+ * One atomic read-merge-write. runTx(fn) runs fn({ get, set }) as a server transaction, so nothing
+ * is ever written unless the cloud doc was just read (a missing doc counts), and it fails offline
+ * instead of queueing stale data. Resolves only after the server acknowledged.
+ */
+export async function reconcileWithCloud(uid, runTx, { isStale = () => false } = {}) {
+  let result = null;
+  await runTx(async ({ get, set }) => {
+    const snap = await get();
+    const data = snap.exists() ? snap.data() : null;
+    if (isStale()) throw new Error('SYNC_SESSION_CHANGED');
+    const owner = data?.userId || data?.uid;
+    // Old "user_..." owner values may remain inside users/{uid}; only reject a different real UID
+    if (owner && owner !== uid && !String(owner).startsWith('user_')) {
+      throw new Error('FOREIGN_CLOUD_DOC');
+    }
+
+    const sent = readLocalSnapshot();
+    const base = loadSyncBase(uid);
+    const cloud = normalizeCloudData(data);
+    const merged = mergeSyncData(base, sent, cloud);
+    const omitted = [];
+    if (merged.savedFriends && JSON.stringify(merged.savedFriends).length > MAX_FRIENDS_BYTES) {
+      omitted.push('savedFriends');
+    }
+
+    const needsWrite = !data ||
+      Object.keys(merged).some(name => !omitted.includes(name) && !sameValue(name, merged[name], cloud[name])) ||
+      (Array.isArray(data.worldCities) && data.worldCities.length !== merged.worldCities?.length);
+
+    if (needsWrite) {
+      const payload = getLocalDataPayload();
+      const displayName = merged.displayName || payload.displayName;
+      const username = displayName.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const visited = (m) => Object.keys(m || {}).filter(k => !k.includes('::') && m[k]?.status === 'visited').length;
+      const docData = {
+        ...merged,
+        userId: uid,
+        username,
+        username_lowercase: username,
+        displayName,
+        avatar: merged.avatar || payload.avatar,
+        stats: {
+          worldCountryCount: visited(merged.worldVisits),
+          turkeyCount: visited(merged.turkeyVisits),
+          worldCityCount: merged.worldCities?.length || 0,
+          visasCount: merged.userVisas?.length || 0
+        },
+        clientUpdatedAt: payload.clientUpdatedAt,
+        serverUpdatedAt: serverTimestamp()
+      };
+      if (payload.email) docData.email = payload.email;
+      for (const name of omitted) delete docData[name];
+      const clean = stripUndefinedDeep(docData);
+      // mergeFields replaces whole top-level fields (deleted map keys stay deleted)
+      // and leaves fields this client does not send untouched.
+      set(clean, { mergeFields: Object.keys(clean) });
+    }
+    result = { data, sent, base, merged, omitted, wrote: needsWrite };
+  });
+
+  if (isStale()) return { ...result, applied: false, changed: [] };
+
+  // Edits made while the request was in flight stay pending
+  const { sent, base, merged, omitted } = result;
+  const current = readLocalSnapshot();
+  const { changed, failed } = applyToLocal(mergeSyncData(sent, current, merged), current);
+  const nextBase = { ...merged };
+  for (const name of [...omitted, ...failed]) nextBase[name] = base?.[name];
+  saveSyncBase(uid, nextBase);
+  return { ...result, applied: true, changed };
+}
+
+// ─── Sync runner ─────────────────────────────────────────────────────────────
+const RETRY_DELAYS = [5000, 15000, 60000, 300000];
+let retryTimer = null;
+let retryCount = 0;
+let syncChain = Promise.resolve();
+let syncBlocked = false;
+let directoryDoneFor = null;
+
+function clearRetry() {
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+}
+
+function scheduleRetry() {
+  if (retryTimer || retryCount >= RETRY_DELAYS.length) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    runSync();
+  }, RETRY_DELAYS[retryCount++]);
+}
+
+// Also registers the username directory entry (isolated: can never fail the data sync)
+async function updateUsernameDirectory(uid) {
+  try {
+    const payload = getLocalDataPayload();
+    const cleanUserLower = payload.username;
+    if (!cleanUserLower) return;
+    const usernameRef = doc(db, 'usernames', cleanUserLower);
+    try {
+      const existing = await getDoc(usernameRef);
+      const ownerUid = existing.exists() ? existing.data()?.uid : null;
+      if (ownerUid && ownerUid !== uid && ownerUid !== ('user_' + cleanUserLower)) return;
+    } catch {}
+    let authProvider = 'password';
+    const rawProvider = auth?.currentUser?.providerData?.[0]?.providerId || '';
+    if (rawProvider.includes('google')) authProvider = 'google';
+    else if (rawProvider.includes('apple')) authProvider = 'apple';
+    const emailHint = maskEmailHint(auth?.currentUser?.email || payload.email || '');
+
+    await setDoc(usernameRef, stripUndefinedDeep({
+      uid,
+      username: cleanUserLower,
+      displayName: payload.displayName || payload.username,
+      avatar: payload.avatar,
+      photoUrl: payload.photoUrl,
+      stats: payload.stats,
+      authProvider,
+      emailHint: emailHint || null,
+      updatedAt: serverTimestamp()
+    }), { merge: true });
+  } catch (uErr) {
+    console.warn('Username directory sync warning (non-fatal):', uErr);
+  }
+}
+
+async function syncOnce() {
+  if (typeof auth?.authStateReady === 'function') {
+    try { await auth.authStateReady(); } catch {}
+  }
+  const userDocId = getCurrentUserIdentifier();
+  if (!userDocId || syncBlocked) {
+    // Not logged in yet or guest: local storage remains active
+    notifyStatus('local');
+    return { ok: false };
+  }
+  const uid = auth?.currentUser?.uid;
+  const ownsData = () => isLocalDataOwnedBy(uid, {
+    ownerKey: localStorage.getItem('gv_data_owner_key'),
+    email: auth?.currentUser?.email,
+    profile: readProfile()
+  });
+  if (!uid || !ownsData()) {
+    // No Firebase session, or local data is mid-switch / belongs to someone else
+    console.info('Cloud sync deferred: no Firebase Auth session for the local data.');
+    notifyStatus('local');
+    return { ok: false };
+  }
+  if (!navigator.onLine) {
+    notifyStatus('offline');
+    return { ok: false };
+  }
+  notifyStatus('syncing');
+
+  const epoch = sessionEpoch;
+  const isStale = () => epoch !== sessionEpoch || auth?.currentUser?.uid !== uid || !ownsData();
+  try {
+    const userRef = doc(db, 'users', uid);
+    const runTx = (fn) => runTransaction(db, (tx) => fn({
+      get: () => tx.get(userRef),
+      set: (data, options) => tx.set(userRef, data, options)
+    }));
+    const res = await withCloudTimeout(reconcileWithCloud(uid, runTx, { isStale }), 20000);
+    if (!res.applied) return { ok: false };
+    retryCount = 0;
+    clearRetry();
+
+    if (res.changed.length > 0) {
+      silenceAndHydrateUnlockedAchievements();
+      if (typeof window !== 'undefined') (window.__refreshMapVisuals || window.__refreshMapStats)?.();
+    }
+    if (res.wrote || directoryDoneFor !== uid) {
+      directoryDoneFor = uid;
+      updateUsernameDirectory(uid);
+    }
+    notifyStatus(navigator.onLine ? 'synced' : 'offline');
+    return { ok: true, data: res.data, merged: res.merged };
+  } catch (err) {
+    console.warn('Cloud sync error (local changes kept, will retry):', err);
+    if (!navigator.onLine) {
+      notifyStatus('offline');
+    } else {
+      notifyStatus('error', err?.message || String(err));
+      if (epoch === sessionEpoch) scheduleRetry();
+    }
+    return { ok: false };
+  }
+}
+
+// Syncs never overlap
+function runSync() {
+  const next = syncChain.then(syncOnce);
+  syncChain = next.catch(() => {});
+  return next;
+}
+
 /**
  * Debounced queue function to sync data to Firestore.
- * Automatically handles offline writes (Firestore caches into IndexedDB).
  */
 export function queueCloudSync(force = false) {
   if (syncTimeout) {
@@ -307,358 +824,71 @@ export function queueCloudSync(force = false) {
     syncTimeout = null;
   }
 
-  const doSync = async () => {
-    if (typeof auth?.authStateReady === 'function') {
-      try { await auth.authStateReady(); } catch {}
-    }
-    const userDocId = getCurrentUserIdentifier();
-    if (!userDocId) {
-      // User is not logged in yet or guest, local storage remains active
-      notifyStatus('local');
-      return;
-    }
-
-    // Check if user is authenticated with Firebase Auth
-    const isFirebaseAuthed = Boolean(auth?.currentUser);
-    if (!isFirebaseAuthed) {
-      // User is operating with a local profile without an active Firebase Auth session.
-      // Data is safely stored in localStorage. Defer cloud write without throwing error.
-      console.info('Cloud sync deferred: Local profile active, no Firebase Auth session.');
-      notifyStatus('local');
-      return;
-    }
-
-    if (!navigator.onLine) {
-      notifyStatus('offline');
-      return;
-    } else {
-      notifyStatus('syncing');
-    }
-
-    try {
-      const payload = getLocalDataPayload();
-      const userRef = doc(db, 'users', userDocId);
-
-      // Full overwrite (so deleted map keys don't resurrect) ONLY after this user's cloud doc was hydrated this session;
-      // otherwise merge to avoid wiping cloud data with an empty/partial local state.
-      const cleanUserLower = payload.username ? payload.username.trim().toLowerCase() : '';
-      const docData = {
-        ...payload,
-        userId: userDocId,
-        username_lowercase: cleanUserLower,
-        serverUpdatedAt: serverTimestamp()
-      };
-      const cleanedDocData = stripUndefinedDeep(docData);
-
-      await setDoc(userRef, cleanedDocData, { merge: true });
-
-      // Also register or update username directory for global friend searches (in isolated try/catch so it can never fail user data sync)
-      if (cleanUserLower) {
-        try {
-          const usernameRef = doc(db, 'usernames', cleanUserLower);
-          let canClaimUsername = true;
-          try {
-            const existingUsernameSnap = await getDoc(usernameRef);
-            if (existingUsernameSnap.exists()) {
-              const ownerUid = existingUsernameSnap.data()?.uid;
-              if (ownerUid && ownerUid !== userDocId && ownerUid !== ('user_' + cleanUserLower)) {
-                canClaimUsername = false;
-              }
-            }
-          } catch {}
-          if (canClaimUsername) {
-            let authProvider = 'password';
-            const rawProvider = auth?.currentUser?.providerData?.[0]?.providerId || '';
-            if (rawProvider.includes('google')) authProvider = 'google';
-            else if (rawProvider.includes('apple')) authProvider = 'apple';
-            else if (rawProvider.includes('password')) authProvider = 'password';
-
-            const rawEmail = auth?.currentUser?.email || (typeof payload?.email === 'string' ? payload.email : '');
-            const emailHint = maskEmailHint(rawEmail);
-
-            await setDoc(usernameRef, stripUndefinedDeep({
-              uid: userDocId,
-              username: cleanUserLower,
-              displayName: payload.displayName || payload.username,
-              avatar: payload.avatar,
-              photoUrl: payload.photoUrl,
-              stats: payload.stats,
-              authProvider,
-              emailHint: emailHint || null,
-              updatedAt: serverTimestamp()
-            }), { merge: true });
-          }
-        } catch (uErr) {
-          console.warn('Username directory sync warning (non-fatal):', uErr);
-        }
-      }
-
-      if (navigator.onLine) {
-        notifyStatus('synced');
-      } else {
-        notifyStatus('offline');
-      }
-    } catch (err) {
-      console.warn('Cloud sync error (stored in offline cache if available):', err);
-      const errMsg = err?.message || String(err);
-      if (!navigator.onLine) {
-        notifyStatus('offline');
-      } else {
-        notifyStatus('error', errMsg);
-      }
-    }
-  };
-
   if (force) {
-    return doSync();
+    return runSync().then(r => r.ok);
   }
 
   // 1200ms debounce to prevent burst network queries during rapid clicks
-  syncTimeout = setTimeout(doSync, 1200);
+  syncTimeout = setTimeout(runSync, 1200);
 }
 
 /**
- * Fetch cloud data for user and merge into LocalStorage
+ * Send pending local changes now. True only if the server acknowledged them
+ * (or there is nothing to send for a guest); false on offline, error or timeout.
  */
-export async function fetchAndMergeUserDataFromCloud(userIdOrUsername = null) {
+export async function flushCloudSync(timeoutMs = 8000) {
+  if (syncTimeout) {
+    clearTimeout(syncTimeout);
+    syncTimeout = null;
+  }
+  try {
+    return await withCloudTimeout((async () => {
+      if (typeof auth?.authStateReady === 'function') {
+        try { await auth.authStateReady(); } catch {}
+      }
+      if (!getCurrentUserIdentifier()) return true;
+      return (await runSync()).ok;
+    })(), timeoutMs);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fetch cloud data for the signed-in user and merge it with LocalStorage
+ */
+export async function fetchAndMergeUserDataFromCloud() {
   if (typeof auth?.authStateReady === 'function') {
     try { await auth.authStateReady(); } catch {}
   }
-  const authUid = auth?.currentUser?.uid || null;
   // Güvenlik kalkanı: Kullanıcı gerçek bir Firebase oturumu açmamışsa bulut dokümanı çekme
-  if (!authUid) {
+  if (!auth?.currentUser?.uid) {
     return null;
   }
-  const candidateIds = [authUid];
 
   try {
-    notifyStatus('syncing');
-    let data = null;
-    let hadReadError = false;
+    const res = await runSync();
+    const data = res.data;
+    if (!res.ok || !data) return null;
 
-    // 1. Check candidate user document IDs in priority order
-    for (const cid of candidateIds) {
-      try {
-        const snap = await getDoc(doc(db, 'users', cid));
-        if (snap.exists()) {
-          data = snap.data();
-          break;
-        }
-      } catch {
-        hadReadError = true;
-      }
-    }
-
-    // Security guard: Ensure cloud document strictly matches the active Firebase Auth UID
-    if (data && authUid) {
-      const docOwner = data.userId || data.uid;
-      if (docOwner && docOwner !== authUid) {
-        // Eski user_ ön ekli docOwner (ör. user_ahmet) users/{authUid} içinde kalmış olabilir,
-        // users/{authUid} dokümanı zaten authUid'ye aittir. Yalnızca farklı bir gerçek Firebase UID varsa reddet.
-        if (String(docOwner).startsWith('user_')) {
-          // Kabul et, reddetme!
-        } else {
-          console.warn('Security guard: Cloud document owner mismatch, ignoring foreign data.');
-          data = null;
-        }
-      }
-    }
-
-    if (data) {
-      // Merge into local storage
-      if (data.worldVisits && typeof data.worldVisits === 'object') {
-        const localWorld = JSON.parse(localStorage.getItem('gittigim_yerler_world_v2') || '{}');
-        const mergedWorld = sanitizeVisits({ ...data.worldVisits, ...localWorld });
-        try { localStorage.setItem('gittigim_yerler_world_v2', JSON.stringify(mergedWorld)); } catch(e) { console.warn('Storage write failed:', e); }
-      }
-
-      if (data.turkeyVisits && typeof data.turkeyVisits === 'object') {
-        const localTR = JSON.parse(localStorage.getItem('gittigim_yerler_turkey_v2') || '{}');
-        const mergedTR = sanitizeVisits({ ...data.turkeyVisits, ...localTR });
-        try { localStorage.setItem('gittigim_yerler_turkey_v2', JSON.stringify(mergedTR)); } catch(e) { console.warn('Storage write failed:', e); }
-      }
-
-      if (Array.isArray(data.worldCities)) {
-        const localCities = JSON.parse(localStorage.getItem('gittigim_yerler_cities_v2') || '[]');
-        const mergedCities = Array.from(new Set([...data.worldCities, ...(Array.isArray(localCities) ? localCities : [])]));
-        try { localStorage.setItem('gittigim_yerler_cities_v2', JSON.stringify(mergedCities)); } catch(e) { console.warn('Storage write failed:', e); }
-      }
-
-      // User Visas & visaData: Yerel vizeler ile bulut vizelerini birleştir (çevrimdışı eklenenler kaybolmasın)
-      const cloudVisas = Array.isArray(data.userVisas) ? data.userVisas : (Array.isArray(data.visaData) ? data.visaData : []);
-      let localVisas = [];
-      try {
-        const rawLocal = localStorage.getItem('gv_user_visas_v1');
-        if (rawLocal) localVisas = JSON.parse(rawLocal);
-      } catch {}
-      if (!Array.isArray(localVisas)) localVisas = [];
-
-      const visasMap = new Map();
-      cloudVisas.forEach(v => {
-        if (v && typeof v === 'object') {
-          const key = v.id || `${v.countryCode || v.issuingCountry || v.country || ''}_${v.visaType || v.type || ''}`;
-          visasMap.set(key, v);
-        }
+    // Silence achievements for cloud-synced data so old ones never trigger unlock toasts on login
+    silenceAndHydrateUnlockedAchievements();
+    try {
+      const granted = grantLegacyFounderAchievementsIfEligible({
+        authUser: auth?.currentUser || null,
+        cloudUserData: data
       });
-      localVisas.forEach(v => {
-        if (v && typeof v === 'object') {
-          const key = v.id || `${v.countryCode || v.issuingCountry || v.country || ''}_${v.visaType || v.type || ''}`;
-          if (visasMap.has(key)) {
-            visasMap.set(key, { ...visasMap.get(key), ...v });
-          } else {
-            visasMap.set(key, v);
-          }
-        }
-      });
-      const mergedVisas = Array.from(visasMap.values());
-      try {
-        localStorage.setItem('gv_user_visas_v1', JSON.stringify(mergedVisas));
-      } catch(e) { console.warn('Storage write failed:', e); }
-
-      if (data.visaData && typeof data.visaData === 'object' && !Array.isArray(data.visaData)) {
-        let localVisaObj = {};
-        try { localVisaObj = JSON.parse(localStorage.getItem('gv_visa_data') || '{}'); } catch {}
-        const mergedVisaObj = { ...data.visaData, ...(typeof localVisaObj === 'object' ? localVisaObj : {}) };
-        try { localStorage.setItem('gv_visa_data', JSON.stringify(mergedVisaObj)); } catch {}
+      if (granted) silenceAndHydrateUnlockedAchievements();
+      const cloudUnlockedSet = new Set(Array.isArray(data.unlockedAchievements) ? data.unlockedAchievements : []);
+      const localUnlocked = new Set(readLocalSnapshot().unlockedAchievements || []);
+      const localHasAllLegacy = LEGACY_FEEDBACK_ACHIEVEMENT_IDS.every(id => localUnlocked.has(id));
+      const cloudMissingLegacy = LEGACY_FEEDBACK_ACHIEVEMENT_IDS.some(id => !cloudUnlockedSet.has(id));
+      if (granted || (localHasAllLegacy && cloudMissingLegacy)) {
+        queueCloudSync(true);
       }
+    } catch {}
 
-      // Visa Overrides
-      const cloudVisaOverrides = (data.visaOverrides && typeof data.visaOverrides === 'object') ? data.visaOverrides : {};
-      let localVisaOverrides = {};
-      try { localVisaOverrides = JSON.parse(localStorage.getItem('gv_visa_overrides') || '{}'); } catch {}
-      const mergedVisaOverrides = { ...cloudVisaOverrides, ...(typeof localVisaOverrides === 'object' ? localVisaOverrides : {}) };
-      try {
-        localStorage.setItem('gv_visa_overrides', JSON.stringify(mergedVisaOverrides));
-      } catch(e) {}
-
-      // Passport Type
-      if (data.passportType && typeof data.passportType === 'string') {
-        try { localStorage.setItem('gv_passport_type', data.passportType); } catch {}
-      } else {
-        try { localStorage.setItem('gv_passport_type', 'bordo'); } catch {}
-      }
-
-      // Upcoming Trip
-      if (data.upcomingTrip && typeof data.upcomingTrip === 'object') {
-        try { localStorage.setItem('gv_upcoming_trip', JSON.stringify(data.upcomingTrip)); } catch {}
-      } else {
-        try { localStorage.removeItem('gv_upcoming_trip'); } catch {}
-      }
-
-      // User Places
-      const cloudPlaces = (data.userPlaces && typeof data.userPlaces === 'object') ? data.userPlaces : {};
-      try { localStorage.setItem('gittigim_yerler_user_places_v1', JSON.stringify(cloudPlaces)); } catch(e) { console.warn('Storage write failed:', e); }
-
-      // Country Notes: Yerel notları ezmeden birleştir
-      const cloudNotes = (data.notes && typeof data.notes === 'object') ? data.notes : {};
-      const cleanedNotes = {};
-      for (const k in cloudNotes) {
-        if (!isAutoGeneratedNote(cloudNotes[k])) {
-          cleanedNotes[k] = cloudNotes[k];
-        }
-      }
-      let localNotes = {};
-      try { localNotes = JSON.parse(localStorage.getItem('gittigim_yerler_country_notes_v1') || '{}'); } catch {}
-      const mergedNotes = { ...cleanedNotes, ...(typeof localNotes === 'object' ? localNotes : {}) };
-      try { localStorage.setItem('gittigim_yerler_country_notes_v1', JSON.stringify(mergedNotes)); } catch(e) { console.warn('Storage write failed:', e); }
-
-      // City Notes: Bulut ve yerel notları birleştir
-      if (data.cityNotes && typeof data.cityNotes === 'object') {
-        let localCityNotes = {};
-        try { localCityNotes = JSON.parse(localStorage.getItem('gv_city_notes') || '{}'); } catch {}
-        const mergedCityNotes = { ...data.cityNotes, ...(typeof localCityNotes === 'object' ? localCityNotes : {}) };
-        try { localStorage.setItem('gv_city_notes', JSON.stringify(mergedCityNotes)); } catch(e) {}
-      }
-
-      // Custom Routes: Bulut ve yerel seyahat rotalarını birleştir
-      if (data.customRoutes) {
-        let localRoutes = [];
-        try { localRoutes = JSON.parse(localStorage.getItem('gv_custom_routes') || '[]'); } catch {}
-        if (Array.isArray(data.customRoutes)) {
-          const routesMap = new Map();
-          data.customRoutes.forEach(r => {
-            if (r) {
-              const k = r.id || `${r.from || ''}_${r.to || ''}_${r.date || ''}`;
-              routesMap.set(k, r);
-            }
-          });
-          (Array.isArray(localRoutes) ? localRoutes : []).forEach(r => {
-            if (r) {
-              const k = r.id || `${r.from || ''}_${r.to || ''}_${r.date || ''}`;
-              if (routesMap.has(k)) {
-                routesMap.set(k, { ...routesMap.get(k), ...r });
-              } else {
-                routesMap.set(k, r);
-              }
-            }
-          });
-          try { localStorage.setItem('gv_custom_routes', JSON.stringify(Array.from(routesMap.values()))); } catch {}
-        } else if (typeof data.customRoutes === 'object') {
-          let localObj = {};
-          try { localObj = JSON.parse(localStorage.getItem('gv_custom_routes') || '{}'); } catch {}
-          const mergedObj = { ...data.customRoutes, ...(typeof localObj === 'object' ? localObj : {}) };
-          try { localStorage.setItem('gv_custom_routes', JSON.stringify(mergedObj)); } catch {}
-        }
-      }
-
-      // Country Ratings
-      const cloudRatings = (data.ratings && typeof data.ratings === 'object') ? data.ratings : {};
-      try { localStorage.setItem('gittigim_yerler_country_ratings_v1', JSON.stringify(cloudRatings)); } catch(e) { console.warn('Storage write failed:', e); }
-
-      // Bucket Ranks
-      const cloudBucket = Array.isArray(data.bucketRanks) ? data.bucketRanks : [];
-      try { localStorage.setItem('gittigim_yerler_bucket_ranks_v1', JSON.stringify(cloudBucket)); } catch {}
-
-      // Airlines & Aircraft
-      const cloudAirlines = (data.airlines && typeof data.airlines === 'object' && !Array.isArray(data.airlines)) ? data.airlines : {};
-      try { localStorage.setItem('gittigim_yerler_airlines_v1', JSON.stringify(cloudAirlines)); } catch {}
-
-      const cloudAircraft = (data.aircraft && typeof data.aircraft === 'object' && !Array.isArray(data.aircraft)) ? data.aircraft : {};
-      try { localStorage.setItem('gittigim_yerler_aircraft_v1', JSON.stringify(cloudAircraft)); } catch {}
-
-      if (data.homeCountry && typeof data.homeCountry === 'string') {
-        try { localStorage.setItem('gv_home_country', data.homeCountry); } catch {}
-      }
-
-      // Immediately silence and hydrate achievements for cloud-synced data so old achievements never trigger unlock toasts on login
-      if (Array.isArray(data.unlockedAchievements) && data.unlockedAchievements.length > 0) {
-        const localUn = JSON.parse(localStorage.getItem('gv_unlocked_achievements') || '[]');
-        const mergedUn = Array.from(new Set([...data.unlockedAchievements, ...localUn]));
-        try { localStorage.setItem('gv_unlocked_achievements', JSON.stringify(mergedUn)); } catch {}
-        silenceAndHydrateUnlockedAchievements(mergedUn);
-      } else {
-        silenceAndHydrateUnlockedAchievements();
-      }
-
-      try {
-        const grantedLegacy = grantLegacyFounderAchievementsIfEligible({
-          authUser: auth?.currentUser || null,
-          cloudUserData: data
-        });
-        let localUnlocked = [];
-        try {
-          const parsedLocal = JSON.parse(localStorage.getItem('gv_unlocked_achievements') || '[]');
-          if (Array.isArray(parsedLocal)) localUnlocked = parsedLocal;
-        } catch {}
-        const localUnlockedSet = new Set(localUnlocked);
-        const cloudUnlockedSet = new Set(Array.isArray(data.unlockedAchievements) ? data.unlockedAchievements : []);
-        const localHasAllLegacy = LEGACY_FEEDBACK_ACHIEVEMENT_IDS.every(id => localUnlockedSet.has(id));
-        const cloudMissingLegacy = LEGACY_FEEDBACK_ACHIEVEMENT_IDS.some(id => !cloudUnlockedSet.has(id));
-        if (grantedLegacy) {
-          silenceAndHydrateUnlockedAchievements();
-        }
-        if (grantedLegacy || (localHasAllLegacy && cloudMissingLegacy)) {
-          queueCloudSync(true);
-        }
-      } catch {}
-
-      notifyStatus('synced');
-      return data;
-    }
-
-    if (!hadReadError) {
-      notifyStatus('synced');
-    }
+    return { ...data, ...res.merged };
   } catch (err) {
     console.warn('Could not fetch cloud data, using offline state:', err);
     notifyStatus(navigator.onLine ? 'error' : 'offline');
@@ -1023,11 +1253,18 @@ export async function deleteUserCloudAccountData({ skipFreshnessCheck = false } 
     }
   }
 
-  if (syncTimeout) {
-    clearTimeout(syncTimeout);
-    syncTimeout = null;
+  cancelPendingCloudSync();
+  syncBlocked = true;
+  try {
+    await withDeleteTimeout(syncChain, 8000).catch(() => {});
+    await removeCloudAccount(currentUser, cleanUsername);
+    clearSyncState();
+  } finally {
+    syncBlocked = false;
   }
+}
 
+async function removeCloudAccount(currentUser, cleanUsername) {
   const userDocId = currentUser?.uid || getCurrentUserIdentifier();
 
   // 1. Delete Firestore documents if online and authenticated

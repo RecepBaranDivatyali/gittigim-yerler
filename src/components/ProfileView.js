@@ -14,12 +14,12 @@ import {
   getUserVisas, saveUserVisa, deleteUserVisa, getActiveVisas, generateVisaNumber,
   getCountryVisits, setCountryFeaturedVisit, cleanNote,
   saveWorldVisit, saveTurkeyVisit,
-  exportBackup, importBackup,
+  exportBackup, importBackup, addTripVisit, clearPlanStatus,
   LEGACY_EVAL_STORAGE_KEY
 } from '../utils/storage.js';
 import { auth } from '../services/firebase.js';
 import { trackEvent, trackScreenView, setAnalyticsUserProperties, resetAnalyticsSession } from '../services/analyticsService.js';
-import { getAllPhotos, getTotalPhotoCount, deletePhoto } from '../utils/photoStorage.js';
+import { getAllPhotos, getTotalPhotoCount, deletePhoto, stashPhotos, restorePhotos, deleteStashedPhotos } from '../utils/photoStorage.js';
 import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
 import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
@@ -36,7 +36,7 @@ import {
   registerOrUpdateCurrentUser, getAllCommunityTravelers,
   isUsernameAvailable, isUsernameAvailableAsync
 } from '../utils/userDatabase.js';
-import { getSyncStatus, onSyncStatusChange, queueCloudSync, deleteUserCloudAccountData, reauthenticateCurrentUser } from '../services/syncService.js';
+import { getSyncStatus, onSyncStatusChange, queueCloudSync, deleteUserCloudAccountData, reauthenticateCurrentUser, flushCloudSync } from '../services/syncService.js';
 import { getCountryStampStyle, STAMP_SHAPES } from '../utils/stampStyles.js';
 import { isAppInstalledOrNative, isIosDevice, triggerAppInstallation } from '../utils/pwaInstall.js';
 import { fetchGeoDataWithCache } from '../utils/geoDataCache.js';
@@ -393,12 +393,23 @@ export function renderProfileView(container, onBack, options = {}) {
             const pRaw = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
             if (pRaw) currentProf = JSON.parse(pRaw);
           } catch {}
-          try {
-            if (!currentProf?.isGuest && navigator.onLine) {
-              await queueCloudSync(true);
+          if (!currentProf?.isGuest) {
+            let synced = false;
+            try {
+              if (navigator.onLine) {
+                synced = await flushCloudSync();
+              }
+            } catch (syncErr) {
+              console.warn('Logout cloud sync notice:', syncErr);
             }
-          } catch (syncErr) {
-            console.warn('Logout cloud sync notice:', syncErr);
+            if (!synced && !confirm(t('logoutUnsynced'))) return;
+          }
+          // Fotoğraflar yalnızca bu cihazda: temizlikten önce hesabın gizli alanına taşı.
+          const photoOwner = auth?.currentUser?.uid || currentProf?.uid || `local:${currentProf?.username || currentProf?.email || 'user'}`;
+          if (!(await stashPhotos(photoOwner)) && (await getTotalPhotoCount()) > 0) {
+            await restorePhotos(photoOwner);
+            alert(t('logoutPhotoError'));
+            return;
           }
           try {
             if (auth) await auth.signOut();
@@ -1391,11 +1402,12 @@ export function renderProfileView(container, onBack, options = {}) {
           el.addEventListener('click', () => {
             const item = matches[Number(el.dataset.idx)];
             if (!item) return;
-            if (item.type === 'turkey') {
-              saveTurkeyVisit(item.id, 'visited', { entryTransport: trip.transport || 'car', notes: trip.notes || '' });
-            } else {
-              saveWorldVisit(item.code, 'visited', { entryTransport: trip.transport || 'flight', notes: trip.notes || '' });
-            }
+            const isProvince = item.type === 'turkey';
+            addTripVisit(isProvince ? `TR::${item.id}` : item.code, {
+              entryDate: trip.date?.slice(0, 10),
+              entryTransport: trip.transport || (isProvince ? 'car' : 'flight'),
+              note: trip.notes
+            });
             deleteUpcomingTrip();
             try {
               confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
@@ -1517,11 +1529,12 @@ export function renderProfileView(container, onBack, options = {}) {
 
         document.getElementById('btn-trip-mark-visited')?.addEventListener('click', () => {
           if (matchedPlace) {
-            if (matchedPlace.type === 'turkey') {
-              saveTurkeyVisit(matchedPlace.id, 'visited', { entryTransport: upcomingTrip.transport || 'car', notes: upcomingTrip.notes || '' });
-            } else {
-              saveWorldVisit(matchedPlace.code, 'visited', { entryTransport: upcomingTrip.transport || 'flight', notes: upcomingTrip.notes || '' });
-            }
+            const isProvince = matchedPlace.type === 'turkey';
+            addTripVisit(isProvince ? `TR::${matchedPlace.id}` : matchedPlace.code, {
+              entryDate: upcomingTrip.date?.slice(0, 10),
+              entryTransport: upcomingTrip.transport || (isProvince ? 'car' : 'flight'),
+              note: upcomingTrip.notes
+            });
             deleteUpcomingTrip();
             try {
               confetti({
@@ -2490,7 +2503,7 @@ export function renderProfileView(container, onBack, options = {}) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         const content = ev.target?.result;
-        if (typeof content === 'string' && importBackup(content)) {
+        if (typeof content === 'string' && confirm(t('importBackupConfirm')) && importBackup(content)) {
           alert(currentLang === 'tr' ? 'Yedek başarıyla geri yüklendi!' : 'Backup restored successfully!');
           render();
         }
@@ -2582,8 +2595,10 @@ export function renderProfileView(container, onBack, options = {}) {
         if (!isProcessingDelete) backdrop.remove();
       };
 
+      const deletedAccountUid = auth?.currentUser?.uid || userProfile?.uid || null;
       const finalizeLocalAccountDeletion = async () => {
         try {
+          await deleteStashedPhotos(deletedAccountUid);
           await resetTravelData({ skipCloudSync: true });
           localStorage.removeItem('gv_logged_in');
           localStorage.removeItem('gv_profile');
@@ -3158,13 +3173,8 @@ export function renderProfileView(container, onBack, options = {}) {
         const itemId = btn.dataset.id;
         if (!confirm(currentLang === 'tr' ? 'Bu yeri listeden çıkarmak istediğinizden emin misiniz?' : 'Remove this place from your bucket list?')) return;
         
-        // Persist status change to unvisited so it doesn't reappear on reload
-        if (itemId.startsWith('TR::')) {
-          const pid = itemId.replace('TR::', '');
-          saveTurkeyVisit(pid, 'unvisited');
-        } else {
-          saveWorldVisit(itemId, 'unvisited');
-        }
+        // Only drop the plan status; notes, expenses and photos are kept
+        clearPlanStatus(itemId);
 
         // Remove from bucketItems array and saved ranks
         const removeIdx = bucketItems.findIndex(b => b.id === itemId);

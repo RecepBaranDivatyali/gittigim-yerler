@@ -265,7 +265,9 @@ export async function fetchCommunityReviews(placeId) {
 }
 
 /**
- * Save user's 10-star rating and/or note to Firestore collection 'community_reviews'
+ * Save user's 10-star rating and/or note to Firestore collection 'community_reviews'.
+ * note verilmezse (undefined) yalnızca puan yayınlanır ve herkese açık mevcut not korunur.
+ * Özel notlar buraya ancak kullanıcının açık "toplulukla paylaş" onayıyla gönderilmelidir.
  */
 export async function saveCommunityReview(placeId, rating, note) {
   if (!placeId) return null;
@@ -275,12 +277,27 @@ export async function saveCommunityReview(placeId, rating, note) {
   const effectiveUid = authUid || user.uid;
   const rawRating = Number(rating);
   const cleanRating = Number.isFinite(rawRating) ? Math.min(10, Math.max(0, rawRating)) : 0;
-  const cleanNote = String(note || '').trim().slice(0, 2000);
+  const ratingOnly = note === undefined;
+  let cleanNote = String(note || '').trim().slice(0, 2000);
 
   const docId = `${cleanId}_${effectiveUid}`.replace(/[^a-zA-Z0-9_-]/g, '_');
 
+  // Puan sıfırlanırken yayındaki not var mı bak; okunamazsa belgeyi silme.
+  let keepDoc = false;
+  if (ratingOnly) {
+    cleanNote = (COMMUNITY_CACHE.reviews.get(cleanId) || []).find(r => r.userId === effectiveUid)?.note || '';
+    if (cleanRating === 0 && db && authUid) {
+      try {
+        const snap = await getDoc(doc(db, 'community_reviews', docId));
+        cleanNote = snap.exists() ? String(snap.data()?.note || '') : '';
+      } catch {
+        keepDoc = true;
+      }
+    }
+  }
+
   // If both rating is 0 and note is blank, delete existing review
-  if (cleanRating === 0 && !cleanNote) {
+  if (cleanRating === 0 && !cleanNote && !keepDoc) {
     if (db && authUid) {
       try {
         await deleteDoc(doc(db, 'community_reviews', docId));
@@ -304,14 +321,17 @@ export async function saveCommunityReview(placeId, rating, note) {
     updatedAt: new Date().toISOString()
   };
 
+  let published = false;
   if (db && authUid) {
     try {
       const reviewRef = doc(db, 'community_reviews', docId);
+      const payload = { ...reviewData, userId: authUid };
+      if (ratingOnly) delete payload.note;
       await setDoc(reviewRef, {
-        ...reviewData,
-        userId: authUid,
+        ...payload,
         serverUpdatedAt: serverTimestamp()
       }, { merge: true });
+      published = true;
     } catch (err) {
       console.warn('Error saving community review to Firestore:', err);
     }
@@ -324,7 +344,7 @@ export async function saveCommunityReview(placeId, rating, note) {
     localStorage.setItem(`gv_comm_reviews_${cleanId}`, JSON.stringify(updated));
   } catch {}
 
-  return reviewData;
+  return { ...reviewData, published };
 }
 
 /**
