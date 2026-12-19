@@ -3,6 +3,35 @@ import { getLanguage } from '../utils/i18n.js';
 
 const pendingConsentCallbacks = [];
 
+const isNative = () => typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+
+function bindPrivacyBarActions(overlay) {
+  const btnRead = overlay.querySelector('#btn-read-privacy-doc');
+  if (btnRead) {
+    btnRead.addEventListener('click', () => {
+      window.open('https://gittigim-yerler.vercel.app/privacy.html', '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  const btnAccept = overlay.querySelector('#btn-accept-privacy-consent');
+  if (btnAccept) {
+    btnAccept.addEventListener('click', () => {
+      try {
+        localStorage.setItem('gv_privacy_agreed', '1');
+      } catch {}
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => {
+        overlay.remove();
+        while (pendingConsentCallbacks.length > 0) {
+          const cb = pendingConsentCallbacks.shift();
+          try { cb(); } catch {}
+        }
+      }, 200);
+    });
+  }
+}
+
 export function checkPrivacyConsent(onAccepted) {
   try {
     if (localStorage.getItem('gv_privacy_agreed') === '1') {
@@ -14,8 +43,15 @@ export function checkPrivacyConsent(onAccepted) {
     return;
   }
 
-  if (typeof onAccepted === 'function') {
-    pendingConsentCallbacks.push(onAccepted);
+  const nativeMode = isNative();
+
+  if (nativeMode) {
+    if (typeof onAccepted === 'function') {
+      pendingConsentCallbacks.push(onAccepted);
+    }
+  } else if (typeof onAccepted === 'function') {
+    // Web'de engellemesiz şerit gösterildiği için onboarding ipucu beklemeden çalışabilir
+    try { onAccepted(); } catch {}
   }
 
   if (document.getElementById('privacy-consent-overlay')) {
@@ -27,6 +63,33 @@ export function checkPrivacyConsent(onAccepted) {
 
   const overlay = document.createElement('div');
   overlay.id = 'privacy-consent-overlay';
+
+  if (!nativeMode) {
+    overlay.className = 'web-privacy-bar';
+    overlay.setAttribute('data-variant', 'web-bar');
+    overlay.setAttribute('role', 'region');
+    overlay.setAttribute('aria-label', isTr ? 'Gizlilik ve Analitik Bildirimi' : 'Privacy & Analytics Notice');
+    overlay.innerHTML = `
+      <p class="web-privacy-bar-text">
+        ${isTr
+          ? '🛡️ Reklamsız & gizli: Roamo yalnızca anonim Firebase Analytics (reklamsız/IDFA\'sız) kullanır; haritan giriş yapana kadar cihazında kalır.'
+          : '🛡️ Ad-free & private: Roamo uses anonymous Firebase Analytics (no IDFA or ads) and saves your map locally until you sign in.'}
+      </p>
+      <div class="web-privacy-bar-actions">
+        <button type="button" id="btn-read-privacy-doc" class="web-privacy-link-btn">
+          ${isTr ? 'Gizlilik Politikası ↗' : 'Privacy Policy ↗'}
+        </button>
+        <button type="button" id="btn-accept-privacy-consent" class="web-privacy-accept-btn">
+          ${isTr ? 'Tamam' : 'Got it'}
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+    bindPrivacyBarActions(overlay);
+    return;
+  }
+
   overlay.style.cssText = `
     position: fixed;
     inset: 0;
@@ -131,29 +194,5 @@ export function checkPrivacyConsent(onAccepted) {
   `;
 
   document.body.appendChild(overlay);
-
-  const btnRead = overlay.querySelector('#btn-read-privacy-doc');
-  if (btnRead) {
-    btnRead.addEventListener('click', () => {
-      window.open('https://gittigim-yerler.vercel.app/privacy.html', '_blank', 'noopener,noreferrer');
-    });
-  }
-
-  const btnAccept = overlay.querySelector('#btn-accept-privacy-consent');
-  if (btnAccept) {
-    btnAccept.addEventListener('click', () => {
-      try {
-        localStorage.setItem('gv_privacy_agreed', '1');
-      } catch {}
-      overlay.style.opacity = '0';
-      overlay.style.transition = 'opacity 0.2s ease';
-      setTimeout(() => {
-        overlay.remove();
-        while (pendingConsentCallbacks.length > 0) {
-          const cb = pendingConsentCallbacks.shift();
-          try { cb(); } catch {}
-        }
-      }, 200);
-    });
-  }
+  bindPrivacyBarActions(overlay);
 }

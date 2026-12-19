@@ -21568,15 +21568,468 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
   }
 }
 
+/* ═════════════════════════════════════════════════════════════════════════════
+   🌐 Web First-5s Launch: Non-Blocking Privacy Bar & Welcome Quick-Pick Hint
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+@keyframes webPrivacyBarSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes webWelcomeHintSlideDown {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+/* 1. Compact Floating Web Privacy Bar (never blocks or locks the map) */
+#privacy-consent-overlay[data-variant="web-bar"] {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 24px));
+  z-index: 12000;
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  display: block;
+  overflow: visible;
+  animation: webPrivacyBarSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.web-privacy-bar {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 24px));
+  z-index: 12000;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--theme-ui-bg, rgba(30, 41, 59, 0.92));
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.14));
+  color: var(--theme-text-main, #f8fafc);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.12);
+  font-family: var(--font-family);
+}
+
+#privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar {
+  pointer-events: auto;
+}
+
+#privacy-consent-overlay[data-variant="web-bar"] .web-privacy-bar {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  width: 100%;
+}
+
+.web-privacy-bar-text {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.78rem, 2.2vw, 0.85rem);
+  line-height: 1.45;
+  color: var(--theme-text-main, #f8fafc);
+  overflow-wrap: break-word;
+}
+
+.web-privacy-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.web-privacy-bar #btn-read-privacy-doc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.16));
+  color: var(--theme-text-muted, #94a3b8);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.web-privacy-bar #btn-read-privacy-doc:hover {
+  color: var(--theme-text-main, #f8fafc);
+  border-color: var(--theme-accent, #38bdf8);
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.1);
+}
+
+.web-privacy-bar #btn-read-privacy-doc:active {
+  transform: scale(0.97);
+}
+
+.web-privacy-bar #btn-accept-privacy-consent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--theme-accent, #38bdf8);
+  color: var(--theme-accent-contrast, #ffffff);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 14px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.3);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.web-privacy-bar #btn-accept-privacy-consent:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.4);
+}
+
+.web-privacy-bar #btn-accept-privacy-consent:active {
+  transform: scale(0.96);
+}
+
+.web-privacy-bar #btn-read-privacy-doc:focus-visible,
+.web-privacy-bar #btn-accept-privacy-consent:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* 2. Top-Center Floating Welcome Hint Pill */
+#web-welcome-hint,
+.web-welcome-hint {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 8px 7px 14px;
+  border-radius: 999px;
+  background: var(--theme-ui-bg, rgba(30, 41, 59, 0.92));
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.16));
+  color: var(--theme-text-main, #f8fafc);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.24),
+    0 0 0 1px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.12);
+  font-family: var(--font-family);
+  animation: webWelcomeHintSlideDown 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.web-welcome-hint-text {
+  font-size: clamp(0.76rem, 2.1vw, 0.84rem);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--theme-text-main, #f8fafc);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+#btn-web-hint-quickpick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--theme-accent, #38bdf8);
+  color: var(--theme-accent-contrast, #ffffff);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 3px 10px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.3);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+#btn-web-hint-quickpick:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.4);
+}
+
+#btn-web-hint-quickpick:active {
+  transform: scale(0.96);
+}
+
+#btn-web-hint-close {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.14));
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.08);
+  color: var(--theme-text-muted, #94a3b8);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+#btn-web-hint-close::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+#btn-web-hint-close:hover {
+  color: var(--theme-text-main, #f8fafc);
+  border-color: var(--theme-accent, #38bdf8);
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.16);
+}
+
+#btn-web-hint-close:active {
+  transform: scale(0.94);
+}
+
+#btn-web-hint-quickpick:focus-visible,
+#btn-web-hint-close:focus-visible {
+  outline: 2px solid var(--theme-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* Light & Theme Contrast Overrides */
+body.light-theme .web-privacy-bar,
+body[data-theme="light"] .web-privacy-bar,
+body.light-theme #web-welcome-hint,
+body.light-theme .web-welcome-hint,
+body[data-theme="light"] #web-welcome-hint,
+body[data-theme="light"] .web-welcome-hint {
+  background: var(--theme-ui-bg, rgba(255, 255, 255, 0.96));
+  border-color: var(--theme-ui-border, rgba(203, 213, 225, 0.92));
+  color: #0f172a;
+  box-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+body.light-theme .web-privacy-bar-text,
+body[data-theme="light"] .web-privacy-bar-text,
+body.light-theme .web-welcome-hint-text,
+body[data-theme="light"] .web-welcome-hint-text {
+  color: #0f172a;
+}
+
+body.light-theme .web-privacy-bar #btn-read-privacy-doc,
+body[data-theme="light"] .web-privacy-bar #btn-read-privacy-doc {
+  color: #334155;
+  border-color: rgba(148, 163, 184, 0.52);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+body.light-theme .web-privacy-bar #btn-read-privacy-doc:hover,
+body[data-theme="light"] .web-privacy-bar #btn-read-privacy-doc:hover {
+  color: #0f172a;
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+}
+
+body.light-theme #btn-web-hint-close,
+body[data-theme="light"] #btn-web-hint-close {
+  color: #475569;
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+body.light-theme #btn-web-hint-close:hover,
+body[data-theme="light"] #btn-web-hint-close:hover {
+  color: #0f172a;
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+body[data-theme="natgeo_atlas"] .web-privacy-bar,
+body[data-theme="natgeo_atlas"] #web-welcome-hint,
+body[data-theme="natgeo_atlas"] .web-welcome-hint {
+  background: var(--theme-ui-bg, rgba(247, 238, 225, 0.96));
+  border-color: var(--theme-ui-border, rgba(140, 112, 82, 0.4));
+  color: #2b2118;
+  box-shadow:
+    0 12px 30px rgba(43, 33, 24, 0.16),
+    0 2px 8px rgba(43, 33, 24, 0.08);
+}
+
+body[data-theme="natgeo_atlas"] .web-privacy-bar-text,
+body[data-theme="natgeo_atlas"] .web-welcome-hint-text {
+  color: #2b2118;
+}
+
+body[data-theme="natgeo_atlas"] .web-privacy-bar #btn-read-privacy-doc {
+  color: #4a3723;
+  border-color: rgba(140, 112, 82, 0.45);
+  background: rgba(140, 112, 82, 0.08);
+}
+
+body[data-theme="natgeo_atlas"] .web-privacy-bar #btn-read-privacy-doc:hover {
+  color: #2b2118;
+  border-color: #8c7052;
+  background: rgba(234, 179, 8, 0.18);
+}
+
+body[data-theme="natgeo_atlas"] #btn-web-hint-close {
+  color: #4a3723;
+  border-color: rgba(140, 112, 82, 0.4);
+  background: rgba(140, 112, 82, 0.1);
+}
+
+body[data-theme="natgeo_atlas"] #btn-web-hint-close:hover {
+  color: #2b2118;
+  border-color: #8c7052;
+  background: rgba(234, 179, 8, 0.22);
+}
+
+body[data-theme="cyberpunk"] .web-privacy-bar #btn-read-privacy-doc {
+  color: #e2e8f0;
+  border-color: rgba(0, 240, 255, 0.38);
+}
+
+body[data-theme="pure_oled"] .web-privacy-bar,
+body[data-theme="pure_oled"] #web-welcome-hint,
+body[data-theme="pure_oled"] .web-welcome-hint {
+  background: rgba(10, 10, 10, 0.97);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.9);
+}
+
+/* Responsive Mobile Ergonomics */
+@media (max-width: 768px) {
+  #privacy-consent-overlay[data-variant="web-bar"],
+  .web-privacy-bar {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  }
+  #privacy-consent-overlay[data-variant="web-bar"] .web-privacy-bar {
+    bottom: auto;
+  }
+  .web-privacy-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .web-privacy-bar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .web-privacy-bar #btn-read-privacy-doc,
+  .web-privacy-bar #btn-accept-privacy-consent {
+    min-height: 40px;
+  }
+  #web-welcome-hint,
+  .web-welcome-hint {
+    top: calc(env(safe-area-inset-top, 0px) + 68px);
+    max-width: calc(100vw - 24px);
+    gap: 8px;
+    padding: 6px 7px 6px 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .web-privacy-bar-actions {
+    justify-content: stretch;
+  }
+  .web-privacy-bar #btn-read-privacy-doc,
+  .web-privacy-bar #btn-accept-privacy-consent {
+    flex: 1 1 auto;
+  }
+  #web-welcome-hint,
+  .web-welcome-hint {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    padding: 8px 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .guest-backup-nudge {
+  .guest-backup-nudge,
+  #privacy-consent-overlay[data-variant="web-bar"],
+  .web-privacy-bar,
+  #web-welcome-hint,
+  .web-welcome-hint {
     animation: none;
   }
   .login-back-btn,
   .guest-backup-nudge-cta,
   .guest-backup-nudge-close,
   .profile-guest-signin-btn,
-  .guest-profile-cta-btn {
+  .guest-profile-cta-btn,
+  .web-privacy-bar #btn-read-privacy-doc,
+  .web-privacy-bar #btn-accept-privacy-consent,
+  #btn-web-hint-quickpick,
+  #btn-web-hint-close {
     transition: none;
   }
 }

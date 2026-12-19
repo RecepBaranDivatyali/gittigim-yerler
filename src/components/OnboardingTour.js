@@ -2,6 +2,7 @@
 import { getLanguage, getCountryDisplayName } from '../utils/i18n.js';
 import { WORLD_COUNTRIES } from '../data/worldData.js';
 import { escapeHtml } from '../utils/security.js';
+import { trackEvent } from '../services/analyticsService.js';
 
 export const POPULAR_COUNTRIES = [
   { code: 'TR', name: 'Türkiye', nameEn: 'Turkey', flag: '🇹🇷' },
@@ -398,6 +399,72 @@ export function checkOnboarding() {
 
   const lang = getLanguage();
   const isTr = lang === 'tr';
+  const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+
+  if (!isNative) {
+    if (document.getElementById('web-welcome-hint')) return;
+
+    const hint = document.createElement('div');
+    hint.id = 'web-welcome-hint';
+    hint.className = 'web-welcome-hint';
+    hint.setAttribute('role', 'status');
+    hint.innerHTML = `
+      <span class="web-welcome-hint-text">
+        ${isTr ? '🗺️ Haritanı boyamak için bir ülkeye dokun' : '🗺️ Tap any country to paint your map'}
+      </span>
+      <div class="web-welcome-hint-actions">
+        <button type="button" id="btn-web-hint-quickpick" class="web-welcome-hint-quickpick">
+          ${isTr ? '⚡ Hızlı Seç' : '⚡ Quick Pick'}
+        </button>
+        <button type="button" id="btn-web-hint-close" class="web-welcome-hint-close" aria-label="${isTr ? 'Kapat' : 'Close'}">
+          ×
+        </button>
+      </div>
+    `;
+
+    let dismissed = false;
+    let observer = null;
+
+    const onDataUpdated = () => {
+      dismissHint();
+    };
+
+    function dismissHint() {
+      if (dismissed) return;
+      dismissed = true;
+      try {
+        localStorage.setItem('gv_onboarded', '1');
+      } catch {}
+      window.removeEventListener('GezginDataUpdated', onDataUpdated);
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      hint.remove();
+    }
+
+    hint.querySelector('#btn-web-hint-quickpick')?.addEventListener('click', () => {
+      dismissHint();
+      trackEvent('web_hint_quick_pick_clicked');
+      openQuickCountryWizard();
+    });
+
+    hint.querySelector('#btn-web-hint-close')?.addEventListener('click', dismissHint);
+
+    window.addEventListener('GezginDataUpdated', onDataUpdated);
+
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      observer = new MutationObserver(() => {
+        if (document.querySelector('.leaflet-popup, #country-drawer')) {
+          dismissHint();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    document.body.appendChild(hint);
+    return;
+  }
 
   const steps = [
     {

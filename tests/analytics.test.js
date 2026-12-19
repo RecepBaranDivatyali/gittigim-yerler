@@ -307,3 +307,25 @@ test('analyticsService.js - install_source, android_services, store_session_huaw
   assert.match(src, /gv_store_session_logged/);
   assert.match(src, /detectInstallEnvironment/);
 });
+
+test('Web ilk açılışta engellemesiz gizlilik şeridi ve harita ipucu sunarken native tam ekran onayı korur', () => {
+  const modalSrc = fs.readFileSync(new URL('../src/components/PrivacyConsentModal.js', import.meta.url), 'utf8');
+  const tourSrc = fs.readFileSync(new URL('../src/components/OnboardingTour.js', import.meta.url), 'utf8');
+
+  // Web için engellemesiz gizlilik şeridi
+  assert.match(modalSrc, /isNativePlatform/);
+  assert.match(modalSrc, /web-privacy-bar/);
+  assert.match(modalSrc, /data-variant.*web-bar/);
+  assert.match(modalSrc, /btn-accept-privacy-consent/);
+
+  // Native için tam ekran gizlilik onayının korunduğu kontrolü
+  assert.match(modalSrc, /Accept and Continue/);
+  assert.match(modalSrc, /Kabul Ediyorum ve Başla/);
+
+  // Web için engellemesiz harita ipucu & hızlı seçim
+  assert.match(tourSrc, /isNativePlatform/);
+  assert.match(tourSrc, /web-welcome-hint/);
+  assert.match(tourSrc, /btn-web-hint-quickpick/);
+  assert.match(tourSrc, /web_hint_quick_pick_clicked/);
+  assert.match(tourSrc, /onboarding-overlay/);
+});
