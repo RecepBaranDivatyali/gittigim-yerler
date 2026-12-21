@@ -14,7 +14,8 @@ export const TERRITORY_PARENT_MAP = {
   CK: 'NZ', NU: 'NZ',
   NF: 'AU', HM: 'AU',
   EH: 'MA',
-  XN: 'CY'
+  XN: 'CY',
+  XS: 'SO'
 };
 
 let matrixCache = null;
@@ -176,7 +177,7 @@ export const WORLD_VISA_DATA = {
   "AM": {
     "vb": "e_vize",
     "vy": "e_vize",
-    "vd": "Online e-Vize (21 Gün)"
+    "vd": "Online e-Vize (Yeşile Ücretsiz e-Vize, Ocak 2026+)"
   },
   "BA": {
     "vb": "vizesiz",
@@ -189,9 +190,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Kimlikle / Vizesiz (90 Gün)"
   },
   "ME": {
-    "vb": "vizesiz",
+    "vb": "vize",
     "vy": "vizesiz",
-    "vd": "Vizesiz (Bordo 30 Gün, Yeşil 90 Gün)"
+    "vd": "Bordo Vize Gerekli (Kasım 2026+), Yeşile Vizesiz (90 Gün)"
   },
   "AL": {
     "vb": "vizesiz",
@@ -444,9 +445,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Yeşile Vizesiz (90 Gün), Bordo Turist Kartı"
   },
   "DO": {
-    "vb": "kapida_vize",
+    "vb": "vizesiz",
     "vy": "vizesiz",
-    "vd": "Yeşile Vizesiz (90 Gün), Bordo Giriş Formu"
+    "vd": "Vizesiz (Online e-Ticket Giriş Formu, 30 Gün)"
   },
   "JM": {
     "vb": "vizesiz",
@@ -469,9 +470,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Vizesiz (30 Gün)"
   },
   "HT": {
-    "vb": "kapida_vize",
-    "vy": "kapida_vize",
-    "vd": "Havalimanında Turist Kartı (90 Gün)"
+    "vb": "vizesiz",
+    "vy": "vizesiz",
+    "vd": "Vizesiz (90 Gün)"
   },
   "AG": {
     "vb": "vizesiz",
@@ -499,9 +500,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Vizesiz (6 Hafta)"
   },
   "VC": {
-    "vb": "vize",
+    "vb": "vizesiz",
     "vy": "vizesiz",
-    "vd": "Yeşile Vizesiz (90 Gün), Bordo Vize"
+    "vd": "Vizesiz (90 Gün)"
   },
   "BZ": {
     "vb": "vizesiz",
@@ -914,9 +915,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Yeşile Vizesiz (90 Gün), Bordo Kapıda Vize"
   },
   "LY": {
-    "vb": "vize",
+    "vb": "e_vize",
     "vy": "vizesiz",
-    "vd": "Yeşile Vizesiz (90 Gün), Bordo e-Vize"
+    "vd": "Yeşile Vizesiz (90 Gün), Bordo e-Vize / Bölgesel Vize"
   },
   "SD": {
     "vb": "kapida_vize",
@@ -1049,9 +1050,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Senegal Vizesi Gerekli"
   },
   "GM": {
-    "vb": "vize",
-    "vy": "vize",
-    "vd": "Gambiya Vizesi Gerekli"
+    "vb": "vizesiz",
+    "vy": "vizesiz",
+    "vd": "Vizesiz (90 Gün)"
   },
   "MR": {
     "vb": "kapida_vize",
@@ -1219,9 +1220,9 @@ export const WORLD_VISA_DATA = {
     "vd": "Kapıda Vize (90 Gün)"
   },
   "FM": {
-    "vb": "vize",
-    "vy": "vize",
-    "vd": "Mikronezya Vizesi Gerekli"
+    "vb": "vizesiz",
+    "vy": "vizesiz",
+    "vd": "Vizesiz (30 Gün)"
   },
   "KI": {
     "vb": "vize",
@@ -1402,7 +1403,11 @@ const VISA_TEXT_EXACT_EN = {
   'Fas Kontrolünde Giriş (90 Gün)': 'Entry under Moroccan Control (90 Days)',
   'Kapıda Vize (25$) / Yeşil Vizesiz': 'Visa on Arrival ($25) / Special Passport Visa-Free',
   'e-Vize / Yeşil Pasaporta Vizesiz': 'e-Visa / Visa-Free for Special Passport',
-  'Bordo Online e-Vize, Yeşil Konsolosluk Vizesi': 'Regular Passport Online e-Visa, Special Consular Visa'
+  'Bordo Online e-Vize, Yeşil Konsolosluk Vizesi': 'Regular Passport Online e-Visa, Special Consular Visa',
+  'Bordo Vize Gerekli (Kasım 2026+), Yeşile Vizesiz (90 Gün)': 'Regular Passport Visa Required (Nov 2026+), Special Passport Visa-Free (90 Days)',
+  'Online e-Vize (Yeşile Ücretsiz e-Vize, Ocak 2026+)': 'Online e-Visa (Free e-Visa for Special Passport, Jan 2026+)',
+  'Yeşile Vizesiz (90 Gün), Bordo e-Vize / Bölgesel Vize': 'Special Passport Visa-Free (90 Days), Regular e-Visa / Regional Visa',
+  'Vizesiz (Online e-Ticket Giriş Formu, 30 Gün)': 'Visa-Free (Online e-Ticket Entry Form, 30 Days)'
 };
 
 const VISA_TERM_REPLACEMENTS = [
@@ -1499,7 +1504,7 @@ export function translateVisaTextToEn(text) {
 export function getLocalizedVisaInfo(entry, lang = getLanguage()) {
   if (!entry) return null;
   if (typeof entry === 'string') {
-    return getCountryVisaInfo(entry, 'bordo', null, lang, getHomeCountry() || 'TR');
+    return getCountryVisaInfo(entry, 'bordo', null, lang, getHomeCountry() || '');
   }
   if (entry.passportCountry && entry.passportCountry !== 'TR') {
     return {
@@ -1589,6 +1594,26 @@ export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOv
   // Pasaport ülkesi seçilmemişse asla Türk pasaportu kuralını varsayılan basma!
   if (!effectivePassport) return null;
 
+  const buildHomeObj = () => ({
+    status: 'home',
+    officialStatus: 'home',
+    isCustom: false,
+    label: isTr ? 'Ana Ülkeniz' : 'Home Country',
+    desc: isTr ? 'Pasaport ülkeniz' : 'Your passport country',
+    icon: '🏠',
+    color: '#38bdf8',
+    bg: 'rgba(56, 189, 248, 0.16)',
+    border: 'rgba(56, 189, 248, 0.4)',
+    days: null,
+    passportType: 'standard',
+    passportCountry: effectivePassport,
+    passportNote: ''
+  });
+
+  if (code === effectivePassport) {
+    return buildHomeObj();
+  }
+
   if (effectivePassport === 'TR') {
     const official = getOfficialVisaData(code);
     const isBordo = passportType === 'bordo';
@@ -1609,26 +1634,6 @@ export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOv
       passportType,
       passportCountry: 'TR'
     }, lang);
-  }
-
-  const buildHomeObj = () => ({
-    status: 'home',
-    officialStatus: 'home',
-    isCustom: false,
-    label: isTr ? 'Ana Ülkeniz' : 'Home Country',
-    desc: isTr ? 'Pasaport ülkeniz' : 'Your passport country',
-    icon: '🏠',
-    color: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.16)',
-    border: 'rgba(56, 189, 248, 0.4)',
-    days: null,
-    passportType: 'standard',
-    passportCountry: effectivePassport,
-    passportNote: ''
-  });
-
-  if (code === effectivePassport) {
-    return buildHomeObj();
   }
 
   if (!matrixCache) {
@@ -1745,4 +1750,58 @@ export function getCountryVisaInfo(countryCode, passportType = 'bordo', customOv
     passportCountry: effectivePassport,
     passportNote: ''
   };
+}
+
+const BLACK_PASSPORTS = new Set([
+  'NZ', 'HR', 'PS', 'TT', 'AO', 'MW', 'CD', 'CG', 'TJ', 'BW', 'GA', 'ZM', 'BI', 'TD'
+]);
+
+const GREEN_PASSPORTS = new Set([
+  'SA', 'PK', 'MA', 'NG', 'MX', 'TW', 'AZ', 'DZ', 'LY', 'SD', 'TM', 'SN', 'CI', 'BF',
+  'ML', 'NE', 'MR', 'ZA', 'ZW', 'NA', 'GH', 'CM', 'BJ', 'TG', 'GN', 'SL', 'LR', 'GM',
+  'GW', 'CV', 'KM', 'DJ', 'ER', 'ET', 'KE', 'RW', 'SO', 'TZ', 'UG', 'MZ', 'MG', 'MU',
+  'SY', 'IQ', 'IR', 'AF', 'BD', 'UZ'
+]);
+
+const NAVY_PASSPORTS = new Set([
+  'US', 'GB', 'CA', 'AU', 'BR', 'AR', 'UY', 'PY', 'CO', 'VE', 'EC', 'PE', 'BO', 'CR',
+  'SV', 'GT', 'HN', 'NI', 'PA', 'DO', 'JM', 'BS', 'BB', 'AG', 'DM', 'GD', 'KN', 'LC',
+  'VC', 'BZ', 'GY', 'SR', 'HT', 'CU', 'IN', 'KR', 'HK', 'IL', 'IS', 'UA', 'KZ', 'EG',
+  'TN', 'JO', 'LB', 'AE', 'KW', 'FJ', 'WS', 'TO', 'VU', 'PG', 'SB', 'FM', 'MH', 'PW',
+  'KI', 'NR', 'TV', 'PH'
+]);
+
+const ICAO_ISO3_MAP = {
+  US: 'USA', GB: 'GBR', DE: 'DEU', FR: 'FRA', IT: 'ITA', ES: 'ESP', NL: 'NLD', BE: 'BEL',
+  AT: 'AUT', CH: 'CHE', SE: 'SWE', NO: 'NOR', DK: 'DNK', FI: 'FIN', PL: 'POL', PT: 'PRT',
+  GR: 'GRC', CZ: 'CZE', HU: 'HUN', RO: 'ROU', BG: 'BGR', HR: 'HRV', SK: 'SVK', SI: 'SVN',
+  IE: 'IRL', IS: 'ISL', TR: 'TUR', RU: 'RUS', UA: 'UKR', JP: 'JPN', KR: 'KOR', CN: 'CHN',
+  TW: 'TWN', HK: 'HKG', SG: 'SGP', MY: 'MYS', TH: 'THA', ID: 'IDN', VN: 'VNM', PH: 'PHL',
+  IN: 'IND', PK: 'PAK', BD: 'BGD', CA: 'CAN', MX: 'MEX', BR: 'BRA', AR: 'ARG', CL: 'CHL',
+  CO: 'COL', PE: 'PER', UY: 'URY', AU: 'AUS', NZ: 'NZL', AE: 'ARE', SA: 'SAU', QA: 'QAT',
+  KW: 'KWT', OM: 'OMN', BH: 'BHR', JO: 'JOR', LB: 'LBN', IL: 'ISR', PS: 'PSE', EG: 'EGY',
+  MA: 'MAR', TN: 'TUN', DZ: 'DZA', ZA: 'ZAF', NG: 'NGA', KE: 'KEN', ET: 'ETH', GH: 'GHA',
+  AZ: 'AZE', GE: 'GEO', AM: 'ARM', KZ: 'KAZ', UZ: 'UZB', RS: 'SRB', BA: 'BIH', ME: 'MNE',
+  AL: 'ALB', MK: 'MKD', XK: 'XXK', CY: 'CYP', MT: 'MLT', LU: 'LUX', EE: 'EST', LV: 'LVA',
+  LT: 'LTU', IR: 'IRN', IQ: 'IRQ', SY: 'SYR'
+};
+
+export function getPassportVisualMeta(countryCode, passportType = 'bordo') {
+  const code = String(countryCode || '').trim().toUpperCase();
+
+  let coverTheme = 'bordo';
+  if (!code) {
+    coverTheme = 'navy';
+  } else if (code === 'TR') {
+    coverTheme = passportType === 'yesil' ? 'yesil' : 'bordo';
+  } else if (BLACK_PASSPORTS.has(code)) {
+    coverTheme = 'black';
+  } else if (GREEN_PASSPORTS.has(code)) {
+    coverTheme = 'yesil';
+  } else if (NAVY_PASSPORTS.has(code)) {
+    coverTheme = 'navy';
+  }
+
+  const iso3 = !code ? 'GLB' : (ICAO_ISO3_MAP[code] || `${code}<`);
+  return { coverTheme, iso3 };
 }

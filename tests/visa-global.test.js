@@ -7,7 +7,8 @@ import {
   getCountryVisaInfo,
   setGlobalVisaMatrixForTest,
   lookupGlobalVisaEntry,
-  isGlobalVisaMatrixLoaded
+  isGlobalVisaMatrixLoaded,
+  getPassportVisualMeta
 } from '../src/data/worldVisaData.js';
 import { getVisaBadgeInfo } from '../src/data/countryGuideData.js';
 import { TRANSLATIONS } from '../src/utils/i18n.js';
@@ -106,4 +107,71 @@ test('i18n anahtarları, PassportPickerModal ve WorldMapView entegrasyonu tam', 
   assert.match(mapSrc, /btn-visa-change-passport/);
   assert.match(mapSrc, /btn-popup-select-passport/);
   assert.doesNotMatch(mapSrc, /Turkish Passport Reference/);
+});
+
+test('2025-2026 küresel vize güncellemeleri ve XS Somaliland fallback doğrulaması', () => {
+  setGlobalVisaMatrixForTest(matrix);
+
+  const deGb = getCountryVisaInfo('GB', 'bordo', null, 'en', 'DE');
+  assert.strictEqual(deGb?.status, 'e_vize');
+  assert.strictEqual(deGb?.label, 'eTA / e-Visa');
+
+  const frGb = getCountryVisaInfo('GB', 'bordo', null, 'en', 'FR');
+  assert.strictEqual(frGb?.status, 'e_vize');
+  assert.strictEqual(frGb?.label, 'eTA / e-Visa');
+
+  const ieGb = getCountryVisaInfo('GB', 'bordo', null, 'en', 'IE');
+  assert.strictEqual(ieGb?.status, 'vizesiz');
+
+  const usBr = getCountryVisaInfo('BR', 'bordo', null, 'en', 'US');
+  assert.strictEqual(usBr?.status, 'e_vize');
+
+  const gbCn = getCountryVisaInfo('CN', 'bordo', null, 'en', 'GB');
+  assert.strictEqual(gbCn?.status, 'vizesiz');
+  assert.strictEqual(gbCn?.days, 30);
+
+  const caCn = getCountryVisaInfo('CN', 'bordo', null, 'en', 'CA');
+  assert.strictEqual(caCn?.status, 'vizesiz');
+  assert.strictEqual(caCn?.days, 30);
+
+  const ruCn = getCountryVisaInfo('CN', 'bordo', null, 'en', 'RU');
+  assert.strictEqual(ruCn?.status, 'vizesiz');
+  assert.strictEqual(ruCn?.days, 30);
+
+  const usCn = getCountryVisaInfo('CN', 'bordo', null, 'en', 'US');
+  assert.strictEqual(usCn?.status, 'vize');
+
+  const cnTr = getCountryVisaInfo('TR', 'bordo', null, 'en', 'CN');
+  assert.strictEqual(cnTr?.status, 'vizesiz');
+  assert.strictEqual(cnTr?.days, 90);
+
+  const trMeBordo = getCountryVisaInfo('ME', 'bordo', null, 'tr', 'TR');
+  const trMeYesil = getCountryVisaInfo('ME', 'yesil', null, 'tr', 'TR');
+  assert.strictEqual(trMeBordo?.status, 'vize');
+  assert.strictEqual(trMeYesil?.status, 'vizesiz');
+
+  const meTr = getCountryVisaInfo('TR', 'bordo', null, 'en', 'ME');
+  assert.strictEqual(meTr?.status, 'vize');
+
+  const trLyBordo = getCountryVisaInfo('LY', 'bordo', null, 'tr', 'TR');
+  assert.strictEqual(trLyBordo?.status, 'e_vize');
+
+  const trHome = getCountryVisaInfo('TR', 'bordo', null, 'tr', 'TR');
+  assert.strictEqual(trHome?.status, 'home');
+  assert.strictEqual(trHome?.label, 'Ana Ülkeniz');
+
+  const usXs = getCountryVisaInfo('XS', 'bordo', null, 'en', 'US');
+  assert.ok(usXs !== null);
+  assert.strictEqual(usXs?.status, 'kapida_vize');
+});
+
+test('getPassportVisualMeta gerçek ülke kapak rengi ve ICAO ISO3 kodu döndürür', () => {
+  assert.deepStrictEqual(getPassportVisualMeta('US'), { coverTheme: 'navy', iso3: 'USA' });
+  assert.deepStrictEqual(getPassportVisualMeta('GB'), { coverTheme: 'navy', iso3: 'GBR' });
+  assert.deepStrictEqual(getPassportVisualMeta('DE'), { coverTheme: 'bordo', iso3: 'DEU' });
+  assert.deepStrictEqual(getPassportVisualMeta('NZ'), { coverTheme: 'black', iso3: 'NZL' });
+  assert.deepStrictEqual(getPassportVisualMeta('SA'), { coverTheme: 'yesil', iso3: 'SAU' });
+  assert.deepStrictEqual(getPassportVisualMeta('TR', 'bordo'), { coverTheme: 'bordo', iso3: 'TUR' });
+  assert.deepStrictEqual(getPassportVisualMeta('TR', 'yesil'), { coverTheme: 'yesil', iso3: 'TUR' });
+  assert.deepStrictEqual(getPassportVisualMeta(''), { coverTheme: 'navy', iso3: 'GLB' });
 });

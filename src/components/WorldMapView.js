@@ -859,7 +859,7 @@ export function renderWorldMapView(container, options = {}) {
           <div class="visa-mode-inner">
             <div class="visa-banner-top-row">
               <div class="visa-banner-left">
-                <span class="visa-banner-icon">🛂</span>
+                <span class="visa-banner-icon" id="visa-banner-flag-slot">🛂</span>
                 <div id="visa-banner-passport-pill" class="visa-banner-passport-pill">
                   <span id="visa-banner-passport-label"></span>
                   <button type="button" id="btn-visa-change-passport" class="visa-change-passport-btn">${escapeHtml(t('visa_change_passport'))}</button>
@@ -998,6 +998,8 @@ export function renderWorldMapView(container, options = {}) {
   initMap(container);
 
   let currentUpdateVisaBannerUi = null;
+  let currentUpdateVisaTriggerButton = null;
+  let currentUpdateActiveModeBadge = null;
 
   // Setup UI button events
   function attachUIEvents() {
@@ -1375,21 +1377,45 @@ export function renderWorldMapView(container, options = {}) {
     const topRightGroup = container.querySelector('.floating-top-right-group');
     const profileWrap = container.querySelector('#profile-btn-wrap');
 
+    function updateVisaTriggerButton() {
+      if (!visaToggleBtn) return;
+      const homeCode = String(getHomeCountry() || '').trim().toUpperCase();
+      const homeObj = WORLD_COUNTRIES.find(c => c.code === homeCode);
+      const labelHtml = `<span class="visa-btn-lbl">${escapeHtml(t('visaMode'))}</span>`;
+      if (homeObj) {
+        const flagHtml = getCountryFlagHtml(homeObj.code, homeObj.flag, { width: 18, height: 12 }) || '🛂';
+        visaToggleBtn.innerHTML = `<span class="visa-btn-flag-badge">${flagHtml}</span> ${labelHtml}`;
+      } else {
+        visaToggleBtn.innerHTML = `<span>🛂</span> ${labelHtml}`;
+      }
+    }
+    currentUpdateVisaTriggerButton = updateVisaTriggerButton;
+    updateVisaTriggerButton();
+
     function updateVisaBannerUi(pType) {
       const homeCode = String(getHomeCountry() || '').trim().toUpperCase();
       const passportSwitcher = container.querySelector('#visa-passport-switcher');
       if (passportSwitcher) {
         passportSwitcher.style.display = homeCode === 'TR' ? 'flex' : 'none';
       }
+      const flagSlotEl = container.querySelector('#visa-banner-flag-slot');
       const passportLabelEl = container.querySelector('#visa-banner-passport-label');
-      if (passportLabelEl) {
-        const homeObj = WORLD_COUNTRIES.find(c => c.code === homeCode);
+      const homeObj = WORLD_COUNTRIES.find(c => c.code === homeCode);
+      if (flagSlotEl) {
         if (homeObj) {
-          passportLabelEl.textContent = `${homeObj.flag || '🛂'} ${getCountryDisplayName(homeObj)} ${t('visa_passport_label')}`;
+          flagSlotEl.innerHTML = getCountryFlagHtml(homeObj.code, homeObj.flag, { width: 24, height: 16 }) || '🛂';
         } else {
-          passportLabelEl.textContent = `🛂 ${t('visa_select_passport_cta')}`;
+          flagSlotEl.textContent = '🛂';
         }
       }
+      if (passportLabelEl) {
+        if (homeObj) {
+          passportLabelEl.textContent = `${getCountryDisplayName(homeObj)} ${t('visa_passport_label')}`;
+        } else {
+          passportLabelEl.textContent = t('visa_select_passport_cta');
+        }
+      }
+      updateVisaTriggerButton();
       container.querySelectorAll('.visa-ptype-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-ptype') === pType);
       });
@@ -1431,20 +1457,9 @@ export function renderWorldMapView(container, options = {}) {
       const isTr = (typeof getLanguage === 'function' ? getLanguage() : 'tr') === 'tr';
 
       if (isVisaModeActive) {
-        badge.style.display = 'inline-flex';
-        badge.innerHTML = `
-          <span style="display:inline-flex;align-items:center;gap:6px;">
-            <span>🛂</span>
-            <span>${isTr ? 'Vize Görünümü Aktif' : 'Visa View Active'}</span>
-          </span>
-          <button type="button" id="btn-close-active-mode" style="background:rgba(239,68,68,0.25);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;border-radius:12px;padding:2px 8px;font-size:0.75rem;font-weight:600;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;gap:3px;" aria-label="${isTr ? 'Kapat' : 'Close'}">
-            ✕ <span>${isTr ? 'Kapat' : 'Close'}</span>
-          </button>
-        `;
-        badge.querySelector('#btn-close-active-mode')?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          toggleVisaMode();
-        });
+        // #visa-mode-banner already displays active passport, counts, and exit button cleanly
+        badge.style.display = 'none';
+        badge.innerHTML = '';
       } else if (isRoutesModeActive) {
         badge.style.display = 'inline-flex';
         badge.innerHTML = `
@@ -1465,6 +1480,7 @@ export function renderWorldMapView(container, options = {}) {
         badge.innerHTML = '';
       }
     }
+    currentUpdateActiveModeBadge = updateActiveModeBadge;
 
     function toggleVisaMode() {
       if (!isVisaModeActive) {
@@ -1527,6 +1543,7 @@ export function renderWorldMapView(container, options = {}) {
         onSelect: () => {
           updateVisaBannerUi(getPassportType());
           applyVisaModeStyles();
+          updateActiveModeBadge();
         }
       });
     });
@@ -2048,8 +2065,10 @@ export function renderWorldMapView(container, options = {}) {
     refreshAllStyles();
     scheduleLabelUpdate();
     refreshStats();
+    currentUpdateVisaTriggerButton?.();
     if (isVisaModeActive) {
       currentUpdateVisaBannerUi?.(getPassportType());
+      currentUpdateActiveModeBadge?.();
       applyVisaModeStyles();
     }
     if (isRoutesModeActive) {

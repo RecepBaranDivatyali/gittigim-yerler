@@ -23,7 +23,7 @@ import { getAllPhotos, getTotalPhotoCount, deletePhoto, stashPhotos, restorePhot
 import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
 import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
-import { ensureGlobalVisaMatrixLoaded } from '../data/worldVisaData.js';
+import { ensureGlobalVisaMatrixLoaded, getPassportVisualMeta } from '../data/worldVisaData.js';
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { getAirlineCountryLabel } from '../data/airlineData.js';
 import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
@@ -541,6 +541,7 @@ export function renderProfileView(container, onBack, options = {}) {
 
     const currentPassportType = getPassportType();
     const isYesilPassport = currentPassportType === 'yesil';
+    const pVisual = getPassportVisualMeta(currentHomeCountry, currentPassportType);
     const lightMode = isLightTheme(getTheme());
     const heroPassportFlagHtml = currentHomeCountry === 'TR'
       ? getCountryFlagHtml('TR', '🇹🇷', { width: 24, height: 16 })
@@ -586,7 +587,7 @@ export function renderProfileView(container, onBack, options = {}) {
 
           <!-- Sanal Pasaport Hero Card (Satır Boyunca Tam Genişlik - User Request) -->
           <div class="profile-passport-full-row">
-            <button id="btn-trigger-passport" class="profile-hero-passport-btn ${isYesilPassport ? 'yesil' : 'bordo'}" title="${currentLang === 'tr' ? 'Sanal Roamo Pasaportu' : 'Virtual Roamo Passport'}">
+            <button id="btn-trigger-passport" class="profile-hero-passport-btn ${pVisual.coverTheme} passport-theme-${pVisual.coverTheme}" title="${currentLang === 'tr' ? 'Sanal Roamo Pasaportu' : 'Virtual Roamo Passport'}">
               <div class="passport-hero-badge-icon">
                 <span class="hero-emblem-flag">${heroPassportFlagHtml}</span>
                 <span class="hero-p-chip">${heroPassportChip}</span>
@@ -3797,6 +3798,7 @@ export function renderProfileView(container, onBack, options = {}) {
 
     const isYesil = passportType === 'yesil';
     const currentHomeCountry = getHomeCountry();
+    const pVisual = getPassportVisualMeta(currentHomeCountry, passportType);
     const homeCountryObj = currentHomeCountry
       ? (WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || null)
       : null;
@@ -3827,28 +3829,15 @@ export function renderProfileView(container, onBack, options = {}) {
       : (homeCountryObj
         ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'BİYOMETRİK KİMLİK' : 'BIOMETRIC ID'}`
         : `WORLD TRAVELER • ${currentLang === 'tr' ? 'BİYOMETRİK KİMLİK' : 'BIOMETRIC ID'}`);
-    const passportIsoCode = isTurkishClassicCover
-      ? 'TUR'
-      : (homeCountryObj ? homeCountryObj.code : 'GLOBAL');
-    const passportIdType = `${isTurkishClassicCover ? 'TUR' : (homeCountryObj ? homeCountryObj.code : 'INTL')} / P`;
-    const passportMrzCountry = isTurkishHome
-      ? 'TUR'
-      : (homeCountryObj ? homeCountryObj.code.toUpperCase().padEnd(3, '<').slice(0, 3) : 'INT');
+    const passportIsoCode = homeCountryObj ? pVisual.iso3 : 'GLOBAL';
+    const passportIdType = `${homeCountryObj ? pVisual.iso3 : 'INTL'} / P`;
+    const passportMrzCountry = pVisual.iso3;
     const passportFooterTitle = isTurkishClassicCover
       ? 'TÜRKİYE CUMHURİYETİ PASAPORTU'
       : (homeCountryObj
         ? `${homeCountryUpper} • ${currentLang === 'tr' ? 'ROAMO PASAPORTU' : 'ROAMO PASSPORT'}`
         : `WORLD TRAVELER • ${currentLang === 'tr' ? 'ROAMO PASAPORTU' : 'ROAMO PASSPORT'}`);
-    const passportCoverCrestSvg = isTurkishHome
-      ? `<svg viewBox="130 130 444 340" class="passport-cover-crest-svg" width="96" height="74">
-          <defs>
-            <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
-            </filter>
-          </defs>
-          <path fill="#facc15" filter="url(#goldShadow)" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
-        </svg>`
-      : `<svg viewBox="0 0 100 100" class="passport-cover-crest-svg" width="84" height="84">
+    const passportGlobeSvg = `<svg viewBox="0 0 100 100" class="passport-cover-crest-svg" width="84" height="84">
           <defs>
             <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
@@ -3864,6 +3853,21 @@ export function renderProfileView(container, onBack, options = {}) {
             <polygon points="50,94 53,87 50,89 47,87" fill="#facc15" stroke="none"/>
           </g>
         </svg>`;
+    const passportCoverFlagHtml = homeCountryObj
+      ? getCountryFlagHtml(homeCountryObj.code, homeCountryObj.flag, { width: 72, height: 48 })
+      : '';
+    const passportCoverCrestSvg = isTurkishHome
+      ? `<svg viewBox="130 130 444 340" class="passport-cover-crest-svg" width="96" height="74">
+          <defs>
+            <filter id="goldShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#000" flood-opacity="0.6"/>
+            </filter>
+          </defs>
+          <path fill="#facc15" filter="url(#goldShadow)" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
+        </svg>`
+      : (homeCountryObj && passportCoverFlagHtml
+        ? `<div class="passport-cover-flag-emblem">${passportCoverFlagHtml}</div>`
+        : passportGlobeSvg);
     const passportWatermarkSvg = isTurkishHome
       ? `<svg viewBox="130 130 444 340" class="passport-id-security-crest">
           <path fill="#0f172a" d="m417.504 300 135.68-44.078-83.86 115.41V228.668l83.86 115.41Zm9.25 80.21c-35.7 56.415-104.387 82.446-168.508 63.86C194.125 425.488 150 366.762 150 300s44.125-125.488 108.246-144.07c64.121-18.586 132.809 7.445 168.508 63.86-33.223-36.97-85.797-49.63-132.203-31.84C248.14 205.737 217.5 250.296 217.5 300s30.64 94.262 77.05 112.05c46.407 17.79 98.981 5.13 132.204-31.84" />
@@ -3986,7 +3990,7 @@ export function renderProfileView(container, onBack, options = {}) {
                 <!-- SAYFA 1: Hakiki Pasaport Kapağı -->
                 <div class="passport-page-sheet passport-cover-sheet" data-page-index="0">
                   <!-- Passport Cover Header — Authentic Gold Embossed Leather Design -->
-                  <div class="passport-book-cover ${isYesil ? 'yesil' : 'bordo'}">
+                  <div class="passport-book-cover ${pVisual.coverTheme}">
                     <div class="passport-cover-pattern"></div>
                     <div class="passport-cover-top-row">
                       <div class="passport-cover-stars">✦ ✦ ✦</div>
