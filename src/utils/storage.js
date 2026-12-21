@@ -815,9 +815,10 @@ function getUnlockedCache() {
 
 export function silenceAndHydrateUnlockedAchievements(ids = null) {
   try {
+    const hc = getHomeCountry();
     const sData = getStorageData();
     const sStats = calculateStats();
-    const earned = getEarnedAchievements(sData, sStats);
+    const earned = getEarnedAchievements(sData, sStats, hc);
     const earnedIds = earned.map(a => a.id);
     let existingIds = [];
     try {
@@ -934,7 +935,8 @@ export function grantLegacyFounderAchievementsIfEligible({ authUser = null, clou
 
 export function checkAndNotifyAchievements(storageData, baseStats, { silent = false } = {}) {
   try {
-    const earned = getEarnedAchievements(storageData, baseStats);
+    const hc = getHomeCountry();
+    const earned = getEarnedAchievements(storageData, baseStats, hc);
     const earnedIds = earned.map(a => a.id);
     const unlocked = getUnlockedCache();
 

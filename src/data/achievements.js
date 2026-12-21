@@ -1,5 +1,11 @@
 // achievements.js - Seyahat Başarımları ve Madalyalar
-import { STORAGE_KEYS } from '../utils/storage.js';
+import { STORAGE_KEYS, getHomeCountry } from '../utils/storage.js';
+import { WORLD_COUNTRIES } from './worldData.js';
+import {
+  VIP_HOMELAND_CONFIGS,
+  buildHomelandAchievements,
+  buildNeighborAchievement
+} from './homelandAchievementsData.js';
 
 export const LEGACY_FEEDBACK_ACHIEVEMENT_IDS = [
   'first_feedback',
@@ -14,6 +20,7 @@ export const ACHIEVEMENT_CATEGORIES = {
   world: { label: 'Dünya Gezgini', labelEn: 'World Explorer', color: '#3b82f6' },
   continent: { label: 'Kıta Kâşifi', labelEn: 'Continent Pioneer', color: '#8b5cf6' },
   turkey: { label: 'Anadolu', labelEn: 'Anatolia & Turkey', color: '#ef4444' },
+  homeland: { label: 'Memleketim', labelEn: 'Homeland', color: '#ef4444' },
   city: { label: 'Şehir Avcısı', labelEn: 'City Hunter', color: '#f59e0b' },
   aviation: { label: 'Havacılık & Filo', labelEn: 'Aviation & Fleet', color: '#0ea5e9' },
   special: { label: 'Özel & Rotalar', labelEn: 'Special & Thematic', color: '#10b981' },
@@ -151,8 +158,53 @@ export const ACHIEVEMENTS = [
   { id: 'issue_resolved', legacy: true, title: 'Sorun Çözücü', titleEn: 'Problem Solver', desc: 'Bildirdiğin bir öneri veya hatanın çözülmesini sağla', descEn: 'Have an idea or bug report that you submitted marked as resolved', icon: '🛠️', category: 'community', check: s => Boolean(s.unlockedSet?.has('issue_resolved')) },
 ];
 
-export function computeAchievementStats(storageData, baseStats) {
+export const TR_ONLY_ACHIEVEMENT_IDS = new Set([
+  ...ACHIEVEMENTS.filter(a => a.category === 'turkey').map(a => a.id),
+  'turkish_fleet_master'
+]);
+
+export function resolveEffectiveHomeCountry(homeCountry) {
+  if (homeCountry !== undefined) {
+    return String(homeCountry || '').trim().toUpperCase();
+  }
+  if (typeof window === 'undefined') {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        const saved = localStorage.getItem(STORAGE_KEYS.HOME_COUNTRY);
+        if (saved !== null) {
+          return String(saved || '').trim().toUpperCase();
+        }
+      }
+    } catch {}
+    return 'TR';
+  }
+  try {
+    return String(getHomeCountry() || '').trim().toUpperCase();
+  } catch {
+    return '';
+  }
+}
+
+export function getAchievementCategories(homeCountry = undefined) {
+  const hc = resolveEffectiveHomeCountry(homeCountry);
+  const categories = { ...ACHIEVEMENT_CATEGORIES };
+  if (hc && hc !== 'TR') {
+    const country = WORLD_COUNTRIES.find(c => c.code === hc);
+    const flagPrefix = country?.flag ? `${country.flag} ` : '';
+    const nameTr = country?.name || hc;
+    const nameEn = country?.nameEn || nameTr;
+    categories.homeland = {
+      label: `${flagPrefix}Memleketim · ${nameTr}`,
+      labelEn: `${flagPrefix}Homeland · ${nameEn}`,
+      color: '#ef4444'
+    };
+  }
+  return categories;
+}
+
+export function computeAchievementStats(storageData, baseStats, homeCountry = undefined) {
   const { worldVisits = {}, turkeyVisits = {}, worldCities = [] } = storageData || {};
+  const hc = resolveEffectiveHomeCountry(homeCountry);
 
   // ── Read aviation data from localStorage ──
   let userAirlines = {};
@@ -176,6 +228,34 @@ export function computeAchievementStats(storageData, baseStats) {
   const turkeyVisitedProvinces = Object.values(turkeyVisits).filter(v => v?.status === 'visited').length;
   if (turkeyVisitedProvinces > 0 && !visitedCodes.includes('TR')) {
     visitedCodes.push('TR');
+  }
+
+  // Homeland visited subdivisions
+  const homeVisitedRegionSet = new Set();
+  if (hc && hc !== 'TR') {
+    const prefix = `${hc}::`;
+    Object.entries(worldVisits).forEach(([k, v]) => {
+      if (k.startsWith(prefix) && v?.status === 'visited') {
+        const regionName = k.slice(prefix.length).trim();
+        if (regionName) homeVisitedRegionSet.add(regionName);
+      }
+    });
+    if (homeVisitedRegionSet.size > 0 && !visitedCodes.includes(hc)) {
+      visitedCodes.push(hc);
+    }
+  }
+
+  let homeRegionCount = 0;
+  if (hc === 'TR') {
+    homeRegionCount = turkeyVisitedProvinces;
+  } else if (hc) {
+    const vipValid = VIP_HOMELAND_CONFIGS[hc]?.validRegions;
+    if (Array.isArray(vipValid) && vipValid.length > 0) {
+      const validSet = new Set(vipValid);
+      homeRegionCount = Array.from(homeVisitedRegionSet).filter(n => validSet.has(n)).length;
+    } else {
+      homeRegionCount = homeVisitedRegionSet.size;
+    }
   }
 
   // Marked regions / cities
@@ -216,6 +296,9 @@ export function computeAchievementStats(storageData, baseStats) {
   return {
     ...baseStats,
     visitedCodes,
+    homeCountry: hc,
+    homeVisitedRegionSet,
+    homeRegionCount,
     worldCityCount: Math.max(baseStats?.worldCityCount || 0, totalMarkedCities),
     maxCitiesInOneCountry,
     worldWishlistCount,
@@ -228,20 +311,84 @@ export function computeAchievementStats(storageData, baseStats) {
   };
 }
 
-export function getVisibleAchievements(earnedOrIds = []) {
-  const idSet = earnedOrIds instanceof Set
+function toIdSet(earnedOrIds = []) {
+  return earnedOrIds instanceof Set
     ? earnedOrIds
     : new Set(
         (Array.isArray(earnedOrIds) ? earnedOrIds : [])
           .map(item => (typeof item === 'string' ? item : item?.id))
           .filter(Boolean)
       );
-  return ACHIEVEMENTS.filter(a => !a.legacy || idSet.has(a.id));
 }
 
-export function getEarnedAchievements(storageData, baseStats) {
-  const stats = computeAchievementStats(storageData, baseStats);
-  return ACHIEVEMENTS.filter(a => {
+export function getCatalogAchievements(homeCountry = undefined, unlockedOrEarnedIdSet = new Set()) {
+  const hc = resolveEffectiveHomeCountry(homeCountry);
+  if (hc === 'TR') {
+    return ACHIEVEMENTS;
+  }
+
+  const idSet = toIdSet(unlockedOrEarnedIdSet);
+  const homelandItems = buildHomelandAchievements(hc);
+  const neighborItem = buildNeighborAchievement(hc);
+  const catalog = [];
+  let homelandInserted = false;
+
+  for (const ach of ACHIEVEMENTS) {
+    if (!homelandInserted && ach.category !== 'world' && ach.category !== 'continent') {
+      if (homelandItems.length > 0) {
+        catalog.push(...homelandItems);
+      }
+      homelandInserted = true;
+    }
+
+    if (TR_ONLY_ACHIEVEMENT_IDS.has(ach.id)) {
+      if (idSet.has(ach.id)) {
+        const origCheck = ach.check;
+        catalog.push({
+          ...ach,
+          check: s => {
+            try {
+              return Boolean(origCheck(s) || s.unlockedSet?.has(ach.id));
+            } catch {
+              return Boolean(s.unlockedSet?.has(ach.id));
+            }
+          }
+        });
+      }
+      continue;
+    }
+
+    if (ach.id === 'neighbor') {
+      if (neighborItem) {
+        catalog.push(neighborItem);
+      } else if (idSet.has('neighbor')) {
+        catalog.push({
+          ...ach,
+          check: s => Boolean(s.unlockedSet?.has('neighbor'))
+        });
+      }
+      continue;
+    }
+
+    catalog.push(ach);
+  }
+
+  if (!homelandInserted && homelandItems.length > 0) {
+    catalog.push(...homelandItems);
+  }
+
+  return catalog;
+}
+
+export function getVisibleAchievements(earnedOrIds = [], homeCountry = undefined) {
+  const idSet = toIdSet(earnedOrIds);
+  return getCatalogAchievements(homeCountry, idSet).filter(a => !a.legacy || idSet.has(a.id));
+}
+
+export function getEarnedAchievements(storageData, baseStats, homeCountry = undefined) {
+  const stats = computeAchievementStats(storageData, baseStats, homeCountry);
+  const catalog = getCatalogAchievements(homeCountry, stats.unlockedSet);
+  return catalog.filter(a => {
     try {
       return a.check(stats);
     } catch {
@@ -250,11 +397,12 @@ export function getEarnedAchievements(storageData, baseStats) {
   });
 }
 
-export function getAchievementProgress(storageData, baseStats) {
-  const earned = getEarnedAchievements(storageData, baseStats);
-  const visible = getVisibleAchievements(earned);
+export function getAchievementProgress(storageData, baseStats, homeCountry = undefined) {
+  const earned = getEarnedAchievements(storageData, baseStats, homeCountry);
+  const visible = getVisibleAchievements(earned, homeCountry);
+  const earnedIdSet = new Set(earned.map(a => a.id));
   const total = visible.length;
-  const earnedCount = earned.length;
+  const earnedCount = visible.filter(a => earnedIdSet.has(a.id)).length;
   const percent = total > 0 ? Math.round((earnedCount / total) * 100) : 0;
   return {
     earned,

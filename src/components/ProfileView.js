@@ -20,7 +20,7 @@ import {
 import { auth } from '../services/firebase.js';
 import { trackEvent, trackScreenView, setAnalyticsUserProperties, resetAnalyticsSession } from '../services/analyticsService.js';
 import { getAllPhotos, getTotalPhotoCount, deletePhoto, stashPhotos, restorePhotos, deleteStashedPhotos } from '../utils/photoStorage.js';
-import { ACHIEVEMENT_CATEGORIES, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
+import { getAchievementCategories, getEarnedAchievements, getVisibleAchievements } from '../data/achievements.js';
 import { TRAVEL_CHALLENGES, calculateChallengesProgress } from '../data/challengesData.js';
 import { WORLD_COUNTRIES, getContinentName } from '../data/worldData.js';
 import { ensureGlobalVisaMatrixLoaded, getPassportVisualMeta } from '../data/worldVisaData.js';
@@ -490,6 +490,7 @@ export function renderProfileView(container, onBack, options = {}) {
       console.error('Error parsing profile', e);
     }
     
+    const currentHomeCountry = getHomeCountry();
     let earnedMedals = [];
     let visibleMedals = [];
     let storageData = { worldVisits: {}, turkeyVisits: {}, worldCities: [] };
@@ -498,12 +499,11 @@ export function renderProfileView(container, onBack, options = {}) {
     try {
       storageData = getStorageData();
       baseStats = calculateStats();
-      earnedMedals = getEarnedAchievements(storageData, baseStats);
-      visibleMedals = getVisibleAchievements(earnedMedals);
+      earnedMedals = getEarnedAchievements(storageData, baseStats, currentHomeCountry);
+      visibleMedals = getVisibleAchievements(earnedMedals, currentHomeCountry);
     } catch(e) { console.error('Error fetching stats', e); }
 
     const totalPlacesCount = getTotalPlacesCount();
-    const currentHomeCountry = getHomeCountry();
     const homeCountryObj = currentHomeCountry
       ? (WORLD_COUNTRIES.find(c => c.code === currentHomeCountry) || null)
       : null;
@@ -2919,17 +2919,19 @@ export function renderProfileView(container, onBack, options = {}) {
 
   function renderMedalsTab(contentArea) {
     const currentLang = getLanguage();
+    const currentHomeCountry = getHomeCountry();
     let earnedIds = [];
-    let achievements = getVisibleAchievements([]);
-    const catEntries = ACHIEVEMENT_CATEGORIES ? Object.entries(ACHIEVEMENT_CATEGORIES) : [];
+    let achievements = getVisibleAchievements([], currentHomeCountry);
+    const categoriesMap = getAchievementCategories(currentHomeCountry);
+    const catEntries = categoriesMap ? Object.entries(categoriesMap) : [];
     let challengesList = [];
 
     try {
       const _sd = getStorageData();
       const _bs = calculateStats();
-      const earned = getEarnedAchievements(_sd, _bs);
+      const earned = getEarnedAchievements(_sd, _bs, currentHomeCountry);
       earnedIds = earned.map(e => e.id);
-      achievements = getVisibleAchievements(earnedIds);
+      achievements = getVisibleAchievements(earnedIds, currentHomeCountry);
 
       const visitedCodes = Object.keys(_sd.worldVisits || {}).filter(k => !k.includes('::') && _sd.worldVisits[k]?.status === 'visited');
       if ((_bs.turkeyCount || 0) > 0 && !visitedCodes.includes('TR')) visitedCodes.push('TR');
@@ -2937,7 +2939,7 @@ export function renderProfileView(container, onBack, options = {}) {
     } catch(e) { console.error(e); }
 
     const total = achievements.length;
-    const earnedCount = earnedIds.length;
+    const earnedCount = achievements.filter(a => earnedIds.includes(a.id)).length;
     const percent = total > 0 ? Math.round((earnedCount / total) * 100) : 0;
     const completedChallengesCount = challengesList.filter(c => c.isCompleted).length;
 
@@ -3019,7 +3021,7 @@ export function renderProfileView(container, onBack, options = {}) {
       html += `
         <div class="ach-category">
           <div class="ach-cat-title" style="color:${cat.color}">
-            ${catTitle} <span style="font-size:0.8rem;color:#64748b;font-weight:500;">(${catEarned}/${catAchs.length})</span>
+            ${escapeHtml(catTitle)} <span style="font-size:0.8rem;color:#64748b;font-weight:500;">(${catEarned}/${catAchs.length})</span>
           </div>
           <div class="ach-grid">
             ${catAchs.map(ach => {
@@ -3548,8 +3550,9 @@ export function renderProfileView(container, onBack, options = {}) {
     } catch (e) {
       console.error('Profile parse error', e);
     }
-    const earnedMedals = getEarnedAchievements(storageData, stats);
-    const visibleMedals = getVisibleAchievements(earnedMedals);
+    const currentHomeCountry = getHomeCountry();
+    const earnedMedals = getEarnedAchievements(storageData, stats, currentHomeCountry);
+    const visibleMedals = getVisibleAchievements(earnedMedals, currentHomeCountry);
     const visitedColor = getStatusColor('visited');
     const themeCfg = getThemeConfig(currentTheme);
 
@@ -5501,7 +5504,7 @@ export function renderProfileView(container, onBack, options = {}) {
     }
     const myStorage = getStorageData();
     const myStats = calculateStats();
-    const myMedals = getEarnedAchievements(myStorage, myStats);
+    const myMedals = getEarnedAchievements(myStorage, myStats, getHomeCountry());
 
     document.getElementById('compare-mine-area').innerHTML = `
       <div class="profile-card">

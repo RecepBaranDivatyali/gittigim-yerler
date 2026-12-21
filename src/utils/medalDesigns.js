@@ -15,7 +15,9 @@ export function getMedalTierClass(ach) {
   switch (ach.category) {
     case 'world': return 'medal-tier-world';
     case 'continent': return 'medal-tier-continent';
-    case 'turkey': return 'medal-tier-turkey';
+    case 'turkey':
+    case 'homeland':
+      return 'medal-tier-turkey';
     case 'city': return 'medal-tier-city';
     case 'aviation': return 'medal-tier-aviation';
     case 'special': return 'medal-tier-special';
@@ -82,6 +84,7 @@ export function openMedalSpotlightModal(ach, isLocked = false, currentLang = get
     world: currentLang === 'tr' ? 'Dünya Gezgini' : 'World Explorer',
     continent: currentLang === 'tr' ? 'Kıta Kâşifi' : 'Continent Pioneer',
     turkey: currentLang === 'tr' ? 'Anadolu & Türkiye' : 'Anatolia & Turkey',
+    homeland: currentLang === 'tr' ? 'Memleketim' : 'Homeland',
     city: currentLang === 'tr' ? 'Şehir Avcısı' : 'City Hunter',
     aviation: currentLang === 'tr' ? 'Havacılık & Filo' : 'Aviation & Fleet',
     special: currentLang === 'tr' ? 'Özel & Rotalar' : 'Special Routes',
