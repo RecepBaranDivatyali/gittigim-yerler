@@ -39,6 +39,8 @@ import { getAllCommunityTravelers, syncTripToBuddy } from '../utils/userDatabase
 import { onNotificationsChange, getPendingNotifications, getAllNotifications, purgeDemoNotifications, acceptTripInvitation, declineTripInvitation, fetchCloudNotifications } from '../utils/notificationSystem.js';
 import { auth } from '../services/firebase.js';
 import { trackEvent, trackScreenView } from '../services/analyticsService.js';
+import { getLocalTodayIso } from '../utils/dateUtils.js';
+import { showAppToast, showConfirmDialog } from '../utils/uiDialogs.js';
 import {
   fetchCommunityPlaces,
   addCommunityPlace,
@@ -47,7 +49,11 @@ import {
   saveCommunityReview,
   deleteCommunityReview,
   getCurrentCommunityUser,
-  normalizePlaceId
+  normalizePlaceId,
+  reportCommunityItem,
+  blockCommunityUser,
+  isCommunityUserBlocked,
+  getReportedCommunityItemIds
 } from '../services/communityService.js';
 export { isCurrentUserSuperAdmin };
 
@@ -5112,7 +5118,7 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
     syncActiveVisitFromForm();
     const newVisit = {
       id: 'v_' + Date.now(),
-      entryDate: new Date().toISOString().split('T')[0],
+      entryDate: getLocalTodayIso(),
       entryTransport: countryCode === 'TR' ? 'car' : 'flight',
       exitDate: '',
       exitTransport: countryCode === 'TR' ? 'car' : 'flight',
@@ -5123,10 +5129,16 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
     syncFormFromActiveVisit();
   });
 
-  deleteVisitBtn?.addEventListener('click', (e) => {
+  deleteVisitBtn?.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (currentVisits.length <= 1) return;
-    if (confirm(currentLang === 'tr' ? 'Bu seyahat kaydını silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this trip record?')) {
+    const confirmed = await showConfirmDialog({
+      title: currentLang === 'tr' ? 'Seyahat Kaydını Sil' : 'Delete Trip Record',
+      message: currentLang === 'tr' ? 'Bu seyahat kaydını silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this trip record?',
+      confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+      danger: true
+    });
+    if (confirmed) {
       currentVisits.splice(activeVisitIndex, 1);
       if (activeVisitIndex >= currentVisits.length) activeVisitIndex = currentVisits.length - 1;
       if (currentFeaturedVisitIndex >= currentVisits.length) currentFeaturedVisitIndex = 0;
@@ -5442,7 +5454,10 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
       }
     });
 
-    const mergedPlaces = Array.from(map.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    const reportedSet = new Set(getReportedCommunityItemIds());
+    const mergedPlaces = Array.from(map.values())
+      .filter(pl => pl.isSelf || (!reportedSet.has(String(pl.id)) && !isCommunityUserBlocked(pl.userId, pl.username)))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
     const countPill = content.querySelector('#places-count-pill');
     if (countPill) {
@@ -5479,7 +5494,13 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
               </div>
             </div>
           </div>
-          ${canDelete ? `<button type="button" class="del-place-btn" data-id="${escapeHtml(pl.id)}" title="${currentLang === 'tr' ? 'Mekanı Sil' : 'Delete Place'}">&times;</button>` : ''}
+          <div class="place-card-actions">
+            ${canDelete ? `<button type="button" class="del-place-btn" data-id="${escapeHtml(pl.id)}" title="${currentLang === 'tr' ? 'Mekanı Sil' : 'Delete Place'}" aria-label="${currentLang === 'tr' ? 'Mekanı Sil' : 'Delete Place'}">&times;</button>` : ''}
+            ${!isSelf ? `
+              <button type="button" class="ugc-action-btn ugc-report-place-btn" data-id="${escapeHtml(pl.id)}" data-user-id="${escapeHtml(pl.userId || '')}" data-username="${escapeHtml(authorName)}" data-snippet="${escapeHtml((pl.name + (pl.note ? ' - ' + pl.note : '')).slice(0, 200))}" title="${escapeHtml(t('ugcReportBtn'))}" aria-label="${escapeHtml(t('ugcReportBtn'))}">🚩</button>
+              <button type="button" class="ugc-action-btn ugc-block-user-btn" data-user-id="${escapeHtml(pl.userId || '')}" data-username="${escapeHtml(authorName)}" title="${escapeHtml(t('ugcBlockBtn'))}" aria-label="${escapeHtml(t('ugcBlockBtn'))}">🚫</button>
+            ` : ''}
+          </div>
         </div>
       `;
     }).join('');
@@ -5494,6 +5515,48 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         currentPlaces = currentPlaces.filter(p => p.id !== pId);
         persistVisitDetails({ places: currentPlaces });
         await loadAndRenderCommunityPlaces();
+      });
+    });
+
+    placesListEl.querySelectorAll('.ugc-report-place-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const confirmed = await showConfirmDialog({
+          title: t('ugcReportConfirmTitle'),
+          message: t('ugcReportConfirmMsg'),
+          confirmText: t('ugcReportBtn'),
+          danger: true
+        });
+        if (!confirmed) return;
+        await reportCommunityItem({
+          targetType: 'place',
+          targetId: btn.dataset.id,
+          placeId: targetPlaceId,
+          reportedUserId: btn.dataset.userId || '',
+          reportedUsername: btn.dataset.username || '',
+          reason: 'inappropriate',
+          contentSnippet: btn.dataset.snippet || ''
+        });
+        showAppToast(t('ugcReportDone'), { type: 'success' });
+        await loadAndRenderCommunityPlaces();
+      });
+    });
+
+    placesListEl.querySelectorAll('.ugc-block-user-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const username = btn.dataset.username || '';
+        const confirmed = await showConfirmDialog({
+          title: t('ugcBlockConfirmTitle'),
+          message: t('ugcBlockConfirmMsg').replace('{user}', username),
+          confirmText: t('ugcBlockBtn'),
+          danger: true
+        });
+        if (!confirmed) return;
+        blockCommunityUser({ userId: btn.dataset.userId || '', username });
+        showAppToast(t('ugcBlockDone').replace('{user}', username), { type: 'info' });
+        await loadAndRenderCommunityPlaces();
+        await loadAndRenderCommunityReviews();
       });
     });
   }
@@ -5615,7 +5678,11 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
             <div class="cr-rating-row">
               ${rScore > 0 ? `<span class="cr-rating-pill">⭐ ${rScore}/10</span>` : ''}
               ${dateFormatted ? `<span class="cr-review-date">${dateFormatted}</span>` : ''}
-              ${canDelete ? `<button type="button" class="cr-delete-btn" data-id="${escapeHtml(r.id)}" title="${currentLang === 'tr' ? 'Sil' : 'Delete'}">&times;</button>` : ''}
+              ${canDelete ? `<button type="button" class="cr-delete-btn" data-id="${escapeHtml(r.id)}" title="${currentLang === 'tr' ? 'Sil' : 'Delete'}" aria-label="${currentLang === 'tr' ? 'Sil' : 'Delete'}">&times;</button>` : ''}
+              ${!isSelf ? `
+                <button type="button" class="ugc-action-btn ugc-report-review-btn" data-id="${escapeHtml(r.id)}" data-user-id="${escapeHtml(r.userId || '')}" data-username="${escapeHtml(authorName)}" data-snippet="${escapeHtml((r.note || '').slice(0, 200))}" title="${escapeHtml(t('ugcReportBtn'))}" aria-label="${escapeHtml(t('ugcReportBtn'))}">🚩</button>
+                <button type="button" class="ugc-action-btn ugc-block-user-btn" data-user-id="${escapeHtml(r.userId || '')}" data-username="${escapeHtml(authorName)}" title="${escapeHtml(t('ugcBlockBtn'))}" aria-label="${escapeHtml(t('ugcBlockBtn'))}">🚫</button>
+              ` : ''}
             </div>
           </div>
           ${r.note ? `<div class="cr-review-note">"${escapeHtml(r.note)}"</div>` : (rScore > 0 ? `<div class="cr-review-note empty-note">(${currentLang === 'tr' ? 'Sadece puan verdi' : 'Rating only'})</div>` : '')}
@@ -5632,6 +5699,48 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         // Yalnızca herkese açık yorum silinir; özel not ve puan olduğu gibi kalır.
         await deleteCommunityReview(targetPlaceId, reviewIdToDelete);
         await loadAndRenderCommunityReviews();
+      });
+    });
+
+    listEl.querySelectorAll('.ugc-report-review-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const confirmed = await showConfirmDialog({
+          title: t('ugcReportConfirmTitle'),
+          message: t('ugcReportConfirmMsg'),
+          confirmText: t('ugcReportBtn'),
+          danger: true
+        });
+        if (!confirmed) return;
+        await reportCommunityItem({
+          targetType: 'review',
+          targetId: btn.dataset.id,
+          placeId: targetPlaceId,
+          reportedUserId: btn.dataset.userId || '',
+          reportedUsername: btn.dataset.username || '',
+          reason: 'inappropriate',
+          contentSnippet: btn.dataset.snippet || ''
+        });
+        showAppToast(t('ugcReportDone'), { type: 'success' });
+        await loadAndRenderCommunityReviews();
+      });
+    });
+
+    listEl.querySelectorAll('.ugc-block-user-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const username = btn.dataset.username || '';
+        const confirmed = await showConfirmDialog({
+          title: t('ugcBlockConfirmTitle'),
+          message: t('ugcBlockConfirmMsg').replace('{user}', username),
+          confirmText: t('ugcBlockBtn'),
+          danger: true
+        });
+        if (!confirmed) return;
+        blockCommunityUser({ userId: btn.dataset.userId || '', username });
+        showAppToast(t('ugcBlockDone').replace('{user}', username), { type: 'info' });
+        await loadAndRenderCommunityReviews();
+        await loadAndRenderCommunityPlaces();
       });
     });
   }
@@ -5700,14 +5809,19 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
     const shareBtn = e.currentTarget;
     saveNote();
     const noteVal = content.querySelector('#popup-note-input')?.value.trim() || '';
-    if (!noteVal) return alert(t('shareNoteEmpty'));
-    if (!auth?.currentUser) return alert(t('shareNoteLogin'));
-    if (!navigator.onLine) return alert(t('shareNoteFailed'));
-    if (!confirm(t('shareNoteConfirm'))) return;
+    if (!noteVal) return showAppToast(t('shareNoteEmpty'), { type: 'warning' });
+    if (!auth?.currentUser) return showAppToast(t('shareNoteLogin'), { type: 'warning' });
+    if (!navigator.onLine) return showAppToast(t('shareNoteFailed'), { type: 'error' });
+    const confirmedShare = await showConfirmDialog({
+      title: t('shareNote'),
+      message: t('shareNoteConfirm'),
+      confirmText: t('shareNote')
+    });
+    if (!confirmedShare) return;
     shareBtn.disabled = true;
     const result = await saveCommunityReview(targetPlaceId, currentRating, noteVal);
     shareBtn.disabled = false;
-    if (!result?.published) return alert(t('shareNoteFailed'));
+    if (!result?.published) return showAppToast(t('shareNoteFailed'), { type: 'error' });
     shareBtn.textContent = t('shareNoteDone');
     setTimeout(() => { shareBtn.textContent = t('shareNote'); }, 1500);
     await loadAndRenderCommunityReviews();
@@ -5889,7 +6003,15 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         const childIds = type === 'region'
           ? getSubregionsForParentRegion(countryCode, id.slice(id.indexOf('::') + 2)).map(s => `${countryCode}::${s}`)
           : [];
-        if (await hasDataAtRisk(id, { type, childIds }) && !confirm(t('unmarkConfirm'))) return;
+        if (await hasDataAtRisk(id, { type, childIds })) {
+          const confirmedUnmark = await showConfirmDialog({
+            title: currentLang === 'tr' ? 'İşareti Kaldır' : 'Remove Mark',
+            message: t('unmarkConfirm'),
+            confirmText: currentLang === 'tr' ? 'Kaldır' : 'Remove',
+            danger: true
+          });
+          if (!confirmedUnmark) return;
+        }
         // Silinen içerik açık pencereden geri yazılmasın.
         currentRating = 0;
         currentNotes = '';
@@ -6168,7 +6290,7 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         });
         // Auto-fill stamp fields if empty
         if (!currentEntryDate) {
-          currentEntryDate = new Date().toISOString().split('T')[0];
+          currentEntryDate = getLocalTodayIso();
           const eDateInput = content.querySelector('#popup-stamp-entry-date');
           if (eDateInput && !eDateInput.value) {
             eDateInput.value = currentEntryDate;

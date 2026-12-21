@@ -2,8 +2,30 @@
 import { getLanguage } from '../utils/i18n.js';
 
 const pendingConsentCallbacks = [];
+const strictConsentListeners = [];
 
 const isNative = () => typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+
+export function hasPrivacyConsent() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('gv_privacy_agreed') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fires immediately if user already accepted privacy consent; otherwise waits strictly
+ * until the user explicitly taps the accept button (both Web and Native).
+ */
+export function onPrivacyConsentAccepted(callback) {
+  if (typeof callback !== 'function') return;
+  if (hasPrivacyConsent()) {
+    try { callback(); } catch {}
+    return;
+  }
+  strictConsentListeners.push(callback);
+}
 
 function bindPrivacyBarActions(overlay) {
   const btnRead = overlay.querySelector('#btn-read-privacy-doc');
@@ -19,6 +41,10 @@ function bindPrivacyBarActions(overlay) {
       try {
         localStorage.setItem('gv_privacy_agreed', '1');
       } catch {}
+      while (strictConsentListeners.length > 0) {
+        const listener = strictConsentListeners.shift();
+        try { listener(); } catch {}
+      }
       overlay.style.opacity = '0';
       overlay.style.transition = 'opacity 0.2s ease';
       setTimeout(() => {

@@ -6,7 +6,7 @@ import { applyTheme, getTheme } from './utils/theme.js';
 import { getLanguage } from './utils/i18n.js';
 import { initAnalytics, trackScreenView } from './services/analyticsService.js';
 import { checkOnboarding } from './components/OnboardingModal.js';
-import { checkPrivacyConsent } from './components/PrivacyConsentModal.js';
+import { checkPrivacyConsent, onPrivacyConsentAccepted } from './components/PrivacyConsentModal.js';
 import { initPhoneSimulator } from './components/PhoneSimulator.js';
 
 // Preload GeoJSON map data immediately on app launch for instant 0ms map rendering
@@ -48,7 +48,31 @@ async function initApp() {
 
   // Apply saved theme and UI font scale immediately on startup
   applyTheme(getTheme());
-  initAnalytics({ language: getLanguage(), theme: getTheme() });
+
+  // Global non-crashing rejection guard for cancelled network/chunk promises
+  if (!window.__roamoUnhandledGuardInstalled) {
+    window.__roamoUnhandledGuardInstalled = true;
+    window.addEventListener('unhandledrejection', (event) => {
+      console.warn('Unhandled async rejection:', event?.reason?.message || event?.reason || 'unknown');
+    });
+  }
+
+  let currentView = 'map';
+  const getAnalyticsScreenName = () => {
+    if (currentView === 'profile') return 'Profile';
+    if (currentView === 'login') return 'Sign In';
+    return 'World Map';
+  };
+
+  // Start Firebase Analytics strictly after explicit privacy consent on both Native and Web
+  onPrivacyConsentAccepted(() => {
+    initAnalytics({ language: getLanguage(), theme: getTheme() }).then((ok) => {
+      if (ok) {
+        const screenName = getAnalyticsScreenName();
+        trackScreenView(screenName, screenName);
+      }
+    }).catch(() => {});
+  });
 
   const appContainer = document.getElementById('app');
   if (!appContainer) return;
@@ -93,7 +117,6 @@ async function initApp() {
   appContainer.appendChild(loginContainer);
 
   let mapInitialized = false;
-  let currentView = 'map';
 
   function showMap() {
     currentView = 'map';
@@ -176,6 +199,11 @@ async function initApp() {
     try {
       // 1) Açık modal, lightbox veya sihirbazlar
       const modalSelectors = [
+        '.roamo-confirm-overlay',
+        '#delete-account-modal-backdrop',
+        '.passport-visa-form-overlay',
+        '.passport-stamps-zoom-overlay',
+        '.ios-install-overlay',
         '.quick-wizard-overlay',
         '.onboarding-overlay',
         '.poster-modal-overlay',
@@ -190,7 +218,7 @@ async function initApp() {
       for (const sel of modalSelectors) {
         const modalEl = document.querySelector(sel);
         if (modalEl) {
-          const closeBtn = modalEl.querySelector('.wizard-close-btn, #poster-close-btn, .modal-close, .close-btn, #btn-close-lightbox, button[id*="close"]');
+          const closeBtn = modalEl.querySelector('#roamo-confirm-cancel-btn, #delete-account-cancel-btn, #btn-close-ios-guide, .wizard-close-btn, #poster-close-btn, .modal-close, .close-btn, #btn-close-lightbox, button[id*="close"]');
           if (closeBtn) {
             closeBtn.click();
           } else {

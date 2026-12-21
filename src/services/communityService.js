@@ -3,6 +3,7 @@ import { db, auth } from './firebase.js';
 import {
   collection,
   doc,
+  addDoc,
   getDocs,
   getDoc,
   setDoc,
@@ -14,11 +15,155 @@ import {
 } from 'firebase/firestore';
 import { isCurrentUserSuperAdmin } from '../utils/storage.js';
 
+export const BLOCKED_USERS_KEY = 'gv_blocked_users_v1';
+export const REPORTED_ITEMS_KEY = 'gv_reported_items_v1';
+
 // In-memory cache for speed and instant response
 const COMMUNITY_CACHE = {
   places: new Map(),
   reviews: new Map()
 };
+
+function clearCommunityCache() {
+  COMMUNITY_CACHE.places.clear();
+  COMMUNITY_CACHE.reviews.clear();
+}
+
+export function getBlockedCommunityUsers() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(BLOCKED_USERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isCommunityUserBlocked(userId, username) {
+  const blocked = getBlockedCommunityUsers();
+  if (blocked.length === 0) return false;
+  const uid = String(userId || '').trim();
+  const handle = String(username || '').trim().replace(/^@/, '').toLowerCase();
+  return blocked.some(entry => {
+    const entryUid = String(entry?.userId || '').trim();
+    const entryHandle = String(entry?.username || '').trim().replace(/^@/, '').toLowerCase();
+    if (uid && uid !== 'guest_local' && entryUid && entryUid === uid) return true;
+    if (handle && entryHandle && entryHandle === handle) return true;
+    return false;
+  });
+}
+
+export function blockCommunityUser({ userId = '', username = '' } = {}) {
+  const cleanUid = String(userId || '').trim();
+  const cleanUsername = String(username || '').trim().replace(/^@/, '').slice(0, 60);
+  if (!cleanUid && !cleanUsername) return false;
+  const list = getBlockedCommunityUsers();
+  const already = list.some(entry =>
+    (cleanUid && entry?.userId === cleanUid) ||
+    (cleanUsername && String(entry?.username || '').toLowerCase() === cleanUsername.toLowerCase())
+  );
+  if (!already) {
+    list.push({
+      userId: cleanUid,
+      username: cleanUsername,
+      blockedAt: new Date().toISOString()
+    });
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(BLOCKED_USERS_KEY, JSON.stringify(list));
+      }
+    } catch {}
+  }
+  clearCommunityCache();
+  return true;
+}
+
+export function unblockAllCommunityUsers() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(BLOCKED_USERS_KEY);
+    }
+  } catch {}
+  clearCommunityCache();
+  return true;
+}
+
+export function getReportedCommunityItemIds() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(REPORTED_ITEMS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function filterModeratedCommunityItems(items = []) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const reportedSet = new Set(getReportedCommunityItemIds());
+  return items.filter(item => {
+    if (!item) return false;
+    if (item.id && reportedSet.has(String(item.id))) return false;
+    if (isCommunityUserBlocked(item.userId, item.username)) return false;
+    return true;
+  });
+}
+
+/**
+ * Reports inappropriate community content (place or review) and immediately hides it locally.
+ * Sends to Firestore `community_reports` when signed in and online.
+ */
+export async function reportCommunityItem({
+  targetType,
+  targetId,
+  placeId = '',
+  reportedUserId = '',
+  reportedUsername = '',
+  reason = 'inappropriate',
+  contentSnippet = ''
+} = {}) {
+  const cleanTargetId = String(targetId || '').trim().slice(0, 150);
+  if (!cleanTargetId) return { reported: false, synced: false };
+
+  const cleanType = targetType === 'place' ? 'place' : 'review';
+  const currentIds = getReportedCommunityItemIds();
+  if (!currentIds.includes(cleanTargetId)) {
+    currentIds.push(cleanTargetId);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(REPORTED_ITEMS_KEY, JSON.stringify(currentIds.slice(-500)));
+      }
+    } catch {}
+  }
+  clearCommunityCache();
+
+  let synced = false;
+  const authUid = auth?.currentUser?.uid || null;
+  const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  if (db && authUid && isOnline) {
+    try {
+      await addDoc(collection(db, 'community_reports'), {
+        id: cleanTargetId,
+        targetType: cleanType,
+        targetId: cleanTargetId,
+        placeId: String(placeId || '').trim().slice(0, 120),
+        reportedUserId: String(reportedUserId || '').trim().slice(0, 128),
+        reportedUsername: String(reportedUsername || '').trim().replace(/^@/, '').slice(0, 60),
+        reason: String(reason || 'inappropriate').trim().slice(0, 200),
+        contentSnippet: String(contentSnippet || '').trim().slice(0, 500),
+        reporterUid: authUid,
+        createdAt: new Date().toISOString()
+      });
+      synced = true;
+    } catch (err) {
+      console.warn('Error submitting community report:', err);
+    }
+  }
+
+  return { reported: true, synced };
+}
 
 /**
  * Get active user metadata (ID, username, avatar, photo)
@@ -109,7 +254,7 @@ export async function fetchCommunityPlaces(placeId) {
         localStorage.setItem(`gv_comm_places_${cleanId}`, JSON.stringify(cloudPlaces));
       } catch {}
 
-      return cloudPlaces;
+      return filterModeratedCommunityItems(cloudPlaces);
     }
   } catch (err) {
     console.warn('Error fetching cloud community places:', err);
@@ -117,11 +262,11 @@ export async function fetchCommunityPlaces(placeId) {
 
   // Fallback to in-memory or localStorage cache
   if (COMMUNITY_CACHE.places.has(cleanId)) {
-    return COMMUNITY_CACHE.places.get(cleanId);
+    return filterModeratedCommunityItems(COMMUNITY_CACHE.places.get(cleanId));
   }
   try {
     const cached = localStorage.getItem(`gv_comm_places_${cleanId}`);
-    if (cached) return JSON.parse(cached);
+    if (cached) return filterModeratedCommunityItems(JSON.parse(cached));
   } catch {}
 
   return [];
@@ -251,7 +396,8 @@ export async function fetchCommunityReviews(placeId) {
     }
   }
 
-  const rated = reviews.filter(r => Number(r.rating) > 0);
+  const visibleReviews = filterModeratedCommunityItems(reviews);
+  const rated = visibleReviews.filter(r => Number(r.rating) > 0);
   const count = rated.length;
   const average = count > 0
     ? (rated.reduce((sum, r) => sum + Number(r.rating), 0) / count).toFixed(1)
@@ -260,7 +406,7 @@ export async function fetchCommunityReviews(placeId) {
   return {
     average: Number(average),
     count,
-    reviews
+    reviews: visibleReviews
   };
 }
 

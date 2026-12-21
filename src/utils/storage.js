@@ -6,6 +6,9 @@ import { WORLD_COUNTRIES, TOTAL_WORLD_COUNTRIES_BENCHMARK } from '../data/worldD
 import { calculateDemographicImpact } from '../data/worldDemographics.js';
 import { deletePhotosByTarget, deleteAllPhotos, hasPhotosMatching } from './photoStorage.js';
 import { getLanguage } from './i18n.js';
+import { getLocalTodayIso } from './dateUtils.js';
+import { showAppToast } from './uiDialogs.js';
+export { getLocalTodayIso };
 import { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud } from '../services/syncService.js';
 export { queueCloudSync, cancelPendingCloudSync, getSyncStatus, onSyncStatusChange, fetchAndMergeUserDataFromCloud };
 import { auth } from '../services/firebase.js';
@@ -49,11 +52,9 @@ export function safeSetItem(key, value) {
       if (typeof window !== 'undefined' && !window.__lastQuotaAlert) {
         window.__lastQuotaAlert = true;
         setTimeout(() => { window.__lastQuotaAlert = false; }, 30000);
-        if (typeof alert !== 'undefined') {
-          alert(getLanguage() === 'tr'
-            ? 'Tarayıcı depolama alanı dolmak üzere veya doldu. Lütfen Ayarlar sekmesinden yedek alıp gereksiz verileri temizleyiniz.'
-            : 'Browser storage is full or nearly full. Please export a backup from Settings and clear unnecessary data.');
-        }
+        showAppToast(getLanguage() === 'tr'
+          ? 'Tarayıcı depolama alanı dolmak üzere veya doldu. Lütfen Ayarlar sekmesinden yedek alıp gereksiz verileri temizleyiniz.'
+          : 'Browser storage is full or nearly full. Please export a backup from Settings and clear unnecessary data.', { type: 'error', duration: 4800 });
       }
     }
     return false;
@@ -790,8 +791,8 @@ export function importBackup(fileContent) {
     const errMsg = e?.message === 'STORAGE_FULL' || e?.name === 'QuotaExceededError'
       ? (isTr ? 'Depolama alanı dolu; yedek yüklenemedi. Mevcut verileriniz korundu.' : 'Storage is full; the backup was not restored. Your current data is unchanged.')
       : (isTr ? 'Geçersiz yedek dosyası formatı!' : 'Invalid backup file format!');
-    if (typeof alert !== 'undefined') alert(errMsg);
-    else console.warn(errMsg, e);
+    showAppToast(errMsg, { type: 'error', duration: 4500 });
+    if (typeof document === 'undefined') console.warn(errMsg, e);
     return false;
   }
 }

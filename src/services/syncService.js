@@ -1284,6 +1284,31 @@ async function removeCloudAccount(currentUser, cleanUsername) {
       }
     };
 
+    const cleanupQueryDocs = async (q) => {
+      try {
+        const snap = await withDeleteTimeout(getDocs(q), 8000);
+        if (!snap || snap.empty) return;
+        for (const docSnap of snap.docs) {
+          try {
+            await withDeleteTimeout(deleteDoc(docSnap.ref), 8000);
+          } catch (docErr) {
+            if (docErr?.code !== 'not-found') {
+              console.warn('Account cleanup item warning:', docErr?.code || docErr?.message);
+            }
+          }
+        }
+      } catch (queryErr) {
+        console.warn('Account cleanup query warning:', queryErr?.code || queryErr?.message);
+      }
+    };
+
+    // Delete community UGC and trip invitations BEFORE deleting users/{uid} & usernames/{handle},
+    // because trip_invitations security rules reference those profile documents.
+    await cleanupQueryDocs(query(collection(db, 'community_reviews'), where('userId', '==', currentUser.uid)));
+    await cleanupQueryDocs(query(collection(db, 'community_places'), where('userId', '==', currentUser.uid)));
+    await cleanupQueryDocs(query(collection(db, 'trip_invitations'), where('fromUid', '==', currentUser.uid)));
+    await cleanupQueryDocs(query(collection(db, 'trip_invitations'), where('targetUid', '==', currentUser.uid)));
+
     if (userDocId) {
       await safeDeleteIfExistsOrOwned(doc(db, 'users', userDocId), false);
     }

@@ -8,6 +8,27 @@ const notificationQueue = [];
 let isShowingToast = false;
 let isNotificationsSuppressed = false;
 
+export const MUTE_NOTIFICATIONS_KEY = 'gv_mute_notifications';
+
+export function isNotificationsMuted() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_NOTIFICATIONS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setNotificationsMuted(muted) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(MUTE_NOTIFICATIONS_KEY, muted ? '1' : '0');
+    }
+  } catch {}
+  if (muted) {
+    notificationQueue.length = 0;
+  }
+}
+
 export function suppressAchievementNotifications(suppress = true) {
   isNotificationsSuppressed = !!suppress;
   if (suppress) {
@@ -26,7 +47,7 @@ function ensureToastContainer() {
 }
 
 export function notifyAchievementUnlocked(achievement) {
-  if (isNotificationsSuppressed) return;
+  if (isNotificationsSuppressed || isNotificationsMuted()) return;
   if (!achievement || !achievement.id) return;
   // Prevent flood: if queue already has 2 items waiting, drop excess
   if (notificationQueue.length >= 2) return;

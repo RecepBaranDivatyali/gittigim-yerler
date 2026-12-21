@@ -5,6 +5,7 @@ import {
   notifyStateChange 
 } from './storage.js';
 import { t } from './i18n.js';
+import { getLocalTodayIso } from './dateUtils.js';
 import { db, auth } from '../services/firebase.js';
 import { 
   collection, 
@@ -123,7 +124,7 @@ export async function sendTripInvitation({ fromProfile, toUsername, placeId, pla
     placeId: String(placeId),
     placeName: String(placeName || placeId).slice(0, 150),
     visitData: {
-      entryDate: visitData?.entryDate || new Date().toISOString().split('T')[0],
+      entryDate: visitData?.entryDate || getLocalTodayIso(),
       exitDate: visitData?.exitDate || '',
       entryTransport: visitData?.entryTransport || 'flight',
       notes: String(visitData?.notes || '').slice(0, 1000)

@@ -46,6 +46,10 @@ import { BUCKET_LISTS, calculateBucketListProgress, applyBucketListToWishlist } 
 import { openQuickCountryWizard } from './OnboardingTour.js';
 import { exportPngDataUrl, hasNativeFileBridge, showExportToast, dataUrlToBlob } from '../utils/nativeFileExport.js';
 import { isSimulatorAllowed } from './PhoneSimulator.js';
+import { getLocalTodayIso } from '../utils/dateUtils.js';
+import { showAppToast, showConfirmDialog } from '../utils/uiDialogs.js';
+import { isNotificationsMuted, setNotificationsMuted } from '../utils/notifications.js';
+import { getBlockedCommunityUsers, unblockAllCommunityUsers } from '../services/communityService.js';
 
 // Friendly Place Name helper for Photo Album & Showcase
 function getFriendlyPlaceName(targetId) {
@@ -388,7 +392,13 @@ export function renderProfileView(container, onBack, options = {}) {
     const logoutBtn = document.getElementById('profile-logout');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async () => {
-        if (confirm(t('logoutConfirm'))) {
+        const wantsLogout = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Çıkış Yap' : 'Sign Out',
+          message: t('logoutConfirm'),
+          confirmText: currentLang === 'tr' ? 'Çıkış Yap' : 'Sign Out',
+          danger: true
+        });
+        if (wantsLogout) {
           let currentProf = null;
           try {
             const pRaw = localStorage.getItem('gv_profile') || sessionStorage.getItem('gv_profile');
@@ -403,13 +413,21 @@ export function renderProfileView(container, onBack, options = {}) {
             } catch (syncErr) {
               console.warn('Logout cloud sync notice:', syncErr);
             }
-            if (!synced && !confirm(t('logoutUnsynced'))) return;
+            if (!synced) {
+              const proceedUnsynced = await showConfirmDialog({
+                title: currentLang === 'tr' ? 'Eşitlenmemiş Veriler' : 'Unsynced Changes',
+                message: t('logoutUnsynced'),
+                confirmText: currentLang === 'tr' ? 'Yine de Çıkış Yap' : 'Sign Out Anyway',
+                danger: true
+              });
+              if (!proceedUnsynced) return;
+            }
           }
           // Fotoğraflar yalnızca bu cihazda: temizlikten önce hesabın gizli alanına taşı.
           const photoOwner = auth?.currentUser?.uid || currentProf?.uid || `local:${currentProf?.username || currentProf?.email || 'user'}`;
           if (!(await stashPhotos(photoOwner)) && (await getTotalPhotoCount()) > 0) {
             await restorePhotos(photoOwner);
-            alert(t('logoutPhotoError'));
+            showAppToast(t('logoutPhotoError'), { type: 'error', duration: 4500 });
             return;
           }
           try {
@@ -980,7 +998,13 @@ export function renderProfileView(container, onBack, options = {}) {
               const confirmMsg = currentLang === 'tr' 
                 ? 'Bu fotoğrafı seyahat albümünüzden silmek istediğinize emin misiniz?' 
                 : 'Are you sure you want to delete this photo from your travel album?';
-              if (confirm(confirmMsg)) {
+              const confirmedPhotoDel = await showConfirmDialog({
+                title: currentLang === 'tr' ? 'Fotoğrafı Sil' : 'Delete Photo',
+                message: confirmMsg,
+                confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+                danger: true
+              });
+              if (confirmedPhotoDel) {
                 try {
                   await deletePhoto(photoObj.id);
                   modal.remove();
@@ -1545,8 +1569,14 @@ export function renderProfileView(container, onBack, options = {}) {
         `;
 
         document.getElementById('btn-edit-trip')?.addEventListener('click', () => openTripModal(upcomingTrip));
-        document.getElementById('btn-del-trip')?.addEventListener('click', () => {
-          if (confirm(currentLang === 'tr' ? 'Bu seyahat kaydını kaldırmak istediğine emin misin?' : 'Delete this trip record?')) {
+        document.getElementById('btn-del-trip')?.addEventListener('click', async () => {
+          const confirmedTrip = await showConfirmDialog({
+            title: currentLang === 'tr' ? 'Seyahat Kaydını Sil' : 'Delete Trip Record',
+            message: currentLang === 'tr' ? 'Bu seyahat kaydını kaldırmak istediğine emin misin?' : 'Delete this trip record?',
+            confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+            danger: true
+          });
+          if (confirmedTrip) {
             deleteUpcomingTrip();
             renderTripCountdown();
           }
@@ -1636,8 +1666,14 @@ export function renderProfileView(container, onBack, options = {}) {
       `;
 
       document.getElementById('btn-edit-trip')?.addEventListener('click', () => openTripModal(upcomingTrip));
-      document.getElementById('btn-del-trip')?.addEventListener('click', () => {
-        if (confirm(currentLang === 'tr' ? 'Bu seyahat geri sayımını kaldırmak istediğine emin misin?' : 'Delete this upcoming trip countdown?')) {
+      document.getElementById('btn-del-trip')?.addEventListener('click', async () => {
+        const confirmedUpcoming = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Geri Sayımı Kaldır' : 'Delete Countdown',
+          message: currentLang === 'tr' ? 'Bu seyahat geri sayımını kaldırmak istediğine emin misin?' : 'Delete this upcoming trip countdown?',
+          confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+          danger: true
+        });
+        if (confirmedUpcoming) {
           deleteUpcomingTrip();
           renderTripCountdown();
         }
@@ -1746,11 +1782,11 @@ export function renderProfileView(container, onBack, options = {}) {
         const notes = sanitizeText(modal.querySelector('#trip-in-notes')?.value || '', 60);
 
         if (!dest) {
-          alert(currentLang === 'tr' ? 'Lütfen bir seyahat hedefi girin.' : 'Please enter a destination.');
+          showAppToast(currentLang === 'tr' ? 'Lütfen bir seyahat hedefi girin.' : 'Please enter a destination.', { type: 'warning' });
           return;
         }
         if (!dt) {
-          alert(currentLang === 'tr' ? 'Lütfen seyahat tarihini seçin.' : 'Please select travel date.');
+          showAppToast(currentLang === 'tr' ? 'Lütfen seyahat tarihini seçin.' : 'Please select travel date.', { type: 'warning' });
           return;
         }
 
@@ -2115,6 +2151,26 @@ export function renderProfileView(container, onBack, options = {}) {
           </div>
         </div>
 
+        <!-- 6A. Popups & Community Moderation -->
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <h3 class="settings-card-title">🔔 ${escapeHtml(t('settingsNotificationsTitle'))}</h3>
+          </div>
+          <label class="settings-toggle-row" for="settings-mute-popups-toggle">
+            <div class="settings-toggle-text">
+              <div class="settings-toggle-label">${escapeHtml(t('mutePopupsLabel'))}</div>
+              <div class="settings-toggle-desc">${escapeHtml(t('mutePopupsDesc'))}</div>
+            </div>
+            <input type="checkbox" id="settings-mute-popups-toggle" class="settings-toggle-checkbox" role="switch" aria-checked="${isNotificationsMuted() ? 'true' : 'false'}" ${isNotificationsMuted() ? 'checked' : ''} />
+          </label>
+          <div class="settings-blocked-row">
+            <span class="settings-blocked-label">🚫 ${escapeHtml(t('blockedUsersLabel'))}: <strong id="settings-blocked-users-count">${getBlockedCommunityUsers().length}</strong></span>
+            <button type="button" id="settings-unblock-users-btn" class="settings-secondary-btn settings-unblock-btn" ${getBlockedCommunityUsers().length === 0 ? 'disabled' : ''}>
+              ${escapeHtml(t('unblockAllBtn'))}
+            </button>
+          </div>
+        </div>
+
         <!-- 6B. Backup & Restore -->
         <div class="settings-card">
           <div class="settings-card-header">
@@ -2122,8 +2178,8 @@ export function renderProfileView(container, onBack, options = {}) {
           </div>
           <p class="settings-card-desc">
             ${currentLang === 'tr'
-              ? 'Tüm seyahat haritanızı, notlarınızı ve vize bilgilerinizi JSON dosyası olarak cihazınıza yedekleyebilir veya önceki yedeğinizi geri yükleyebilirsiniz.'
-              : 'Export all your travel map data, notes, and visas as a JSON backup file, or restore from an existing backup.'}
+              ? 'Tüm işaretli ülke/şehirlerinizi, tarihleri, notları, rotaları ve vize kayıtlarınızı JSON dosyası olarak yedekleyip geri yükleyebilirsiniz. Gizlilik gereği cihazdaki fotoğraflar yerel albüm depolamasında kalır ve JSON yedeğine dahil edilmez.'
+              : 'Export or restore all your marked countries, cities, dates, notes, routes, and visa records as a JSON file. For privacy, device photos remain in local album storage and are not included in JSON backups.'}
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">
             <button type="button" id="settings-export-backup-btn" class="settings-secondary-btn" style="flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.35);color:#60a5fa;font-weight:600;cursor:pointer;">
@@ -2313,16 +2369,16 @@ export function renderProfileView(container, onBack, options = {}) {
       const bioInput = document.getElementById('settings-edit-bio');
       const rawName = (nameInput?.value || '').trim();
       if (!rawName || rawName.length < 3) {
-        alert(currentLang === 'tr'
+        showAppToast(currentLang === 'tr'
           ? 'Kullanıcı adı en az 3 karakter olmalıdır.'
-          : 'Username must be at least 3 characters.');
+          : 'Username must be at least 3 characters.', { type: 'warning' });
         return;
       }
       const newName = sanitizeText(rawName, 20);
       if (newName.length < 3) {
-        alert(currentLang === 'tr'
+        showAppToast(currentLang === 'tr'
           ? 'Kullanıcı adı en az 3 karakter olmalıdır.'
-          : 'Username must be at least 3 characters.');
+          : 'Username must be at least 3 characters.', { type: 'warning' });
         return;
       }
       const cleanCurrent = (userProfile.username || '').trim().toLowerCase();
@@ -2335,9 +2391,9 @@ export function renderProfileView(container, onBack, options = {}) {
         try {
           const isAvail = await isUsernameAvailableAsync(newName);
           if (!isAvail) {
-            alert(currentLang === 'tr'
+            showAppToast(currentLang === 'tr'
               ? `"${newName}" kullanıcı adı zaten başka bir gezgin tarafından kullanılıyor. Lütfen başka bir kullanıcı adı seçin.`
-              : `Username "${newName}" is already taken by another traveler. Please choose another.`);
+              : `Username "${newName}" is already taken by another traveler. Please choose another.`, { type: 'warning', duration: 4200 });
             return;
           }
         } finally {
@@ -2370,7 +2426,7 @@ export function renderProfileView(container, onBack, options = {}) {
         console.warn('Could not save profile', e);
       }
 
-      alert(t('profileSaved'));
+      showAppToast(t('profileSaved'), { type: 'success' });
       render();
     });
 
@@ -2512,7 +2568,20 @@ export function renderProfileView(container, onBack, options = {}) {
       setStatusColor('visited', '#ff5722');
       setStatusColor('planned', '#f59e0b');
       setStatusColor('wishlist', '#8b5cf6');
-      alert(t('colorsReset'));
+      showAppToast(t('colorsReset'), { type: 'success' });
+      render();
+    });
+
+    // 6A. Popups & Community Moderation Handlers
+    const mutePopupsToggle = document.getElementById('settings-mute-popups-toggle');
+    mutePopupsToggle?.addEventListener('change', (e) => {
+      const checked = Boolean(e.target?.checked);
+      setNotificationsMuted(checked);
+      mutePopupsToggle.setAttribute('aria-checked', checked ? 'true' : 'false');
+    });
+    document.getElementById('settings-unblock-users-btn')?.addEventListener('click', () => {
+      unblockAllCommunityUsers();
+      showAppToast(t('unblockAllDone'), { type: 'success' });
       render();
     });
 
@@ -2542,10 +2611,16 @@ export function renderProfileView(container, onBack, options = {}) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         const content = ev.target?.result;
-        if (typeof content === 'string' && confirm(t('importBackupConfirm')) && importBackup(content)) {
-          alert(currentLang === 'tr' ? 'Yedek başarıyla geri yüklendi!' : 'Backup restored successfully!');
+        if (typeof content !== 'string') return;
+        const confirmedImport = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Yedeği Geri Yükle' : 'Restore Backup',
+          message: t('importBackupConfirm'),
+          confirmText: currentLang === 'tr' ? 'Geri Yükle' : 'Restore'
+        });
+        if (confirmedImport && importBackup(content)) {
+          showAppToast(currentLang === 'tr' ? 'Yedek başarıyla geri yüklendi!' : 'Backup restored successfully!', { type: 'success' });
           render();
         }
       };
@@ -2555,9 +2630,15 @@ export function renderProfileView(container, onBack, options = {}) {
 
     // 7. Danger Zone - Reset Data
     document.getElementById('profile-reset-map-btn')?.addEventListener('click', async () => {
-      if (confirm(t('resetConfirm'))) {
+      const confirmedReset = await showConfirmDialog({
+        title: currentLang === 'tr' ? 'Harita Verilerini Sıfırla' : 'Reset Map Data',
+        message: t('resetConfirm'),
+        confirmText: currentLang === 'tr' ? 'Sıfırla' : 'Reset',
+        danger: true
+      });
+      if (confirmedReset) {
         await resetTravelData();
-        alert(currentLang === 'tr' ? 'Harita verileri başarıyla sıfırlandı.' : 'Map data reset successfully.');
+        showAppToast(currentLang === 'tr' ? 'Harita verileri başarıyla sıfırlandı.' : 'Map data reset successfully.', { type: 'success' });
         render();
       }
     });
@@ -2640,11 +2721,18 @@ export function renderProfileView(container, onBack, options = {}) {
       const finalizeLocalAccountDeletion = async () => {
         try {
           await deleteStashedPhotos(deletedAccountUid);
+          const ownerKey = localStorage.getItem('gv_data_owner_key');
+          if (ownerKey && ownerKey !== deletedAccountUid) {
+            await deleteStashedPhotos(ownerKey);
+          }
           await resetTravelData({ skipCloudSync: true });
           localStorage.removeItem('gv_logged_in');
           localStorage.removeItem('gv_profile');
           localStorage.removeItem('gv_admin_active');
           localStorage.removeItem('gv_data_owner_key');
+          localStorage.removeItem('gv_blocked_users_v1');
+          localStorage.removeItem('gv_reported_items_v1');
+          localStorage.removeItem('gv_mute_notifications');
           localStorage.setItem(LEGACY_EVAL_STORAGE_KEY, 'new_install');
           sessionStorage.removeItem('gv_logged_in');
           sessionStorage.removeItem('gv_profile');
@@ -3194,9 +3282,15 @@ export function renderProfileView(container, onBack, options = {}) {
     });
     const deleteBtns = contentArea.querySelectorAll('.bucket-delete-btn');
     deleteBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const itemId = btn.dataset.id;
-        if (!confirm(currentLang === 'tr' ? 'Bu yeri listeden çıkarmak istediğinizden emin misiniz?' : 'Remove this place from your bucket list?')) return;
+        const confirmedRemove = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Listeden Çıkar' : 'Remove Place',
+          message: currentLang === 'tr' ? 'Bu yeri listeden çıkarmak istediğinizden emin misiniz?' : 'Remove this place from your bucket list?',
+          confirmText: currentLang === 'tr' ? 'Çıkar' : 'Remove',
+          danger: true
+        });
+        if (!confirmedRemove) return;
         
         // Only drop the plan status; notes, expenses and photos are kept
         clearPlanStatus(itemId);
@@ -3747,7 +3841,7 @@ export function renderProfileView(container, onBack, options = {}) {
         trackEvent('share_poster', { action: 'download' });
       } catch (err) {
         console.error('Poster generation error', err);
-        alert(currentLang === 'tr' ? 'Poster oluşturulurken bir hata oluştu.' : 'Error generating poster.');
+        showAppToast(currentLang === 'tr' ? 'Poster oluşturulurken bir hata oluştu.' : 'Error generating poster.', { type: 'error' });
       }
     });
 
@@ -3908,7 +4002,7 @@ export function renderProfileView(container, onBack, options = {}) {
     );
     const passportNo = 'U' + String(userHash).padStart(8, '0').slice(0, 8);
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayIso();
 
     const visitedCodes = Object.keys(storageData.worldVisits || {}).filter(k => !k.includes('::') && storageData.worldVisits[k]?.status === 'visited');
     if (stats.turkeyCount > 0 && !visitedCodes.includes('TR')) visitedCodes.push('TR');
@@ -3986,7 +4080,7 @@ export function renderProfileView(container, onBack, options = {}) {
 
     // ─── Collect user visas (all of them, not just active) ──
     const userVisas = getUserVisas();
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayIso();
 
     const stampPagesCount = Math.max(1, Math.ceil(visitedCodes.length / 4));
     // Page structure: Page 0 = Cover, Page 1 = Biometric ID, Pages 2..N = Visas and Stamps
@@ -4883,7 +4977,7 @@ export function renderProfileView(container, onBack, options = {}) {
           : (currentLang === 'tr' ? '✓ Pasaport görseli indirildi!' : '✓ Passport image downloaded!'));
       } catch (err) {
         console.error('Passport generation error', err);
-        alert(currentLang === 'tr' ? 'Pasaport görseli oluşturulurken bir hata oluştu.' : 'Error generating passport image.');
+        showAppToast(currentLang === 'tr' ? 'Pasaport görseli oluşturulurken bir hata oluştu.' : 'Error generating passport image.', { type: 'error' });
       }
     });
 
@@ -5207,7 +5301,7 @@ export function renderProfileView(container, onBack, options = {}) {
         const from = formDialog.querySelector('#vf-from').value;
         const until = formDialog.querySelector('#vf-until').value;
         if (!from || !until) {
-          alert(lang === 'tr' ? 'Lütfen başlangıç ve bitiş tarihini girin.' : 'Please enter valid from and until dates.');
+          showAppToast(lang === 'tr' ? 'Lütfen başlangıç ve bitiş tarihini girin.' : 'Please enter valid from and until dates.', { type: 'warning' });
           return;
         }
         const activeDurBtn = formDialog.querySelector('.visa-entry-btn[data-dur].active');
@@ -5427,17 +5521,23 @@ export function renderProfileView(container, onBack, options = {}) {
     });
 
     modal.querySelectorAll('.passport-visa-delete-btn, .pv2-btn-delete').forEach(btn => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const visaId = btn.dataset.visaId;
-        if (confirm(currentLang === 'tr' ? 'Bu vizeyi silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this visa?')) {
+        const confirmedVisaDel = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Vizeyi Sil' : 'Delete Visa',
+          message: currentLang === 'tr' ? 'Bu vizeyi silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this visa?',
+          confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+          danger: true
+        });
+        if (confirmedVisaDel) {
           deleteUserVisa(visaId); closeModal(); openPassportModal(Math.max(1, currentPage - 1));
         }
       });
     });
 
     // Delegated visa action clicks (backup)
-    modal.addEventListener('click', (e) => {
+    modal.addEventListener('click', async (e) => {
       const addBtn = e.target.closest('#btn-passport-add-visa-empty') || e.target.closest('.passport-add-visa-btn');
       if (addBtn) {
         e.stopPropagation(); openVisaFormModal(null); return;
@@ -5453,7 +5553,13 @@ export function renderProfileView(container, onBack, options = {}) {
       if (delBtn) {
         e.stopPropagation();
         const visaId = delBtn.dataset.visaId;
-        if (confirm(currentLang === 'tr' ? 'Bu vizeyi silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this visa?')) {
+        const confirmedVisaDel2 = await showConfirmDialog({
+          title: currentLang === 'tr' ? 'Vizeyi Sil' : 'Delete Visa',
+          message: currentLang === 'tr' ? 'Bu vizeyi silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this visa?',
+          confirmText: currentLang === 'tr' ? 'Sil' : 'Delete',
+          danger: true
+        });
+        if (confirmedVisaDel2) {
           deleteUserVisa(visaId); closeModal(); openPassportModal(Math.max(1, currentPage - 1));
         }
         return;

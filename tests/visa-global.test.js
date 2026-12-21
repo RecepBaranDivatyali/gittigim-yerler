@@ -209,9 +209,8 @@ test('getActiveVisas validFrom kontrolü, AT/AU çakışma düzeltmesi ve roamo.
 
     // Sahiplenilmemiş roamo.app adresi posterlerde kalmamalı
     const profileSrc = fs.readFileSync(path.join(ROOT, 'src', 'components', 'ProfileView.js'), 'utf8');
-    const statsSrc = fs.readFileSync(path.join(ROOT, 'src', 'components', 'StatsView.js'), 'utf8');
     assert.doesNotMatch(profileSrc, /roamo\.app/);
-    assert.doesNotMatch(statsSrc, /roamo\.app/);
+    assert.strictEqual(fs.existsSync(path.join(ROOT, 'src', 'components', 'StatsView.js')), false);
   } finally {
     if (prevStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevStorage;

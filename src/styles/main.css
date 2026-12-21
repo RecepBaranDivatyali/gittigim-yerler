@@ -21750,7 +21750,7 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
   left: 50%;
   transform: translateX(-50%);
   width: min(620px, calc(100vw - 24px));
-  z-index: 12000;
+  z-index: 9500;
   pointer-events: none;
   background: transparent;
   border: none;
@@ -21769,7 +21769,7 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
   left: 50%;
   transform: translateX(-50%);
   width: min(620px, calc(100vw - 24px));
-  z-index: 12000;
+  z-index: 9500;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -22988,6 +22988,267 @@ body[data-theme="pure_oled"] #passport-picker-search {
   #btn-popup-select-passport {
     transition: none;
   }
+}
+
+/* =========================================================
+   In-App Toast Notifications & Accessible Confirm Dialog
+   ========================================================= */
+.roamo-app-toast {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  left: 50%;
+  transform: translate(-50%, 16px);
+  z-index: 100120;
+  max-width: min(92vw, 440px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--theme-ui-bg, rgba(15, 23, 42, 0.94));
+  color: var(--theme-text-main, #f8fafc);
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.3));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.roamo-app-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.roamo-app-toast[data-toast-type="success"] {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.roamo-app-toast[data-toast-type="warning"] {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.roamo-app-toast[data-toast-type="error"] {
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.roamo-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100080;
+  background: rgba(2, 6, 23, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.roamo-confirm-overlay.is-visible {
+  opacity: 1;
+}
+
+.roamo-confirm-dialog {
+  width: min(400px, 94vw);
+  border-radius: 20px;
+  padding: 22px 20px 18px;
+  background: var(--theme-ui-bg, #0f172a);
+  color: var(--theme-text-main, #f8fafc);
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.3));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-family);
+}
+
+.roamo-confirm-dialog.is-danger {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.roamo-confirm-title {
+  margin: 0 0 8px 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--theme-text-main, #f8fafc);
+}
+
+.roamo-confirm-dialog.is-danger .roamo-confirm-title {
+  color: #dc2626;
+}
+
+.roamo-confirm-message {
+  margin: 0 0 18px 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--theme-text-muted, #94a3b8);
+}
+
+.roamo-confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.roamo-confirm-btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.roamo-confirm-btn:active {
+  transform: scale(0.98);
+}
+
+.roamo-confirm-btn.is-cancel {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: var(--theme-ui-border, rgba(148, 163, 184, 0.35));
+  color: var(--theme-text-main, #f8fafc);
+}
+
+.roamo-confirm-btn.is-primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+}
+
+.roamo-confirm-btn.is-danger {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #ffffff;
+}
+
+/* =========================================================
+   UGC Moderation Actions (Report & Block)
+   ========================================================= */
+.place-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ugc-action-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.25));
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--theme-text-main, #f8fafc);
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ugc-action-btn:hover,
+.ugc-action-btn:focus-visible {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+/* =========================================================
+   Settings: Notification Mute Toggle & Blocked Users Row
+   ========================================================= */
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.settings-toggle-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-toggle-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--theme-text-main, #f8fafc);
+}
+
+.settings-toggle-desc {
+  font-size: 0.78rem;
+  color: var(--theme-text-muted, #94a3b8);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.settings-toggle-checkbox {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--theme-accent, #3b82f6);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.settings-blocked-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.settings-blocked-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--theme-text-main, #f8fafc);
+}
+
+.settings-unblock-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--theme-text-main, #60a5fa);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.settings-unblock-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[data-theme="light"] .roamo-confirm-dialog,
+[data-theme="sand"] .roamo-confirm-dialog,
+[data-theme="sakura"] .roamo-confirm-dialog,
+[data-theme="arctic"] .roamo-confirm-dialog,
+[data-theme="matcha"] .roamo-confirm-dialog,
+[data-theme="light"] .roamo-app-toast,
+[data-theme="sand"] .roamo-app-toast,
+[data-theme="sakura"] .roamo-app-toast,
+[data-theme="arctic"] .roamo-app-toast,
+[data-theme="matcha"] .roamo-app-toast {
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme="light"] .settings-unblock-btn,
+[data-theme="sand"] .settings-unblock-btn,
+[data-theme="sakura"] .settings-unblock-btn,
+[data-theme="arctic"] .settings-unblock-btn,
+[data-theme="matcha"] .settings-unblock-btn {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
 }
 
 

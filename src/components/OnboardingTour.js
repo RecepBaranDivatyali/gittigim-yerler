@@ -3,6 +3,7 @@ import { getLanguage, getCountryDisplayName } from '../utils/i18n.js';
 import { WORLD_COUNTRIES } from '../data/worldData.js';
 import { escapeHtml } from '../utils/security.js';
 import { trackEvent } from '../services/analyticsService.js';
+import { getLocalTodayIso } from '../utils/dateUtils.js';
 
 export const POPULAR_COUNTRIES = [
   { code: 'TR', name: 'Türkiye', nameEn: 'Turkey', flag: '🇹🇷' },
@@ -339,7 +340,7 @@ export function openQuickCountryWizard(onComplete) {
       }
 
       const nowTs = Date.now();
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalTodayIso();
 
       // 1. Seçilen ülkeleri mevcut alt alanlarını (notes, rating, date, expenses vb.) koruyarak visited yap
       selectedCodes.forEach(code => {

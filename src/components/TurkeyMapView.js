@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { TURKEY_PROVINCES, TURKEY_REGIONS } from '../data/turkeyData.js';
 import { getStorageData, saveTurkeyVisit, cleanNote } from '../utils/storage.js';
+import { getLocalTodayIso } from '../utils/dateUtils.js';
 
 let turkeyMapInstance = null;
 let geojsonLayer = null;
@@ -320,7 +321,7 @@ function openProvinceModal(province, container) {
           <label style="display: block; font-size: 0.85rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.4rem;">
             Ziyaret Tarihi:
           </label>
-          <input type="date" id="visit-date" value="${currentVisit.date || new Date().toISOString().split('T')[0]}" 
+          <input type="date" id="visit-date" value="${currentVisit.date || getLocalTodayIso()}" 
                  style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); color: white; padding: 0.6rem; border-radius: 8px; font-family: inherit;" />
         </div>
 

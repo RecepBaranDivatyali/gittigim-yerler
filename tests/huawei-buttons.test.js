@@ -29,17 +29,16 @@ test('Huawei: Add Remaining to Wishlist ve hızlı ülke seçici dinleyicileri P
 
 test('Huawei: ham <a download> yalnızca nativeFileExport.js içinde kalır', () => {
   const profile = read('../src/components/ProfileView.js');
-  const stats = read('../src/components/StatsView.js');
   const storage = read('../src/utils/storage.js');
 
-  for (const src of [profile, stats, storage]) {
+  for (const src of [profile, storage]) {
     assert.doesNotMatch(src, /\.download\s*=/);
     assert.doesNotMatch(src, /createObjectURL/);
   }
   assert.match(profile, /exportPngDataUrl/);
-  assert.match(stats, /exportPngDataUrl/);
   assert.match(storage, /exportJsonTextFile/);
   assert.match(read('../src/utils/nativeFileExport.js'), /a\.download\s*=\s*fileName/);
+  assert.equal(fs.existsSync(new URL('../src/components/StatsView.js', import.meta.url)), false);
 });
 
 test('dataUrlToBlob base64 PNG veriyi fetch kullanmadan çözer', async () => {
