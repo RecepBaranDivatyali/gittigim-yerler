@@ -53,9 +53,9 @@ jobs:
       - name: Set App Version and Build Number
         run: |
           BUILD_NUM=${{ github.run_number }}
-          echo "Setting CFBundleVersion to $BUILD_NUM and CFBundleShortVersionString to 3.7"
+          echo "Setting CFBundleVersion to $BUILD_NUM and CFBundleShortVersionString to 3.8"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" ios/App/App/Info.plist || true
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 3.7" ios/App/App/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 3.8" ios/App/App/Info.plist || true
 
       - name: Install Apple Distribution Certificate
         uses: apple-actions/import-codesign-certs@v3
@@ -177,7 +177,7 @@ jobs:
             -configuration Release \
             -archivePath build/App.xcarchive \
             CURRENT_PROJECT_VERSION=$BUILD_NUM \
-            MARKETING_VERSION="3.7"
+            MARKETING_VERSION="3.8"
 
       - name: Export IPA
         run: |
