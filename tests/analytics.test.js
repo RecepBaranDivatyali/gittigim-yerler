@@ -329,3 +329,15 @@ test('Web ilk açılışta engellemesiz gizlilik şeridi ve harita ipucu sunarke
   assert.match(tourSrc, /web_hint_quick_pick_clicked/);
   assert.match(tourSrc, /onboarding-overlay/);
 });
+
+test('Android release R8 kod küçültme/karartma açık ve WebView/Capacitor/Analytics köprüleri ProGuard ile korunur', () => {
+  const gradle = fs.readFileSync(new URL('../android/app/build.gradle', import.meta.url), 'utf8');
+  const proguard = fs.readFileSync(new URL('../android/app/proguard-rules.pro', import.meta.url), 'utf8');
+
+  assert.match(gradle, /minifyEnabled\s+true/);
+  assert.match(gradle, /shrinkResources\s+true/);
+  assert.match(proguard, /@android\.webkit\.JavascriptInterface/);
+  assert.match(proguard, /MainActivity\$NativeAuthBridge/);
+  assert.match(proguard, /@com\.getcapacitor\.annotation\.CapacitorPlugin/);
+  assert.match(proguard, /FirebaseAnalyticsPlugin/);
+});
