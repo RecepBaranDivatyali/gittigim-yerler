@@ -538,7 +538,8 @@ const HUAWEI_STATE_MAP = {
   4: 'Reddedildi',
   5: 'İncelemede',
   6: 'Güncelleniyor / İnceleme Bekliyor',
-  7: 'Taslak'
+  7: 'Taslak',
+  8: 'Güncelleme Reddedildi'
 };
 
 async function getHuaweiStatus() {
@@ -1715,9 +1716,9 @@ async function printAllStatuses() {
     console.log(`  • App ID           : ${huawei.appId}`);
     console.log(`  • En Son Sürüm     : ${huawei.versionNumber} (Kod: ${huawei.versionCode})`);
     console.log(`  • Yayındaki Sürüm  : ${huawei.onShelfVersionNumber}`);
-    const icon = huawei.releaseState === 0 ? '🟢' : huawei.releaseState === 5 ? '🟡' : 'ℹ️';
+    const icon = huawei.releaseState === 0 ? '🟢' : huawei.releaseState === 5 ? '🟡' : (huawei.releaseState === 4 || huawei.releaseState === 8) ? '🔴' : 'ℹ️';
     console.log(`  • Canlı Durum      : ${icon} ${huawei.statusTr} (State: ${huawei.releaseState})`);
-    if (huawei.auditOpinion && huawei.releaseState === 4) {
+    if (huawei.auditOpinion && (huawei.releaseState === 4 || huawei.releaseState === 8)) {
       console.log(`  • İnceleme Notu    : ${huawei.auditOpinion.trim()}`);
     }
   } else {
