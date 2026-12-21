@@ -3664,7 +3664,7 @@ export function renderProfileView(container, onBack, options = {}) {
               </div>
               <div class="poster-footer-brand">
                 <span class="poster-tagline">${currentLang === 'tr' ? 'Gez • Keşfet • Paylaş' : 'Travel • Explore • Share'}</span>
-                <span class="poster-url">roamo.app</span>
+                <span class="poster-url">gittigim-yerler.vercel.app</span>
               </div>
             </div>
           </div>

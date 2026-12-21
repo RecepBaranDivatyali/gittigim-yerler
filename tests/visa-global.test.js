@@ -12,6 +12,7 @@ import {
 } from '../src/data/worldVisaData.js';
 import { getVisaBadgeInfo } from '../src/data/countryGuideData.js';
 import { TRANSLATIONS } from '../src/utils/i18n.js';
+import { getActiveVisas, getVisaCoverageForCountry } from '../src/utils/storage.js';
 
 const ROOT = process.cwd();
 const matrix = JSON.parse(
@@ -174,4 +175,45 @@ test('getPassportVisualMeta gerçek ülke kapak rengi ve ICAO ISO3 kodu döndür
   assert.deepStrictEqual(getPassportVisualMeta('TR', 'bordo'), { coverTheme: 'bordo', iso3: 'TUR' });
   assert.deepStrictEqual(getPassportVisualMeta('TR', 'yesil'), { coverTheme: 'yesil', iso3: 'TUR' });
   assert.deepStrictEqual(getPassportVisualMeta(''), { coverTheme: 'navy', iso3: 'GLB' });
+});
+
+test('getActiveVisas validFrom kontrolü, AT/AU çakışma düzeltmesi ve roamo.app temizliği', () => {
+  const prevStorage = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); }
+  };
+  try {
+    const visas = [
+      { id: 'future', visaType: 'other', singleCountry: 'JP', validFrom: '2099-01-01', validUntil: '2099-12-31' },
+      { id: 'expired', visaType: 'other', singleCountry: 'CA', validFrom: '2019-01-01', validUntil: '2020-01-01' },
+      { id: 'active_at', visaType: 'schengen', issuingCountry: 'AUT', validFrom: '2020-01-01', validUntil: '2099-12-31' }
+    ];
+    globalThis.localStorage.setItem('gv_user_visas_v1', JSON.stringify(visas));
+
+    const active = getActiveVisas();
+    assert.deepStrictEqual(active.map(v => v.id), ['active_at']);
+
+    // Avusturya (AUT) vizesi Avustralya'yı (AU) eşleştirmemeli, Avusturya'yı (AT) eşleştirmeli
+    assert.strictEqual(getVisaCoverageForCountry('AU'), null);
+    assert.strictEqual(getVisaCoverageForCountry('AT')?.id, 'active_at');
+
+    // Avustralya vizesi hâlâ AU'yu doğru eşleştirmeli
+    globalThis.localStorage.setItem('gv_user_visas_v1', JSON.stringify([
+      { id: 'active_au', visaType: 'australia', issuingCountry: 'AUS', validFrom: '2020-01-01', validUntil: '2099-12-31' }
+    ]));
+    assert.strictEqual(getVisaCoverageForCountry('AU')?.id, 'active_au');
+    assert.strictEqual(getVisaCoverageForCountry('AT'), null);
+
+    // Sahiplenilmemiş roamo.app adresi posterlerde kalmamalı
+    const profileSrc = fs.readFileSync(path.join(ROOT, 'src', 'components', 'ProfileView.js'), 'utf8');
+    const statsSrc = fs.readFileSync(path.join(ROOT, 'src', 'components', 'StatsView.js'), 'utf8');
+    assert.doesNotMatch(profileSrc, /roamo\.app/);
+    assert.doesNotMatch(statsSrc, /roamo\.app/);
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
 });

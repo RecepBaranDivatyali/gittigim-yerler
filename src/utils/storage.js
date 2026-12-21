@@ -1378,7 +1378,8 @@ export function deleteUserVisa(visaId) {
 export function getActiveVisas() {
   const today = new Date().toISOString().split('T')[0];
   return getUserVisas().filter(v => {
-    // A visa is active if it has not expired (i.e. validUntil is today or in future, or not set)
+    // A visa is active only if today falls within validFrom..validUntil (when specified)
+    if (v.validFrom && today < v.validFrom) return false;
     if (v.validUntil && today > v.validUntil) return false;
     return true;
   });
@@ -1394,6 +1395,7 @@ export function getVisaCoverageForCountry(countryCode) {
   if (!countryCode) return null;
   const code = countryCode.toUpperCase().trim();
   const countryAliases = {
+    AT: ['AT', 'AUT', 'AUSTRIA', 'AVUSTURYA'],
     DE: ['DE', 'DEU', 'DEUTSCHLAND', 'ALMANYA', 'GERMANY'],
     US: ['US', 'USA', 'UNITED STATES', 'AMERIKA', 'AMERİKA'],
     GB: ['GB', 'GBR', 'UK', 'UNITED KINGDOM', 'İNGİLTERE', 'INGILTERE'],
@@ -1407,6 +1409,13 @@ export function getVisaCoverageForCountry(countryCode) {
     AE: ['AE', 'ARE', 'UAE', 'BAE', 'UNITED ARAB EMIRATES'],
     AU: ['AU', 'AUS', 'AUSTRALIA', 'AVUSTRALYA']
   };
+  const matchesAlias = (issuingStr, alias) =>
+    issuingStr === alias ||
+    (alias.length >= 3 && (
+      issuingStr.startsWith(`${alias} `) ||
+      issuingStr.startsWith(`${alias}-`) ||
+      issuingStr.startsWith(`${alias}(`)
+    ));
 
   for (const visa of getActiveVisas()) {
     const type = (visa.visaType || '').toLowerCase();
@@ -1419,7 +1428,7 @@ export function getVisaCoverageForCountry(countryCode) {
       const issuing = visa.issuingCountry.toUpperCase().trim();
       if (issuing === code) return visa;
       const aliases = countryAliases[code];
-      if (aliases && aliases.some(a => issuing === a || issuing.startsWith(a))) return visa;
+      if (aliases && aliases.some(a => matchesAlias(issuing, a))) return visa;
     }
   }
   return null;

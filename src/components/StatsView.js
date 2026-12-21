@@ -196,7 +196,7 @@ function openShareCardModal(container) {
           </div>
 
           <div style="font-size: 0.75rem; color: #94a3b8;">
-            roamo.app • Haritamı İncele
+            gittigim-yerler.vercel.app • Haritamı İncele
           </div>
         </div>
 
