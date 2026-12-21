@@ -639,17 +639,22 @@ export function exportBackup() {
     exportedAt: new Date().toISOString()
   };
   const jsonStr = JSON.stringify(backupPayload, null, 2);
-  if (typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
-    try {
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const dateStamp = new Date().toISOString().split('T')[0];
-      a.download = `roamo-backup-${dateStamp}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {}
+  const dateStamp = new Date().toISOString().split('T')[0];
+  const fileName = `roamo-backup-${dateStamp}.json`;
+  if (typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+    // Android/Huawei WebView `blob:` indirmelerini yutar -> yerli köprü / paylaşım / tarayıcı sırası nativeFileExport.js'te
+    import('./nativeFileExport.js')
+      .then(({ exportJsonTextFile }) => exportJsonTextFile(jsonStr, fileName, { shareTitle: 'Roamo Backup' }))
+      .then((result) => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('RoamoBackupExported', { detail: result || { ok: false } }));
+        }
+      })
+      .catch(() => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('RoamoBackupExported', { detail: { ok: false } }));
+        }
+      });
   }
   return jsonStr;
 }

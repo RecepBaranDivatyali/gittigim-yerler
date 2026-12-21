@@ -44,6 +44,7 @@ import { renderMedalTokenHtml, attachMedalSpotlightListeners } from '../utils/me
 import { calculateBudgetStats, formatMoney, EXPENSE_CATEGORIES } from '../utils/travelBudget.js';
 import { BUCKET_LISTS, calculateBucketListProgress, applyBucketListToWishlist } from '../data/bucketLists.js';
 import { openQuickCountryWizard } from './OnboardingTour.js';
+import { exportPngDataUrl, hasNativeFileBridge, showExportToast, dataUrlToBlob } from '../utils/nativeFileExport.js';
 import { isSimulatorAllowed } from './PhoneSimulator.js';
 
 // Friendly Place Name helper for Photo Album & Showcase
@@ -812,6 +813,32 @@ export function renderProfileView(container, onBack, options = {}) {
 
     document.getElementById('btn-trigger-passport')?.addEventListener('click', () => {
       openPassportModal();
+    });
+
+    // 9. Hazır Keşif Rotaları & Hızlı Ülke Seçim Sihirbazı (Profil sekmesinde çizilen butonlar)
+    contentArea.querySelector('#btn-quick-country-wizard')?.addEventListener('click', () => {
+      openQuickCountryWizard(() => {
+        render(false);
+      });
+    });
+
+    contentArea.querySelectorAll('.bucket-action-btn[data-list-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const listId = btn.dataset.listId;
+        const count = applyBucketListToWishlist(listId);
+        if (count > 0) {
+          try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } }); } catch {}
+          showExportToast(currentLang === 'tr'
+            ? `✓ ${count} ülke İstek Listene eklendi!`
+            : `✓ Added ${count} countries to your Wishlist!`);
+          try { window.__refreshMapVisuals?.(); } catch {}
+        } else {
+          showExportToast(currentLang === 'tr'
+            ? 'Bu paketteki kalan ülkeler zaten İstek Listende.'
+            : 'All remaining countries are already in your Wishlist.');
+        }
+        render(false);
+      });
     });
 
     // 🎖️ 3D Hatıra Madalyaları Spotlight Modalı
@@ -2491,6 +2518,19 @@ export function renderProfileView(container, onBack, options = {}) {
 
     // 6B. Backup & Restore Handlers
     document.getElementById('settings-export-backup-btn')?.addEventListener('click', () => {
+      const onExported = (ev) => {
+        window.removeEventListener('RoamoBackupExported', onExported);
+        const res = ev?.detail || {};
+        if (res.cancelled) return;
+        if (!res.ok) {
+          showExportToast(currentLang === 'tr' ? 'Yedek dosyası oluşturulamadı, tekrar dene.' : 'Could not export the backup file, please try again.');
+        } else if (res.savedToDownloads) {
+          showExportToast(currentLang === 'tr' ? '✓ Yedek İndirilenler/Roamo klasörüne kaydedildi!' : '✓ Backup saved to Downloads/Roamo!');
+        } else {
+          showExportToast(currentLang === 'tr' ? '✓ Yedek dosyası dışa aktarıldı!' : '✓ Backup file exported!');
+        }
+      };
+      window.addEventListener('RoamoBackupExported', onExported);
       exportBackup();
     });
     const importBackupBtn = document.getElementById('settings-import-backup-btn');
@@ -2896,24 +2936,6 @@ export function renderProfileView(container, onBack, options = {}) {
     // 8. PWA / Mobile App Installation Trigger
     document.getElementById('btn-install-pwa')?.addEventListener('click', () => {
       triggerAppInstallation(currentLang);
-    });
-
-    // 9. Hazır Keşif Rotaları & Hızlı Ülke Seçim Sihirbazı
-    contentArea.querySelector('#btn-quick-country-wizard')?.addEventListener('click', () => {
-      openQuickCountryWizard(() => {
-        render(false);
-      });
-    });
-
-    contentArea.querySelectorAll('.bucket-action-btn[data-list-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const listId = btn.dataset.listId;
-        const count = applyBucketListToWishlist(listId);
-        if (count > 0) {
-          confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
-        }
-        render(false);
-      });
     });
   }
 
@@ -3652,7 +3674,7 @@ export function renderProfileView(container, onBack, options = {}) {
           <button type="button" id="btn-download-poster" class="poster-action-btn primary">
             <span>📥</span> <span>${t('downloadPoster')}</span>
           </button>
-          ${navigator.share ? `
+          ${(navigator.share || hasNativeFileBridge()) ? `
             <button type="button" id="btn-share-poster" class="poster-action-btn secondary">
               <span>📲</span> <span>${t('sharePoster')}</span>
             </button>
@@ -3712,30 +3734,16 @@ export function renderProfileView(container, onBack, options = {}) {
           ? `Roamo-Seyahat-Posteri-${cleanName}.png`
           : `Roamo-Travel-Poster-${cleanName}.png`;
 
-        // Mobil / iOS: Eğer navigator.canShare ile dosya paylaşımı destekleniyorsa doğrudan sistem paylaşım/kaydet menüsünü aç
-        const isMobileOrIos = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || isIosDevice();
-        if (isMobileOrIos && navigator.share && window.File) {
-          try {
-            const blob = await (await fetch(dataUrl)).blob();
-            const file = new File([blob], fileName, { type: 'image/png' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: currentLang === 'tr' ? 'Roamo Seyahat Haritam' : 'My Roamo Travel Map'
-              });
-              trackEvent('share_poster', { action: 'share' });
-              return;
-            }
-          } catch (shareErr) {
-            if (shareErr.name === 'AbortError') return; // Kullanıcı iptal ettiyse indirmeye düşme
-            console.warn('Native share fallback to download link', shareErr);
-          }
-        }
-
-        const link = document.createElement('a');
-        link.download = fileName;
-        link.href = dataUrl;
-        link.click();
+        // Android/Huawei: yerli köprü (Galeri) · iOS/Mobil: paylaşım menüsü · Web: tarayıcı indirmesi
+        const res = await exportPngDataUrl(dataUrl, fileName, {
+          shareTitle: currentLang === 'tr' ? 'Roamo Seyahat Haritam' : 'My Roamo Travel Map',
+          mode: 'download'
+        });
+        if (res.cancelled) return;
+        if (res.ok === false) throw new Error('POSTER_EXPORT_FAILED');
+        showExportToast(res.savedToGallery
+          ? (currentLang === 'tr' ? '✓ Poster Galeriye (Pictures/Roamo) kaydedildi!' : '✓ Poster saved to Gallery (Pictures/Roamo)!')
+          : (currentLang === 'tr' ? '✓ Poster indirildi!' : '✓ Poster downloaded!'));
         trackEvent('share_poster', { action: 'download' });
       } catch (err) {
         console.error('Poster generation error', err);
@@ -3746,10 +3754,20 @@ export function renderProfileView(container, onBack, options = {}) {
     // Share API
     modal.querySelector('#btn-share-poster')?.addEventListener('click', async () => {
       const node = document.getElementById('travel-poster-canvas');
-      if (!node || !navigator.share) return;
+      if (!node || (!navigator.share && !hasNativeFileBridge())) return;
       try {
         const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
-        const blob = await (await fetch(dataUrl)).blob();
+        if (hasNativeFileBridge()) {
+          const nativeRes = await exportPngDataUrl(dataUrl, currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png', {
+            shareTitle: `${profile.username} - Roamo`,
+            mode: 'share'
+          });
+          if (nativeRes.ok) {
+            trackEvent('share_poster', { action: 'share' });
+            return;
+          }
+        }
+        const blob = dataUrlToBlob(dataUrl);
         const file = new File([blob], currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png', { type: 'image/png' });
         const shareTitle = currentLang === 'tr'
           ? `${profile.username} - Roamo Seyahat Haritası`
@@ -4850,13 +4868,19 @@ export function renderProfileView(container, onBack, options = {}) {
       if (!activeSheet) return;
       try {
         const dataUrl = await toPng(activeSheet, { quality: 0.95, pixelRatio: 2 });
-        const link = document.createElement('a');
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
-        link.download = currentLang === 'tr'
+        const passportFileName = currentLang === 'tr'
           ? `Roamo-Pasaportum-${cleanName}-Sayfa${currentPage + 1}.png`
           : `Roamo-Passport-${cleanName}-Page${currentPage + 1}.png`;
-        link.href = dataUrl;
-        link.click();
+        const res = await exportPngDataUrl(dataUrl, passportFileName, {
+          shareTitle: currentLang === 'tr' ? 'Sanal Roamo Pasaportum' : 'My Virtual Roamo Passport',
+          mode: 'download'
+        });
+        if (res.cancelled) return;
+        if (res.ok === false) throw new Error('PASSPORT_EXPORT_FAILED');
+        showExportToast(res.savedToGallery
+          ? (currentLang === 'tr' ? '✓ Pasaport Galeriye (Pictures/Roamo) kaydedildi!' : '✓ Passport saved to Gallery (Pictures/Roamo)!')
+          : (currentLang === 'tr' ? '✓ Pasaport görseli indirildi!' : '✓ Passport image downloaded!'));
       } catch (err) {
         console.error('Passport generation error', err);
         alert(currentLang === 'tr' ? 'Pasaport görseli oluşturulurken bir hata oluştu.' : 'Error generating passport image.');
@@ -4866,10 +4890,17 @@ export function renderProfileView(container, onBack, options = {}) {
     // Share API
     modal.querySelector('#btn-share-passport')?.addEventListener('click', async () => {
       const activeSheet = track?.children[currentPage] || document.getElementById('traveler-passport-canvas');
-      if (!activeSheet || !navigator.share) return;
+      if (!activeSheet || (!navigator.share && !hasNativeFileBridge())) return;
       try {
         const dataUrl = await toPng(activeSheet, { quality: 0.95, pixelRatio: 2 });
-        const blob = await (await fetch(dataUrl)).blob();
+        if (hasNativeFileBridge()) {
+          const nativeRes = await exportPngDataUrl(dataUrl, currentLang === 'tr' ? 'roamo-pasaportum.png' : 'roamo-passport.png', {
+            shareTitle: `${profile.username} - Roamo`,
+            mode: 'share'
+          });
+          if (nativeRes.ok) return;
+        }
+        const blob = dataUrlToBlob(dataUrl);
         const file = new File([blob], currentLang === 'tr' ? 'roamo-pasaportum.png' : 'roamo-passport.png', { type: 'image/png' });
         const passportShareTitle = currentLang === 'tr'
           ? `${profile.username} - Sanal Roamo Pasaportu`

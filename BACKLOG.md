@@ -3,10 +3,7 @@
 Öncelik: **P0** acil/kırık · **P1** önemli · **P2** iyileştirme. Biten maddeyi `[x]` yapıp `STATE.md` → Son Değişiklikler'e taşı, sonra buradan sil.
 
 ## P0
-- [ ] `[Geliştirici]` **Huawei AppGallery v3.7 Reddi (Kural 3.1 — EMUI 10.1/12.0 P30 Pro & P40 Pro) 3 Buton Onarımı:**
-  1. `Profile > Camera > Download Poster (PNG)` → Android/Huawei WebView'da `<a download>` tepkisiz kalıyor ("Nothing happens"); yerli Android kaydet/paylaş köprüsü (`MainActivity.java` / `MediaStore` veya `FileProvider` ShareSheet) ile çalıştır.
-  2. `Profile > Add Remaining to Wishlist` → Basınca tepkisiz kalıyor ve ülkeler istek listesine eklenmiyor; kök sebebi onar ve anlık görsel geri bildirim/yenileme sağla.
-  3. `Profile > Settings > Export Backup (.json)` → Android/Huawei WebView'da `blob:`/`data:` indirme tepkisiz kalıyor; yerli dosya kaydet/paylaş köprüsü ile çalıştır.
+- [ ] `[Yayınlayıcı / Kullanıcı]` **Huawei AppGallery 3 Buton Onarımı KODDA BİTTİ (`NativeFileBridge` + Wishlist düzeltmesi, `main`'de):** v3.8 derlenip Huawei'ye yeniden gönderilmeden önce gerçek bir Huawei (EMUI) telefonda `Download Poster (PNG)`, `Add Remaining to Wishlist` ve `Export Backup (.json)` butonlarını elle dene (Galeri → `Pictures/Roamo`, Dosyalar → `Downloads/Roamo`). Gönderirken inceleme notuna 3 butonun onarıldığını yaz.
 - [ ] `[Geliştirici]` Veri kaybı onarımlarını canlıda gerçek test hesabıyla iki cihazda dene (mağaza derlemesinden önce zorunlu).
 - [ ] `[Geliştirici / Kullanıcı]` Daha önce kendiliğinden yayınlanmış özel notları `community_reviews` içinde kontrol et ve temizle.
 - [ ] `[Geliştirici]` Kalanlar: 500 kayıt / belge sınırı; eski uygulama sürümü silinenleri geri yazabilir. Diğer bulgular: yerel `inceleme/ONCELIK-LISTESI.md` (Sıra 2+).

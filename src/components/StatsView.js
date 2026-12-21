@@ -3,6 +3,7 @@ import { BADGES } from '../data/badges.js';
 import { TURKEY_REGIONS } from '../data/turkeyData.js';
 import { CONTINENTS } from '../data/worldData.js';
 import { toPng } from 'html-to-image';
+import { exportPngDataUrl, showExportToast } from '../utils/nativeFileExport.js';
 
 export function renderStatsView(container) {
   const stats = calculateStats();
@@ -213,15 +214,14 @@ function openShareCardModal(container) {
   modalContainer.querySelector('#btn-download-image').addEventListener('click', () => {
     const cardEl = modalContainer.querySelector('#capture-target-card');
     toPng(cardEl)
-      .then((dataUrl) => {
-        const link = document.createElement('a');
-        link.download = `roamo-haritam-${new Date().toISOString().split('T')[0]}.png`;
-        link.href = dataUrl;
-        link.click();
+      .then((dataUrl) => exportPngDataUrl(dataUrl, `roamo-haritam-${new Date().toISOString().split('T')[0]}.png`, { shareTitle: 'Roamo', mode: 'download' }))
+      .then((res) => {
+        if (res && res.cancelled) return;
+        showExportToast(res && res.savedToGallery ? '✓ Görsel Galeriye (Pictures/Roamo) kaydedildi!' : '✓ Görsel indirildi!');
       })
       .catch((err) => {
         console.error('Error generating image:', err);
-        alert('Görsel oluşturulurken bir hata oluştu.');
+        showExportToast('Görsel oluşturulurken bir hata oluştu.');
       });
   });
 }

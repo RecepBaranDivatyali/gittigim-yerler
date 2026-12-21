@@ -3,6 +3,9 @@ package com.gittigimyerler.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
@@ -10,6 +13,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -22,6 +28,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeActivity;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -31,6 +38,13 @@ import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONObject;
@@ -97,8 +111,428 @@ public class MainActivity extends BridgeActivity {
                 WebView webView = this.bridge.getWebView();
                 webView.removeJavascriptInterface("NativeAuthBridge");
                 webView.addJavascriptInterface(new NativeAuthBridge(), "NativeAuthBridge");
+                webView.removeJavascriptInterface("NativeFileBridge");
+                webView.addJavascriptInterface(new NativeFileBridge(), "NativeFileBridge");
             }
         } catch (Exception ignored) {}
+    }
+
+    public class NativeFileBridge {
+
+        private static final int MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+        private static final int MAX_TEXT_BYTES = 10 * 1024 * 1024;
+        private static final long EXPORT_CACHE_TTL_MS = 60L * 60L * 1000L;
+        private static final int EXPORT_CACHE_MAX_FILES = 10;
+
+        @JavascriptInterface
+        public String saveImageBase64(
+            String base64OrDataUrl,
+            String fileName,
+            String mimeType,
+            boolean openChooser
+        ) {
+            try {
+                String safeMime = normalizeImageMime(mimeType);
+                if (safeMime == null) {
+                    return errorJson("UNSUPPORTED_IMAGE_MIME");
+                }
+                byte[] bytes = decodeBase64Payload(base64OrDataUrl, MAX_IMAGE_BYTES);
+                if (bytes == null) {
+                    return errorJson("INVALID_OR_OVERSIZED_IMAGE");
+                }
+
+                String safeName = sanitizeFileName(fileName, defaultNameForMime(safeMime));
+                boolean savedToGallery = false;
+                boolean openedChooser = false;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    savedToGallery = writeToMediaStore(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        Environment.DIRECTORY_PICTURES + "/Roamo",
+                        safeName,
+                        safeMime,
+                        bytes
+                    );
+                }
+
+                if (openChooser || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    openedChooser = writeCacheAndOpenChooser(bytes, safeName, safeMime, safeName);
+                }
+
+                if (!savedToGallery && !openedChooser) {
+                    return errorJson("SAVE_IMAGE_FAILED");
+                }
+
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("savedToGallery", savedToGallery);
+                result.put("openedChooser", openedChooser);
+                result.put("fileName", safeName);
+                return result.toString();
+            } catch (Exception e) {
+                return errorJson("SAVE_IMAGE_EXCEPTION");
+            }
+        }
+
+        @JavascriptInterface
+        public String saveTextFile(
+            String textContent,
+            String fileName,
+            String mimeType,
+            boolean openChooser
+        ) {
+            try {
+                String safeMime = normalizeTextMime(mimeType);
+                if (safeMime == null) {
+                    return errorJson("UNSUPPORTED_TEXT_MIME");
+                }
+                if (textContent == null || textContent.length() > MAX_TEXT_BYTES) {
+                    return errorJson("INVALID_OR_OVERSIZED_TEXT");
+                }
+                byte[] bytes = textContent.getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > MAX_TEXT_BYTES) {
+                    return errorJson("OVERSIZED_TEXT");
+                }
+
+                String safeName = sanitizeFileName(fileName, defaultNameForMime(safeMime));
+                boolean savedToDownloads = false;
+                boolean openedChooser = false;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    savedToDownloads = writeToMediaStore(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        Environment.DIRECTORY_DOWNLOADS + "/Roamo",
+                        safeName,
+                        safeMime,
+                        bytes
+                    );
+                }
+
+                if (openChooser || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    openedChooser = writeCacheAndOpenChooser(bytes, safeName, safeMime, safeName);
+                }
+
+                if (!savedToDownloads && !openedChooser) {
+                    return errorJson("SAVE_TEXT_FAILED");
+                }
+
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("savedToDownloads", savedToDownloads);
+                result.put("openedChooser", openedChooser);
+                result.put("fileName", safeName);
+                return result.toString();
+            } catch (Exception e) {
+                return errorJson("SAVE_TEXT_EXCEPTION");
+            }
+        }
+
+        @JavascriptInterface
+        public String shareFileBase64(
+            String base64OrDataUrl,
+            String fileName,
+            String mimeType,
+            String shareTitle
+        ) {
+            try {
+                String safeMime = normalizeAllowedMime(mimeType);
+                if (safeMime == null) {
+                    return errorJson("UNSUPPORTED_MIME");
+                }
+                int maxBytes = isImageMime(safeMime) ? MAX_IMAGE_BYTES : MAX_TEXT_BYTES;
+                byte[] bytes = decodeBase64Payload(base64OrDataUrl, maxBytes);
+                if (bytes == null) {
+                    return errorJson("INVALID_OR_OVERSIZED_PAYLOAD");
+                }
+
+                String safeName = sanitizeFileName(fileName, defaultNameForMime(safeMime));
+                String title = sanitizeShareTitle(shareTitle, safeName);
+                boolean openedChooser = writeCacheAndOpenChooser(bytes, safeName, safeMime, title);
+                if (!openedChooser) {
+                    return errorJson("SHARE_FAILED");
+                }
+
+                JSONObject result = new JSONObject();
+                result.put("ok", true);
+                result.put("openedChooser", true);
+                result.put("fileName", safeName);
+                return result.toString();
+            } catch (Exception e) {
+                return errorJson("SHARE_EXCEPTION");
+            }
+        }
+
+        private String sanitizeFileName(String raw, String fallback) {
+            String safeFallback = (fallback != null && !fallback.isEmpty()) ? fallback : "roamo-export";
+            if (raw == null) {
+                return safeFallback;
+            }
+            String base = raw.replace('\\', '/');
+            int slashIdx = base.lastIndexOf('/');
+            if (slashIdx >= 0) {
+                base = base.substring(slashIdx + 1);
+            }
+            base = base.replaceAll("[\\x00-\\x1F\\x7F]", "");
+            while (base.contains("..")) {
+                base = base.replace("..", "");
+            }
+            base = base.replaceAll("[^a-zA-Z0-9._-]", "");
+            base = base.replaceAll("^\\.+", "");
+            if (base.length() > 80) {
+                int dotIdx = base.lastIndexOf('.');
+                if (dotIdx > 0 && dotIdx > base.length() - 12) {
+                    String ext = base.substring(dotIdx);
+                    int maxNameLen = Math.max(1, 80 - ext.length());
+                    base = base.substring(0, Math.min(dotIdx, maxNameLen)) + ext;
+                } else {
+                    base = base.substring(0, 80);
+                }
+            }
+            if (base.isEmpty()) {
+                return safeFallback;
+            }
+            return base;
+        }
+
+        private String sanitizeShareTitle(String rawTitle, String fallback) {
+            if (rawTitle == null) {
+                return fallback;
+            }
+            String cleaned = rawTitle.replaceAll("[\\x00-\\x1F\\x7F]", " ").trim();
+            if (cleaned.isEmpty()) {
+                return fallback;
+            }
+            return cleaned.length() > 80 ? cleaned.substring(0, 80) : cleaned;
+        }
+
+        private String normalizeImageMime(String mimeType) {
+            if (mimeType == null) {
+                return null;
+            }
+            String normalized = mimeType.trim().toLowerCase(Locale.ROOT);
+            switch (normalized) {
+                case "image/png":
+                case "image/jpeg":
+                case "image/webp":
+                    return normalized;
+                default:
+                    return null;
+            }
+        }
+
+        private String normalizeTextMime(String mimeType) {
+            if (mimeType == null) {
+                return null;
+            }
+            String normalized = mimeType.trim().toLowerCase(Locale.ROOT);
+            switch (normalized) {
+                case "application/json":
+                case "text/plain":
+                    return normalized;
+                default:
+                    return null;
+            }
+        }
+
+        private String normalizeAllowedMime(String mimeType) {
+            String img = normalizeImageMime(mimeType);
+            return img != null ? img : normalizeTextMime(mimeType);
+        }
+
+        private boolean isImageMime(String mimeType) {
+            return (
+                "image/png".equals(mimeType) ||
+                "image/jpeg".equals(mimeType) ||
+                "image/webp".equals(mimeType)
+            );
+        }
+
+        private String defaultNameForMime(String mimeType) {
+            switch (mimeType) {
+                case "image/png":
+                    return "roamo-export.png";
+                case "image/jpeg":
+                    return "roamo-export.jpg";
+                case "image/webp":
+                    return "roamo-export.webp";
+                case "application/json":
+                    return "roamo-backup.json";
+                case "text/plain":
+                    return "roamo-export.txt";
+                default:
+                    return "roamo-export";
+            }
+        }
+
+        private byte[] decodeBase64Payload(String base64OrDataUrl, int maxDecodedBytes) {
+            if (base64OrDataUrl == null) {
+                return null;
+            }
+            String payload = base64OrDataUrl.trim();
+            if (payload.isEmpty()) {
+                return null;
+            }
+            if (payload.regionMatches(true, 0, "data:", 0, 5)) {
+                int commaIdx = payload.indexOf(',');
+                if (commaIdx <= 5) {
+                    return null;
+                }
+                String header = payload.substring(0, commaIdx).toLowerCase(Locale.ROOT);
+                if (!header.contains(";base64")) {
+                    return null;
+                }
+                payload = payload.substring(commaIdx + 1).trim();
+            }
+            // Pre-decode length guard against OOM (base64 expands 3 bytes -> 4 chars, plus possible line breaks)
+            long maxEncodedChars = ((long) maxDecodedBytes * 4L) / 3L + (maxDecodedBytes / 16L) + 64L;
+            if (payload.isEmpty() || payload.length() > maxEncodedChars) {
+                return null;
+            }
+            try {
+                byte[] decoded = Base64.decode(payload, Base64.DEFAULT);
+                if (decoded == null || decoded.length == 0 || decoded.length > maxDecodedBytes) {
+                    return null;
+                }
+                return decoded;
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        private boolean writeToMediaStore(
+            Uri collectionUri,
+            String relativePath,
+            String safeName,
+            String safeMime,
+            byte[] bytes
+        ) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                return false;
+            }
+            ContentResolver resolver = MainActivity.this.getContentResolver();
+            if (resolver == null) {
+                return false;
+            }
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, safeMime);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+            Uri itemUri = null;
+            try {
+                itemUri = resolver.insert(collectionUri, values);
+                if (itemUri == null) {
+                    return false;
+                }
+                try (OutputStream out = resolver.openOutputStream(itemUri)) {
+                    if (out == null) {
+                        resolver.delete(itemUri, null, null);
+                        return false;
+                    }
+                    out.write(bytes);
+                    out.flush();
+                }
+                ContentValues doneValues = new ContentValues();
+                doneValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                resolver.update(itemUri, doneValues, null, null);
+                return true;
+            } catch (Exception e) {
+                if (itemUri != null) {
+                    try {
+                        resolver.delete(itemUri, null, null);
+                    } catch (Exception ignored) {}
+                }
+                return false;
+            }
+        }
+
+        private boolean writeCacheAndOpenChooser(
+            byte[] bytes,
+            String safeName,
+            String safeMime,
+            String chooserTitle
+        ) {
+            try {
+                File exportsDir = new File(MainActivity.this.getCacheDir(), "exports");
+                if (!exportsDir.exists() && !exportsDir.mkdirs()) {
+                    return false;
+                }
+                cleanupOldExports(exportsDir);
+
+                File outFile = new File(exportsDir, safeName);
+                String canonicalDir = exportsDir.getCanonicalPath() + File.separator;
+                if (!outFile.getCanonicalPath().startsWith(canonicalDir)) {
+                    return false;
+                }
+
+                try (FileOutputStream fos = new FileOutputStream(outFile, false)) {
+                    fos.write(bytes);
+                    fos.flush();
+                }
+
+                Uri contentUri = FileProvider.getUriForFile(
+                    MainActivity.this,
+                    MainActivity.this.getPackageName() + ".fileprovider",
+                    outFile
+                );
+
+                Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                sendIntent.setType(safeMime);
+                sendIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                sendIntent.putExtra(Intent.EXTRA_SUBJECT, safeName);
+                sendIntent.setClipData(ClipData.newRawUri(safeName, contentUri));
+                sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                Intent chooser = Intent.createChooser(sendIntent, chooserTitle);
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                MainActivity.this.runOnUiThread(() -> {
+                    try {
+                        if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
+                            MainActivity.this.startActivity(chooser);
+                        }
+                    } catch (Exception ignored) {}
+                });
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
+                return false;
+            }
+        }
+
+        private void cleanupOldExports(File exportsDir) {
+            File[] files = exportsDir.listFiles();
+            if (files == null || files.length == 0) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            for (File f : files) {
+                if (f.isFile() && (now - f.lastModified()) > EXPORT_CACHE_TTL_MS) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+            File[] remaining = exportsDir.listFiles(File::isFile);
+            if (remaining != null && remaining.length >= EXPORT_CACHE_MAX_FILES) {
+                Arrays.sort(remaining, Comparator.comparingLong(File::lastModified));
+                int toDelete = remaining.length - (EXPORT_CACHE_MAX_FILES - 1);
+                for (int i = 0; i < toDelete; i++) {
+                    //noinspection ResultOfMethodCallIgnored
+                    remaining[i].delete();
+                }
+            }
+        }
+
+        private String errorJson(String code) {
+            try {
+                JSONObject err = new JSONObject();
+                err.put("ok", false);
+                err.put("error", code);
+                return err.toString();
+            } catch (Exception e) {
+                return "{\"ok\":false,\"error\":\"UNKNOWN\"}";
+            }
+        }
     }
 
     public class NativeAuthBridge {

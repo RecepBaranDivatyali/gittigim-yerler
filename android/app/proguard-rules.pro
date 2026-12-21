@@ -13,6 +13,9 @@
 -keep class com.gittigimyerler.app.MainActivity$NativeAuthBridge {
     public <methods>;
 }
+-keep class com.gittigimyerler.app.MainActivity$NativeFileBridge {
+    public <methods>;
+}
 
 # Preserve Capacitor plugins & reflection-invoked plugin methods
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * {
