@@ -274,7 +274,12 @@ test('veri yerelleştirme yardımcıları - EN ve TR için beklenen çıktılar�
   assert.strictEqual(visaEn.passportNote, 'Reference: Turkish Passport');
   assert.notStrictEqual(visaEn.label, visaTr.label);
   assert.strictEqual(visaTr.passportNote, 'Referans: Türk Pasaportu');
-  assert.strictEqual(getLocalizedVisaInfo('FR', 'en')?.status, 'vize');
+  withMockedGlobal('localStorage', { getItem: (k) => (k === 'gv_home_country' ? 'TR' : null) }, () => {
+    assert.strictEqual(getLocalizedVisaInfo('FR', 'en')?.status, 'vize');
+  });
+  withMockedGlobal('localStorage', { getItem: (k) => (k === 'gv_home_country' ? '' : null) }, () => {
+    assert.strictEqual(getLocalizedVisaInfo('FR', 'en'), null);
+  });
 
   // getLocalizedCountryGuide
   const guideEn = getLocalizedCountryGuide('TR', 'en');
