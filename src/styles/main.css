@@ -3655,85 +3655,14 @@ body[data-theme="emerald"] {
 }
 
 body[data-theme="vintage"] {
-  --theme-card-bg: rgba(38, 20, 14, 0.9);
-  --theme-card-border: rgba(107, 82, 64, 0.4);
-  --theme-text-main: #f5e6d0;
-  --theme-text-muted: #b8a088;
-  --theme-ui-bg: rgba(44, 24, 16, 0.92);
-  --theme-ui-border: rgba(107, 82, 64, 0.4);
-  background-color: #2c1810;
-  color: #f5e6d0;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(217, 119, 6, 0.14) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(107, 82, 64, 0.22) 0px, transparent 50%);
-}
-
-body[data-theme="vintage"] .floating-profile-btn,
-body[data-theme="vintage"] .floating-legend,
-body[data-theme="vintage"] .stats-chip,
-body[data-theme="vintage"] .profile-card,
-body[data-theme="vintage"] .share-section,
-body[data-theme="vintage"] .login-card {
-  background: rgba(44, 24, 16, 0.94) !important;
-  border-color: rgba(107, 82, 64, 0.45) !important;
-  color: #f5e6d0 !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
-}
-
-body[data-theme="vintage"] .floating-profile-name,
-body[data-theme="vintage"] .login-title,
-body[data-theme="vintage"] .profile-username,
-body[data-theme="vintage"] .share-section h3,
-body[data-theme="vintage"] .stats-number {
-  color: #f5e6d0 !important;
-}
-
-body[data-theme="vintage"] .login-subtitle,
-body[data-theme="vintage"] .profile-bio,
-body[data-theme="vintage"] .stats-label,
-body[data-theme="vintage"] .share-section p {
-  color: #b8a088 !important;
-}
-
-/* Vintage: bucket/compare/settings içerik renkleri */
-body[data-theme="vintage"] .bucket-item-card,
-body[data-theme="vintage"] .compare-input-card,
-body[data-theme="vintage"] .compare-bars-card,
-body[data-theme="vintage"] .settings-section-card {
-  background: rgba(38, 20, 14, 0.92) !important;
-  border-color: rgba(107, 82, 64, 0.4) !important;
-  color: #f5e6d0 !important;
-}
-body[data-theme="vintage"] .bucket-item-title { color: #f5e6d0 !important; }
-body[data-theme="vintage"] .bucket-item-sub   { color: #b8a088 !important; }
-body[data-theme="vintage"] .bucket-move-btn {
-  background: rgba(107, 82, 64, 0.25) !important;
-  border-color: rgba(139, 114, 96, 0.45) !important;
-  color: #f5e6d0 !important;
-}
-body[data-theme="vintage"] .compare-subtab {
-  background: rgba(44, 24, 16, 0.85) !important;
-  color: #b8a088 !important;
-  border-color: rgba(107, 82, 64, 0.35) !important;
-}
-body[data-theme="vintage"] .compare-subtab.active {
-  background: rgba(217, 119, 6, 0.22) !important;
-  color: #fbbf24 !important;
-  border-color: #d97706 !important;
-}
-body[data-theme="vintage"] .settings-title,
-body[data-theme="vintage"] .settings-label {
-  color: #f5e6d0 !important;
-}
-body[data-theme="vintage"] .settings-section-card h4,
-body[data-theme="vintage"] .settings-section-card p,
-body[data-theme="vintage"] .settings-section-card label {
-  color: #f5e6d0 !important;
-}
-body[data-theme="vintage"] .share-section h3,
-body[data-theme="vintage"] .share-section p,
-body[data-theme="vintage"] .share-section span {
-  color: #f5e6d0 !important;
+  --theme-card-bg: rgba(247, 235, 210, 0.96);
+  --theme-card-border: rgba(120, 53, 15, 0.38);
+  --theme-text-main: #3b2110;
+  --theme-text-muted: #784b2a;
+  --theme-ui-bg: rgba(245, 230, 200, 0.95);
+  --theme-ui-border: rgba(120, 53, 15, 0.45);
+  background-color: #dfc398;
+  color: #3b2110;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -10959,20 +10888,20 @@ body[data-theme="natgeo_atlas"] .login-overlay {
   color: #2b2118;
 }
 
-/* Theme: Cyberpunk */
+/* Theme: Cyberpunk / Neon Cyber */
 body[data-theme="cyberpunk"] {
-  --theme-ocean-bg: #070514;
-  --theme-land-fill: #150c2e;
+  --theme-ocean-bg: #060414;
+  --theme-land-fill: #120a2a;
   --theme-land-border: #00f0ff;
-  --theme-ui-bg: rgba(18, 10, 38, 0.94);
-  --theme-ui-border: rgba(0, 240, 255, 0.4);
-  --theme-text-main: #00f0ff;
-  --theme-text-muted: #ff007f;
-  --theme-card-bg: rgba(21, 12, 46, 0.92);
-  --theme-card-border: rgba(0, 240, 255, 0.3);
+  --theme-ui-bg: rgba(14, 8, 34, 0.94);
+  --theme-ui-border: rgba(0, 240, 255, 0.52);
+  --theme-text-main: #ecfeff;
+  --theme-text-muted: #ff4da6;
+  --theme-card-bg: rgba(18, 10, 42, 0.92);
+  --theme-card-border: rgba(0, 240, 255, 0.42);
 }
 body[data-theme="cyberpunk"] .leaflet-container {
-  background: #070514 !important;
+  background-color: #060414 !important;
 }
 
 /* Theme: Pure OLED (100% True Pitch Black) */
@@ -18050,8 +17979,9 @@ body[data-theme="light"] .auth-switch-prompt { color: #374151; }
 }
 
 .travel-poster-card.theme-vintage {
-  background: #231916 !important;
-  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+  background: radial-gradient(circle at 50% 40%, #f3e3c3 0%, #dfc398 70%, #c8a878 100%) !important;
+  border: 2px solid #78350f !important;
+  color: #3b2110 !important;
 }
 .travel-poster-card.theme-pure_oled {
   background: #000000 !important;
@@ -23249,6 +23179,579 @@ body[data-theme="pure_oled"] #passport-picker-search {
 [data-theme="matcha"] .settings-unblock-btn {
   color: #1d4ed8;
   background: rgba(37, 99, 235, 0.1);
+}
+
+/* ==========================================================================
+   🎨 ARTISTIC MAP DRAWING STYLES & BESPOKE UI CHROME ENGINE
+   (sketch · pixel · cyberpunk/neon · vintage/parchment · blueprint · cutout)
+   ========================================================================== */
+
+/* ── 0. Theme Studio Grouping & Artistic Card Badges ── */
+.theme-studio-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 8px 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--theme-text-main, #f8fafc);
+}
+
+.theme-studio-group-label.is-classic-label {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.18));
+}
+
+.theme-studio-group-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.16);
+  color: var(--theme-accent, #38bdf8);
+  border: 1px solid rgba(var(--theme-accent-rgb, 56, 189, 248), 0.35);
+}
+
+.theme-card-btn.is-artistic-theme {
+  position: relative;
+  padding-bottom: 11px;
+}
+
+.theme-style-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  margin-top: -2px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: rgba(var(--theme-accent-rgb, 56, 189, 248), 0.13);
+  color: var(--theme-text-muted, #94a3b8);
+}
+
+.theme-swatch-bar[data-art-swatch="sketch"] span:nth-child(3) {
+  background-image: repeating-linear-gradient(-35deg, #c2410c 0 2px, #fdfaf2 2px 4px) !important;
+}
+.theme-swatch-bar[data-art-swatch="pixel"] {
+  border-radius: 0 !important;
+}
+.theme-swatch-bar[data-art-swatch="blueprint"] span:nth-child(2) {
+  background-image: repeating-linear-gradient(45deg, #7dd3fc 0 1.5px, #0b2545 1.5px 4px) !important;
+}
+
+/* ── 1. Decorative Non-Interactive Map Overlays ── */
+.map-art-decor-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 480;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-art-decor-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-art-decor-overlay[data-art="parchment"] {
+  box-shadow: inset 0 0 90px rgba(92, 52, 20, 0.34), inset 0 0 24px rgba(67, 40, 20, 0.24);
+}
+
+.map-art-decor-overlay[data-art="sketch"] {
+  box-shadow: inset 0 0 60px rgba(120, 98, 72, 0.16);
+}
+
+.map-art-compass-rose {
+  position: absolute;
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  opacity: 0.78;
+}
+
+.map-art-blueprint-frame {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+
+.map-art-blueprint-frame .bp-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(224, 242, 254, 0.72);
+  border-style: solid;
+}
+.map-art-blueprint-frame .bp-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.map-art-blueprint-frame .bp-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.map-art-blueprint-frame .bp-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.map-art-blueprint-frame .bp-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+.map-art-blueprint-frame .bp-stamp {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: rgba(186, 230, 253, 0.62);
+}
+
+.map-art-neon-hud {
+  position: absolute;
+  inset: 8px;
+}
+.map-art-neon-hud .nh-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(0, 240, 255, 0.55);
+  border-style: solid;
+  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.65));
+}
+.map-art-neon-hud .nh-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.map-art-neon-hud .nh-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.map-art-neon-hud .nh-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.map-art-neon-hud .nh-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+/* ── 2. Light-Surface Readability Base for Light Artistic Themes (sketch, vintage, cutout) ── */
+body.is-art-light {
+  color: var(--theme-text-main) !important;
+  background-color: var(--bg-dark) !important;
+}
+
+body.is-art-light .profile-overlay,
+body.is-art-light .login-overlay {
+  background-color: var(--bg-dark) !important;
+  color: var(--theme-text-main) !important;
+}
+
+body.is-art-light .profile-topbar {
+  background: var(--theme-ui-bg) !important;
+  border-bottom-color: var(--theme-ui-border) !important;
+}
+
+body.is-art-light .profile-back-btn {
+  background: rgba(15, 23, 42, 0.07) !important;
+  color: var(--theme-text-main) !important;
+  border-color: var(--theme-ui-border) !important;
+}
+
+body.is-art-light .profile-tabs {
+  background: rgba(15, 23, 42, 0.06) !important;
+  border: 1px solid var(--theme-ui-border) !important;
+}
+
+body.is-art-light .ptab {
+  color: var(--theme-text-muted) !important;
+}
+
+body.is-art-light .ptab.active {
+  background: var(--theme-card-bg) !important;
+  color: var(--theme-accent) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1) !important;
+}
+
+body.is-art-light .profile-card,
+body.is-art-light .settings-card,
+body.is-art-light .share-section,
+body.is-art-light .profile-photo-showcase-card,
+body.is-art-light .profile-journal-showcase-card,
+body.is-art-light .profile-budget-showcase-card,
+body.is-art-light .profile-medals-showcase-card,
+body.is-art-light .trip-invitation-card,
+body.is-art-light .compare-input-card,
+body.is-art-light .compare-bars-card,
+body.is-art-light .comp-card-box,
+body.is-art-light .bucket-item-card,
+body.is-art-light .challenges-section,
+body.is-art-light .challenge-card,
+body.is-art-light .alliance-set-card,
+body.is-art-light .airline-card,
+body.is-art-light .aircraft-row-item,
+body.is-art-light .aircraft-detail-card,
+body.is-art-light .theme-card-btn,
+body.is-art-light .scale-card-btn,
+body.is-art-light .settings-mode-btn,
+body.is-art-light .pstat,
+body.is-art-light .clean-status-popup .leaflet-popup-content-wrapper,
+body.is-art-light .map-status-popup,
+body.is-art-light .passport-picker-modal,
+body.is-art-light .notifications-modal-card,
+body.is-art-light .web-privacy-bar,
+body.is-art-light .web-welcome-hint {
+  background: var(--theme-card-bg) !important;
+  border-color: var(--theme-ui-border) !important;
+  color: var(--theme-text-main) !important;
+}
+
+body.is-art-light .profile-username,
+body.is-art-light .settings-card-title,
+body.is-art-light .settings-title,
+body.is-art-light .photo-showcase-title,
+body.is-art-light .journal-showcase-title,
+body.is-art-light .medals-title-text,
+body.is-art-light .pstat-num,
+body.is-art-light .theme-card-name,
+body.is-art-light .scale-card-name,
+body.is-art-light .settings-mode-title,
+body.is-art-light .bucket-item-title,
+body.is-art-light .aircraft-row-title,
+body.is-art-light .hud-val,
+body.is-art-light .floating-profile-name,
+body.is-art-light .stats-number,
+body.is-art-light .popup-country-title,
+body.is-art-light .web-privacy-bar-text {
+  color: var(--theme-text-main) !important;
+}
+
+body.is-art-light .profile-bio,
+body.is-art-light .settings-card-desc,
+body.is-art-light .pstat-lbl,
+body.is-art-light .bucket-item-sub,
+body.is-art-light .aircraft-row-sub,
+body.is-art-light .hud-lbl,
+body.is-art-light .stats-label,
+body.is-art-light .legend-text {
+  color: var(--theme-text-muted) !important;
+}
+
+body.is-art-light .theme-card-btn.active,
+body.is-art-light .scale-card-btn.active,
+body.is-art-light .settings-mode-btn.active {
+  background: rgba(var(--theme-accent-rgb), 0.14) !important;
+  border-color: var(--theme-accent) !important;
+}
+
+body.is-art-light input[type="text"],
+body.is-art-light input[type="search"],
+body.is-art-light input[type="date"],
+body.is-art-light input[type="number"],
+body.is-art-light textarea,
+body.is-art-light select {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--theme-text-main) !important;
+  border-color: var(--theme-ui-border) !important;
+}
+
+/* ── 3A. ✏️ KALEM ESKİZ (PENCIL SKETCH) ── */
+body[data-theme="sketch"] .leaflet-container {
+  background-color: #f3ece0 !important;
+  background-image:
+    radial-gradient(rgba(138, 114, 84, 0.18) 0.75px, transparent 0.75px),
+    repeating-linear-gradient(0deg, rgba(168, 146, 118, 0.08) 0px, rgba(168, 146, 118, 0.08) 1px, transparent 1px, transparent 24px) !important;
+  background-size: 16px 16px, 100% 24px !important;
+}
+
+body[data-theme="sketch"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
+  filter: url(#roamo-fx-sketch);
+}
+
+body[data-theme="sketch"] .country-tattoo,
+body[data-theme="sketch"] .prov-label-text,
+body[data-theme="sketch"] .capital-label-text {
+  font-family: Georgia, "Segoe Print", "Bradley Hand", serif !important;
+  font-style: italic !important;
+  color: #292018 !important;
+  text-shadow: 0 0 4px #fcf9f2, 0 1px 2px #ffffff !important;
+}
+
+body[data-theme="sketch"] .floating-profile-btn,
+body[data-theme="sketch"] .floating-notif-btn,
+body[data-theme="sketch"] .map-search-input-box,
+body[data-theme="sketch"] .floating-daynight-mode-btn,
+body[data-theme="sketch"] .floating-routes-mode-btn,
+body[data-theme="sketch"] .floating-visa-mode-btn,
+body[data-theme="sketch"] .floating-legend,
+body[data-theme="sketch"] .floating-layer-hud,
+body[data-theme="sketch"] .stats-chip {
+  background: rgba(252, 249, 242, 0.96) !important;
+  color: #261d15 !important;
+  border: 1.5px dashed #5c4938 !important;
+  border-radius: 10px !important;
+  box-shadow: 3px 3px 0 rgba(58, 46, 35, 0.2) !important;
+}
+
+body[data-theme="sketch"] .profile-card,
+body[data-theme="sketch"] .settings-card,
+body[data-theme="sketch"] .clean-status-popup .leaflet-popup-content-wrapper {
+  border: 1.5px dashed rgba(92, 73, 56, 0.65) !important;
+  box-shadow: 4px 4px 0 rgba(58, 46, 35, 0.14) !important;
+}
+
+/* ── 3B. 👾 8-BIT PIXEL (RETRO ARCADE) ── */
+body[data-theme="pixel"] .leaflet-container {
+  background-color: #1b2a6b !important;
+  background-image:
+    linear-gradient(45deg, rgba(23, 36, 94, 0.75) 25%, transparent 25%, transparent 75%, rgba(23, 36, 94, 0.75) 75%),
+    linear-gradient(45deg, rgba(35, 56, 138, 0.55) 25%, transparent 25%, transparent 75%, rgba(35, 56, 138, 0.55) 75%) !important;
+  background-position: 0 0, 6px 6px !important;
+  background-size: 12px 12px !important;
+  image-rendering: pixelated;
+}
+
+/* Native C++ browser stair-step 8-bit pixel coastlines at 120 FPS */
+body[data-theme="pixel"] .leaflet-overlay-pane svg,
+body[data-theme="pixel"] .leaflet-countries-pane svg,
+body[data-theme="pixel"] .leaflet-states-pane svg,
+body[data-theme="pixel"] .leaflet-countryBorders-pane svg,
+body[data-theme="pixel"] .leaflet-stateBorders-pane svg,
+body[data-theme="pixel"] .leaflet-activeFeature-pane svg,
+body[data-theme="pixel"] .leaflet-pane svg path {
+  shape-rendering: crispEdges !important;
+}
+
+body[data-theme="pixel"] .country-tattoo,
+body[data-theme="pixel"] .prov-label-text,
+body[data-theme="pixel"] .capital-label-text {
+  font-family: ui-monospace, "Courier New", Consolas, monospace !important;
+  letter-spacing: 0.04em !important;
+  color: #fef08a !important;
+  text-shadow: 2px 2px 0 #090d1e, -1px -1px 0 #090d1e !important;
+}
+
+body[data-theme="pixel"] .floating-profile-btn,
+body[data-theme="pixel"] .floating-notif-btn,
+body[data-theme="pixel"] .map-search-input-box,
+body[data-theme="pixel"] .floating-daynight-mode-btn,
+body[data-theme="pixel"] .floating-routes-mode-btn,
+body[data-theme="pixel"] .floating-visa-mode-btn,
+body[data-theme="pixel"] #map-legend,
+body[data-theme="pixel"] .floating-legend,
+body[data-theme="pixel"] .floating-layer-hud,
+body[data-theme="pixel"] .stats-chip,
+body[data-theme="pixel"] #web-welcome-hint,
+body[data-theme="pixel"] .web-welcome-hint,
+body[data-theme="pixel"] .web-privacy-bar,
+body[data-theme="pixel"] .clean-status-popup .leaflet-popup-content-wrapper {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 2px solid #f8fafc !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #050712 !important;
+  font-family: ui-monospace, "Courier New", monospace !important;
+}
+
+body[data-theme="pixel"] .profile-card,
+body[data-theme="pixel"] .settings-card,
+body[data-theme="pixel"] .pstat,
+body[data-theme="pixel"] .theme-card-btn {
+  border-radius: 0 !important;
+  border: 2px solid rgba(248, 250, 252, 0.78) !important;
+  box-shadow: 4px 4px 0 #050712 !important;
+}
+
+/* ── 3C. ⚡ NEON SİBER (CYBERPUNK RADAR UPGRADE) ── */
+body[data-theme="cyberpunk"] .leaflet-container {
+  background-color: #060414 !important;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.11) 1px, transparent 1px),
+    radial-gradient(circle at 50% 50%, rgba(255, 0, 127, 0.1) 0%, transparent 70%) !important;
+  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+}
+
+body[data-theme="cyberpunk"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
+  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.72));
+}
+
+body[data-theme="cyberpunk"] .country-tattoo,
+body[data-theme="cyberpunk"] .prov-label-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  color: #e0fbfc !important;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.85), 0 1px 3px #000000 !important;
+}
+
+body[data-theme="cyberpunk"] .floating-profile-btn,
+body[data-theme="cyberpunk"] .floating-notif-btn,
+body[data-theme="cyberpunk"] .map-search-input-box,
+body[data-theme="cyberpunk"] .floating-daynight-mode-btn,
+body[data-theme="cyberpunk"] .floating-routes-mode-btn,
+body[data-theme="cyberpunk"] .floating-visa-mode-btn,
+body[data-theme="cyberpunk"] .floating-legend,
+body[data-theme="cyberpunk"] .floating-layer-hud,
+body[data-theme="cyberpunk"] .stats-chip,
+body[data-theme="cyberpunk"] .clean-status-popup .leaflet-popup-content-wrapper {
+  background: rgba(12, 7, 30, 0.93) !important;
+  color: #ecfeff !important;
+  border: 1px solid rgba(0, 240, 255, 0.62) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.25), inset 0 0 10px rgba(255, 42, 157, 0.12) !important;
+}
+
+/* ── 3D. 📜 ANTİK PARŞÖMEN (VINTAGE PARCHMENT ATLAS UPGRADE) ── */
+body[data-theme="vintage"] .leaflet-container {
+  background-color: #dfc398 !important;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(248, 236, 210, 0.48) 0%, rgba(212, 180, 131, 0.35) 70%, rgba(168, 132, 86, 0.55) 100%),
+    radial-gradient(rgba(120, 75, 42, 0.14) 0.8px, transparent 0.8px) !important;
+  background-size: 100% 100%, 18px 18px !important;
+}
+
+body[data-theme="vintage"] .country-tattoo,
+body[data-theme="vintage"] .prov-label-text,
+body[data-theme="vintage"] .capital-label-text {
+  font-family: Georgia, "Palatino Linotype", "Times New Roman", serif !important;
+  letter-spacing: 0.05em !important;
+  color: #3b2110 !important;
+  text-shadow: 0 0 4px rgba(245, 230, 200, 0.95), 0 1px 2px rgba(255, 248, 235, 0.9) !important;
+}
+
+body[data-theme="vintage"] .floating-profile-btn,
+body[data-theme="vintage"] .floating-notif-btn,
+body[data-theme="vintage"] .map-search-input-box,
+body[data-theme="vintage"] .floating-daynight-mode-btn,
+body[data-theme="vintage"] .floating-routes-mode-btn,
+body[data-theme="vintage"] .floating-visa-mode-btn,
+body[data-theme="vintage"] .floating-legend,
+body[data-theme="vintage"] .floating-layer-hud,
+body[data-theme="vintage"] .stats-chip {
+  background: rgba(246, 232, 204, 0.95) !important;
+  color: #3b2110 !important;
+  border: 1.5px solid rgba(120, 53, 15, 0.5) !important;
+  box-shadow: 0 4px 14px rgba(67, 40, 20, 0.22) !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+}
+
+/* ── 3E. 📐 BLUEPRINT (ARCHITECTURAL CAD GRID) ── */
+body[data-theme="blueprint"] .leaflet-container {
+  background-color: #0b2545 !important;
+  background-image:
+    linear-gradient(rgba(125, 211, 252, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.22) 1px, transparent 1px),
+    linear-gradient(rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.09) 1px, transparent 1px) !important;
+  background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px !important;
+}
+
+body[data-theme="blueprint"] .country-tattoo,
+body[data-theme="blueprint"] .prov-label-text,
+body[data-theme="blueprint"] .capital-label-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  letter-spacing: 0.06em !important;
+  color: #e0f2fe !important;
+  text-shadow: 0 1px 3px rgba(7, 22, 43, 0.96) !important;
+}
+
+body[data-theme="blueprint"] .floating-profile-btn,
+body[data-theme="blueprint"] .floating-notif-btn,
+body[data-theme="blueprint"] .map-search-input-box,
+body[data-theme="blueprint"] .floating-daynight-mode-btn,
+body[data-theme="blueprint"] .floating-routes-mode-btn,
+body[data-theme="blueprint"] .floating-visa-mode-btn,
+body[data-theme="blueprint"] .floating-legend,
+body[data-theme="blueprint"] .floating-layer-hud,
+body[data-theme="blueprint"] .stats-chip,
+body[data-theme="blueprint"] .clean-status-popup .leaflet-popup-content-wrapper {
+  background: rgba(11, 37, 69, 0.95) !important;
+  color: #f0f9ff !important;
+  border: 1px solid rgba(125, 211, 252, 0.6) !important;
+  border-radius: 3px !important;
+  box-shadow: 0 6px 20px rgba(4, 15, 31, 0.55) !important;
+  font-family: ui-monospace, SFMono-Regular, monospace !important;
+}
+
+body[data-theme="blueprint"] .profile-overlay {
+  background-color: #081c36 !important;
+  color: #f0f9ff !important;
+}
+
+body[data-theme="blueprint"] .profile-card,
+body[data-theme="blueprint"] .settings-card {
+  background: rgba(11, 37, 69, 0.92) !important;
+  border: 1px solid rgba(125, 211, 252, 0.42) !important;
+  border-radius: 4px !important;
+}
+
+/* ── 3F. ✂️ KAĞIT MAKET (3D LAYERED PAPER CUTOUT) ── */
+body[data-theme="cutout"] .leaflet-container {
+  background-color: #bae6fd !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(186, 230, 253, 0.4) 0%, rgba(125, 211, 252, 0.35) 100%) !important;
+  background-size: 14px 14px, 100% 100% !important;
+}
+
+body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-overlay-pane svg,
+body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-countries-pane svg {
+  filter: drop-shadow(2px 3.5px 2px rgba(15, 23, 42, 0.24));
+}
+
+body[data-theme="cutout"] .floating-profile-btn,
+body[data-theme="cutout"] .floating-notif-btn,
+body[data-theme="cutout"] .map-search-input-box,
+body[data-theme="cutout"] .floating-daynight-mode-btn,
+body[data-theme="cutout"] .floating-routes-mode-btn,
+body[data-theme="cutout"] .floating-visa-mode-btn,
+body[data-theme="cutout"] .floating-legend,
+body[data-theme="cutout"] .floating-layer-hud,
+body[data-theme="cutout"] .stats-chip {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.1), 0 8px 20px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* ── 4. Share Poster Card Adaptations for New Artistic Themes ── */
+.travel-poster-card.theme-sketch {
+  background: #f5efe2 !important;
+  border: 2px dashed #5c4938 !important;
+  color: #261d15 !important;
+}
+.travel-poster-card.theme-sketch .poster-brand-text,
+.travel-poster-card.theme-sketch .poster-user-sign-name,
+.travel-poster-card.theme-vintage .poster-brand-text,
+.travel-poster-card.theme-vintage .poster-user-sign-name,
+.travel-poster-card.theme-cutout .poster-brand-text,
+.travel-poster-card.theme-cutout .poster-user-sign-name {
+  color: #261d15 !important;
+}
+.travel-poster-card.theme-sketch .poster-map-box,
+.travel-poster-card.theme-sketch .poster-stat-box {
+  background: #fcf9f2 !important;
+  border: 1.5px dashed rgba(92, 73, 56, 0.5) !important;
+}
+.travel-poster-card.theme-vintage .poster-map-box,
+.travel-poster-card.theme-vintage .poster-stat-box {
+  background: rgba(252, 244, 226, 0.8) !important;
+  border-color: rgba(120, 53, 15, 0.35) !important;
+}
+.travel-poster-card.theme-pixel {
+  background: #131c47 !important;
+  border: 3px solid #f8fafc !important;
+  border-radius: 0 !important;
+  font-family: ui-monospace, "Courier New", monospace !important;
+}
+.travel-poster-card.theme-pixel .poster-map-box,
+.travel-poster-card.theme-pixel .poster-stat-box {
+  border-radius: 0 !important;
+  border: 2px solid rgba(248, 250, 252, 0.7) !important;
+  background: #0f172a !important;
+}
+.travel-poster-card.theme-blueprint {
+  background: #0b2545 !important;
+  border: 1.5px solid #7dd3fc !important;
+  border-radius: 4px !important;
+  font-family: ui-monospace, SFMono-Regular, monospace !important;
+}
+.travel-poster-card.theme-blueprint .poster-map-box,
+.travel-poster-card.theme-blueprint .poster-stat-box {
+  background: rgba(14, 45, 82, 0.9) !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+  border-radius: 2px !important;
+}
+.travel-poster-card.theme-cutout {
+  background: #e0f2fe !important;
+  border: 3px solid #ffffff !important;
+  color: #0f172a !important;
+}
+.travel-poster-card.theme-cutout .poster-map-box,
+.travel-poster-card.theme-cutout .poster-stat-box {
+  background: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.08) !important;
 }
 
 

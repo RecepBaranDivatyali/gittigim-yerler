@@ -29,7 +29,7 @@ import { getLocalizedCountryGuide, getVisaBadgeInfo } from '../data/countryGuide
 import { getLocalizedVisaInfo, VISA_CATEGORIES, ensureGlobalVisaMatrixLoaded, isGlobalVisaMatrixLoaded } from '../data/worldVisaData.js';
 import { openPassportPickerModal } from './PassportPickerModal.js';
 import { t, getLanguage, onLanguageChange, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
-import { getTheme, onThemeChange, getThemeConfig, applyTheme, getStatusColor, blendColors, isLightTheme } from '../utils/theme.js';
+import { getTheme, onThemeChange, getThemeConfig, applyTheme, getStatusColor, blendColors, isLightTheme, resolveThemeFill, getThemeBorderTraits, syncMapArtisticSvgDefs } from '../utils/theme.js';
 import { escapeHtml, sanitizePhotoUrl } from '../utils/security.js';
 import { savePhoto, getPhotosByTarget, deletePhoto } from '../utils/photoStorage.js';
 import { renderSimulatorSwitcherButton } from './PhoneSimulator.js';
@@ -389,7 +389,8 @@ function showPopupBackdrop(feature = null, currentStatus = 'unvisited', displayN
     const STATUS = getStatusConfig();
     const cfg = STATUS[currentStatus] || STATUS.unvisited;
     const themeCfg = getThemeConfig();
-    const fillColor = currentStatus === 'unvisited' ? themeCfg.landFill : cfg.color;
+    const baseFillHex = currentStatus === 'unvisited' ? themeCfg.landFill : cfg.color;
+    const fillColor = resolveThemeFill(currentStatus, baseFillHex, themeCfg);
     const normalBorder = countryBorderStyle();
 
     // Preserve exact normal border thickness and color (no thickening per user request)
@@ -399,6 +400,8 @@ function showPopupBackdrop(feature = null, currentStatus = 'unvisited', displayN
         color: normalBorder.color,
         weight: normalBorder.weight,
         opacity: normalBorder.opacity,
+        dashArray: normalBorder.dashArray || null,
+        lineJoin: normalBorder.lineJoin || 'round',
         fillColor: fillColor,
         fillOpacity: 1,
         interactive: false
@@ -859,6 +862,7 @@ export function renderWorldMapView(container, options = {}) {
     return `
       <div id="map-root" style="width:100%;height:100%;position:relative;background:${themeCfg.oceanBg};">
         <div id="leaflet-map" style="width:100%;height:100%;background:${themeCfg.oceanBg};"></div>
+        <div id="map-art-decor-overlay" class="map-art-decor-overlay" aria-hidden="true"></div>
 
         <!-- Visa Mode Banner (Visible only in Visa Mode) -->
         <div id="visa-mode-banner" class="visa-mode-banner" style="display:none;">
@@ -2049,9 +2053,67 @@ export function renderWorldMapView(container, options = {}) {
     `;
   }
 
+  function updateMapArtDecorOverlay(cfg = getThemeConfig()) {
+    const decorEl = container.querySelector('#map-art-decor-overlay');
+    if (!decorEl) return;
+    const art = cfg?.artStyle || '';
+    decorEl.setAttribute('data-art', art);
+    if (art === 'parchment') {
+      decorEl.innerHTML = `
+        <svg class="map-art-decor-svg" viewBox="0 0 1000 600" preserveAspectRatio="none">
+          <g stroke="#6b4226" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="6,6">
+            <line x1="0" y1="150" x2="1000" y2="150" />
+            <line x1="0" y1="300" x2="1000" y2="300" />
+            <line x1="0" y1="450" x2="1000" y2="450" />
+            <line x1="200" y1="0" x2="200" y2="600" />
+            <line x1="400" y1="0" x2="400" y2="600" />
+            <line x1="600" y1="0" x2="600" y2="600" />
+            <line x1="800" y1="0" x2="800" y2="600" />
+          </g>
+        </svg>
+        <div class="map-art-compass-rose" aria-hidden="true">
+          <svg viewBox="-32 -34 64 66" width="54" height="54">
+            <circle cx="0" cy="0" r="22" fill="none" stroke="#5c3a21" stroke-width="1.2" stroke-opacity="0.55" />
+            <circle cx="0" cy="0" r="17" fill="none" stroke="#5c3a21" stroke-width="0.7" stroke-opacity="0.4" />
+            <polygon points="0,-26 5,-5 0,-10 -5,-5" fill="#7c2d12" fill-opacity="0.82" />
+            <polygon points="0,26 4,5 0,10 -4,5" fill="#5c3a21" fill-opacity="0.55" />
+            <polygon points="-26,0 -5,-4 -10,0 -5,4" fill="#5c3a21" fill-opacity="0.55" />
+            <polygon points="26,0 5,-4 10,0 5,4" fill="#5c3a21" fill-opacity="0.55" />
+            <text x="0" y="-27" text-anchor="middle" font-size="9" font-family="Georgia, serif" font-weight="bold" fill="#432814">N</text>
+          </svg>
+        </div>
+      `;
+    } else if (art === 'blueprint') {
+      decorEl.innerHTML = `
+        <div class="map-art-blueprint-frame">
+          <span class="bp-corner bp-tl"></span>
+          <span class="bp-corner bp-tr"></span>
+          <span class="bp-corner bp-bl"></span>
+          <span class="bp-corner bp-br"></span>
+          <span class="bp-stamp">ROAMO-CAD // 1:50,000,000</span>
+        </div>
+      `;
+    } else if (art === 'neon') {
+      decorEl.innerHTML = `
+        <div class="map-art-neon-hud">
+          <span class="nh-corner nh-tl"></span>
+          <span class="nh-corner nh-tr"></span>
+          <span class="nh-corner nh-bl"></span>
+          <span class="nh-corner nh-br"></span>
+        </div>
+      `;
+    } else {
+      decorEl.innerHTML = '';
+    }
+  }
+
+  updateMapArtDecorOverlay(getThemeConfig());
+
   const unsubTheme = onThemeChange((newTheme) => {
     updateLegendColors();
     const cfg = getThemeConfig(newTheme);
+    syncMapArtisticSvgDefs(cfg);
+    updateMapArtDecorOverlay(cfg);
     const rootEl = container.querySelector('#map-root');
     if (rootEl) rootEl.style.backgroundColor = cfg.oceanBg;
     const mapEl = container.querySelector('#leaflet-map');
@@ -2138,12 +2200,16 @@ export function renderWorldMapView(container, options = {}) {
 }
 
 function stateBorderStyle() {
+  const traits = getThemeBorderTraits(getThemeConfig(), { subdivision: true });
   return {
     fill: false,
     fillOpacity: 0,
-    color: !isLightTheme() ? 'rgba(226, 232, 240, 0.50)' : 'rgba(30, 41, 59, 0.45)',
-    weight: 1.1,
-    opacity: 0.9,
+    color: traits.color,
+    weight: traits.weight,
+    opacity: traits.opacity,
+    dashArray: traits.dashArray || null,
+    lineJoin: traits.lineJoin || 'round',
+    lineCap: traits.lineCap || 'round',
     interactive: false
   };
 }
@@ -2317,6 +2383,22 @@ function initMap(container) {
   provinceLabelsLayer = L.layerGroup([], { pane: 'labelsPane' }).addTo(map);
 
   el.style.backgroundColor = themeCfg.oceanBg;
+  syncMapArtisticSvgDefs(themeCfg);
+
+  // Smooth 60 FPS mobile pan/zoom guard: pauses only outer SVG edge filter during fast movement
+  // while keeping artistic <pattern> fills, pixel coastlines, and ocean textures 100% visible
+  let panGuardTimer = null;
+  map.on('movestart zoomstart', () => {
+    if (panGuardTimer) { clearTimeout(panGuardTimer); panGuardTimer = null; }
+    el.classList.add('map-is-panning');
+  });
+  map.on('moveend zoomend', () => {
+    if (panGuardTimer) clearTimeout(panGuardTimer);
+    panGuardTimer = setTimeout(() => {
+      el.classList.remove('map-is-panning');
+      panGuardTimer = null;
+    }, 55);
+  });
 
   const baseUrl = import.meta.env.BASE_URL || './';
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
@@ -6256,7 +6338,8 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
         const STATUS = getStatusConfig();
         const cfg = STATUS[val] || STATUS.unvisited;
         const themeCfg = getThemeConfig();
-        const fillColor = val === 'unvisited' ? themeCfg.landFill : cfg.color;
+        const baseHex = val === 'unvisited' ? themeCfg.landFill : cfg.color;
+        const fillColor = resolveThemeFill(val, baseHex, themeCfg);
         activeFeatureLayer.setStyle({ fillColor });
       }
 
@@ -6553,17 +6636,24 @@ function getEffectiveCountryStatus(countryCode) {
   return 'unvisited';
 }
 
-function countryBorderStyle(f) {
+function countryBorderStyle() {
   const zoom = map?.getZoom() || 3;
-  const isDark = !isLightTheme();
   const zoomed = zoom >= REGION_ZOOM;
+  const traits = getThemeBorderTraits(getThemeConfig(), {
+    zoomed,
+    deepZoom: zoom >= SUBREGION_ZOOM,
+    subdivision: false
+  });
 
   return {
     fill: false,
     fillOpacity: 0,
-    color: isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(15, 23, 42, 0.80)',
-    weight: zoomed ? (zoom >= SUBREGION_ZOOM ? 2.0 : 1.7) : 1.3,
-    opacity: 1,
+    color: traits.color,
+    weight: traits.weight,
+    opacity: traits.opacity,
+    dashArray: traits.dashArray || null,
+    lineJoin: traits.lineJoin || 'round',
+    lineCap: traits.lineCap || 'round',
     stroke: true,
     interactive: false
   };
@@ -6638,27 +6728,32 @@ function countryStyle(c) {
 
   // Eyalet veya il katmanı (Level 2 veya Level 3) aktifken ülkenin kendi arka poligonunun rengi
   // eyaletlerin ve şehirlerin altından sızıp tüm ülkeyi tek bir renge boyamasın
+  const borderTraits = getThemeBorderTraits(themeCfg, { zoomed, deepZoom: zoom >= SUBREGION_ZOOM, subdivision: false });
   if (hasRegionLayer) {
     return {
-      fillColor: themeCfg.landFill,
-      fillOpacity: 0.95,
-      color: isDark ? 'rgba(255, 255, 255, 0.50)' : 'rgba(15, 23, 42, 0.45)',
+      fillColor: resolveThemeFill('unvisited', themeCfg.landFill, themeCfg),
+      fillOpacity: 0.96,
+      color: borderTraits.color,
       weight: 1.5,
       opacity: 0.8,
+      lineJoin: borderTraits.lineJoin,
       stroke: true,
       interactive: false
     };
   }
 
-  // Keep country polygon filled with solid land (or status color) so zooming doesn't flicker ocean for a second
-  const fillOpacity = status === 'unvisited' ? 0.95 : cfg.fillOpacity;
+  // Keep country polygon filled with solid land (or artistic pattern / status color) so zooming doesn't flicker ocean
+  const fillOpacity = status === 'unvisited' ? 0.97 : (themeCfg.artStyle ? 0.98 : cfg.fillOpacity);
+  const baseFill = status === 'unvisited' ? themeCfg.landFill : cfg.color;
 
   return {
-    fillColor: status === 'unvisited' ? themeCfg.landFill : cfg.color,
+    fillColor: resolveThemeFill(status, baseFill, themeCfg),
     fillOpacity,
-    color: isDark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(15, 23, 42, 0.65)',
-    weight: zoomed ? 1.8 : 1.4,
-    opacity: 0.9,
+    color: borderTraits.color,
+    weight: borderTraits.weight,
+    opacity: borderTraits.opacity,
+    lineJoin: borderTraits.lineJoin,
+    lineCap: borderTraits.lineCap,
     stroke: true,
     interactive: isInteractive
   };
@@ -6671,7 +6766,7 @@ function regionStyle(rawName, countryCode) {
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
   const themeCfg = getThemeConfig();
-  const isDark = !isLightTheme();
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
 
   let isInteractive = true;
   let hasSubregions = false;
@@ -6687,18 +6782,20 @@ function regionStyle(rawName, countryCode) {
       return {
         fillColor: cfg.color,
         fillOpacity: 0.22,
-        color: isDark ? 'rgba(255, 255, 255, 0.50)' : 'rgba(30, 41, 59, 0.45)',
+        color: subBorder.color,
         weight: 1.8,
         opacity: 0.85,
+        dashArray: subBorder.dashArray || null,
         interactive: isInteractive
       };
     }
     return {
-      fillColor: cfg.color,
-      fillOpacity: cfg.fillOpacity,
-      color: '#ffffff',
+      fillColor: resolveThemeFill(status, cfg.color, themeCfg),
+      fillOpacity: themeCfg.artStyle ? 0.98 : cfg.fillOpacity,
+      color: themeCfg.artStyle ? subBorder.color : '#ffffff',
       weight: 1.5,
       opacity: 1,
+      lineJoin: subBorder.lineJoin,
       interactive: isInteractive
     };
   }
@@ -6712,20 +6809,22 @@ function regionStyle(rawName, countryCode) {
     return {
       fillColor: blended,
       fillOpacity: 0.95,
-      color: isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(100, 116, 139, 0.45)',
-      weight: 1.0,
+      color: subBorder.color,
+      weight: subBorder.weight,
       opacity: 0.85,
+      dashArray: subBorder.dashArray || null,
       interactive: isInteractive
     };
   }
 
-  // 2. Durum: Ülke de ziyaret edilmemiş (saf harita zemin rengi)
+  // 2. Durum: Ülke de ziyaret edilmemiş (saf harita zemin rengi / dokusu)
   return {
-    fillColor: themeCfg.landFill,
-    fillOpacity: 0.95,
-    color: isDark ? 'rgba(148, 163, 184, 0.40)' : 'rgba(100, 116, 139, 0.40)',
-    weight: 1.0,
-    opacity: 0.8,
+    fillColor: resolveThemeFill('unvisited', themeCfg.landFill, themeCfg),
+    fillOpacity: 0.96,
+    color: subBorder.color,
+    weight: subBorder.weight,
+    opacity: 0.85,
+    dashArray: subBorder.dashArray || null,
     interactive: isInteractive
   };
 }
@@ -6736,16 +6835,17 @@ function provinceStyle(provinceId) {
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
   const themeCfg = getThemeConfig();
-  const isDark = !isLightTheme();
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
 
   // 1. Durum: İl bizzat ziyaret edilmiş / planlanmış / istek listesinde
   if (status !== 'unvisited') {
     return {
-      fillColor: cfg.color,
-      fillOpacity: cfg.fillOpacity,
-      color: '#ffffff',
-      weight: 1.2,
-      opacity: 1
+      fillColor: resolveThemeFill(status, cfg.color, themeCfg),
+      fillOpacity: themeCfg.artStyle ? 0.98 : cfg.fillOpacity,
+      color: themeCfg.artStyle ? subBorder.color : '#ffffff',
+      weight: 1.25,
+      opacity: 1,
+      lineJoin: subBorder.lineJoin
     };
   }
 
@@ -6758,19 +6858,21 @@ function provinceStyle(provinceId) {
     return {
       fillColor: blended,
       fillOpacity: 0.95,
-      color: isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(100, 116, 139, 0.45)',
-      weight: 1.0,
-      opacity: 0.85
+      color: subBorder.color,
+      weight: subBorder.weight,
+      opacity: 0.85,
+      dashArray: subBorder.dashArray || null
     };
   }
 
-  // 2. Durum: Türkiye de ziyaret edilmemiş (saf harita zemin rengi)
+  // 2. Durum: Türkiye de ziyaret edilmemiş (saf harita zemin rengi / dokusu)
   return {
-    fillColor: themeCfg.landFill,
-    fillOpacity: 0.95,
-    color: isDark ? 'rgba(148, 163, 184, 0.40)' : 'rgba(100, 116, 139, 0.40)',
-    weight: 1.0,
-    opacity: 0.8
+    fillColor: resolveThemeFill('unvisited', themeCfg.landFill, themeCfg),
+    fillOpacity: 0.96,
+    color: subBorder.color,
+    weight: subBorder.weight,
+    opacity: 0.85,
+    dashArray: subBorder.dashArray || null
   };
 }
 
@@ -6780,14 +6882,15 @@ function subregionStyle(name, code) {
   const status = ns(worldVisits[key]?.status);
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
-  const isDark = !isLightTheme();
+  const themeCfg = getThemeConfig();
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
   
   // 1. Durum: Alt şehir bizzat ziyaret edilmiş / planlanmış / istek listesinde (Vurgulu ve net)
   if (status !== 'unvisited') {
     return {
-      fillColor: cfg.color,
-      fillOpacity: 0.90,
-      color: '#ffffff',
+      fillColor: resolveThemeFill(status, cfg.color, themeCfg),
+      fillOpacity: themeCfg.artStyle ? 0.96 : 0.90,
+      color: themeCfg.artStyle ? subBorder.color : '#ffffff',
       weight: 1.5,
       opacity: 1
     };
@@ -6797,9 +6900,10 @@ function subregionStyle(name, code) {
   return {
     fillColor: 'transparent',
     fillOpacity: 0,
-    color: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(30, 41, 59, 0.30)',
+    color: subBorder.color,
     weight: 0.85,
     opacity: 0.85,
+    dashArray: subBorder.dashArray || null,
     stroke: true
   };
 }

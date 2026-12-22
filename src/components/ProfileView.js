@@ -27,7 +27,7 @@ import { ensureGlobalVisaMatrixLoaded, getPassportVisualMeta } from '../data/wor
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { getAirlineCountryLabel } from '../data/airlineData.js';
 import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
-import { THEMES, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme } from '../utils/theme.js';
+import { THEMES, ARTISTIC_THEME_IDS, CLASSIC_THEME_IDS, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme } from '../utils/theme.js';
 import { toPng } from 'html-to-image';
 import { escapeHtml, sanitizeText, sanitizePhotoUrl } from '../utils/security.js';
 import { 
@@ -1840,18 +1840,20 @@ export function renderProfileView(container, onBack, options = {}) {
 
     const currentPassportType = getPassportType();
 
-    const themeList = [
-      { id: 'dark', name: currentLang === 'tr' ? 'Karanlık' : 'Dark', icon: '🌙', colors: ['#090d16', '#1e293b', '#38bdf8'] },
-      { id: 'light', name: currentLang === 'tr' ? 'Aydınlık' : 'Light', icon: '☀️', colors: ['#c5dff6', '#f8fafc', '#2563eb'] },
-      { id: 'ocean', name: currentLang === 'tr' ? 'Okyanus' : 'Ocean', icon: '🌊', colors: ['#0c1929', '#1a3a5c', '#0ea5e9'] },
-      { id: 'emerald', name: currentLang === 'tr' ? 'Zümrüt' : 'Emerald', icon: '🌲', colors: ['#0a1f0a', '#1a3d1a', '#10b981'] },
-      { id: 'vintage', name: currentLang === 'tr' ? 'Nostalji' : 'Vintage', icon: '📜', colors: ['#2c1810', '#4a3828', '#d97706'] },
-      { id: 'midnight_gold', name: currentLang === 'tr' ? 'Gece & Altın' : 'Midnight Gold', icon: '👑', colors: ['#0b0d13', '#161922', '#f59e0b'] },
-      { id: 'natgeo_atlas', name: currentLang === 'tr' ? 'Atlas Klasik' : 'NatGeo Atlas', icon: '🗺️', colors: ['#0f172a', '#1e293b', '#eab308'] },
-      { id: 'cyberpunk', name: currentLang === 'tr' ? 'Siberpunk Gece' : 'Cyberpunk', icon: '⚡', colors: ['#050510', '#120d26', '#00f0ff'] },
-      { id: 'pure_oled', name: currentLang === 'tr' ? 'Saf OLED Siyah' : 'Pure OLED', icon: '🖤', colors: ['#000000', '#0a0a0a', '#ffffff'] },
-      { id: 'nordic_frost', name: currentLang === 'tr' ? 'Kuzey Işıkları' : 'Nordic Frost', icon: '❄️', colors: ['#04151f', '#092532', '#00ffcc'] }
-    ];
+    const mapThemeItem = (id) => {
+      const cfg = THEMES[id];
+      if (!cfg) return null;
+      return {
+        id: cfg.id,
+        name: currentLang === 'tr' ? cfg.name : cfg.nameEn,
+        badge: currentLang === 'tr' ? (cfg.badge || '') : (cfg.badgeEn || ''),
+        artStyle: cfg.artStyle || '',
+        icon: cfg.icon,
+        colors: cfg.swatchColors || [cfg.oceanBg, cfg.landFill, cfg.accentColor]
+      };
+    };
+    const artisticThemeList = ARTISTIC_THEME_IDS.map(mapThemeItem).filter(Boolean);
+    const classicThemeList = CLASSIC_THEME_IDS.map(mapThemeItem).filter(Boolean);
 
     const uiScaleOptions = [
       { id: 'small', name: currentLang === 'tr' ? 'Kompakt' : 'Compact', pct: currentLang === 'tr' ? '%88' : '88%', icon: '🔍' },
@@ -1934,8 +1936,35 @@ export function renderProfileView(container, onBack, options = {}) {
             <h3 class="settings-card-title">🎨 ${t('themeStudio')}</h3>
           </div>
           <p class="settings-card-desc">${t('themeStudioDesc')}</p>
+
+          <div class="theme-studio-group-label">
+            <span>✨ ${currentLang === 'tr' ? 'Sanatsal Harita Çizimleri' : 'Artistic Map Styles'}</span>
+            <span class="theme-studio-group-pill">${currentLang === 'tr' ? 'Doku & Çizim' : 'Textured'}</span>
+          </div>
+          <div class="settings-themes-grid settings-artistic-themes-grid">
+            ${artisticThemeList.map(th => {
+              const isActive = currentTheme === th.id;
+              return `
+                <button type="button" class="theme-card-btn is-artistic-theme ${isActive ? 'active' : ''}" data-theme="${th.id}" data-art-card="${th.artStyle}">
+                  ${isActive ? `<span class="theme-active-tag">✓</span>` : ''}
+                  <span class="theme-card-icon">${th.icon}</span>
+                  <span class="theme-card-name">${th.name}</span>
+                  ${th.badge ? `<span class="theme-style-badge">${escapeHtml(th.badge)}</span>` : ''}
+                  <div class="theme-swatch-bar" data-art-swatch="${th.artStyle}">
+                    <span style="background:${th.colors[0]};"></span>
+                    <span style="background:${th.colors[1]};"></span>
+                    <span style="background:${th.colors[2]};"></span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="theme-studio-group-label is-classic-label">
+            <span>🌈 ${currentLang === 'tr' ? 'Klasik Renk Temaları' : 'Classic Color Themes'}</span>
+          </div>
           <div class="settings-themes-grid">
-            ${themeList.map(th => {
+            ${classicThemeList.map(th => {
               const isActive = currentTheme === th.id;
               return `
                 <button type="button" class="theme-card-btn ${isActive ? 'active' : ''}" data-theme="${th.id}">
