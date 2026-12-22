@@ -84,7 +84,7 @@ export const THEMES = {
     uiBg: 'rgba(14, 8, 34, 0.94)',
     uiBorder: 'rgba(0, 240, 255, 0.52)',
     textMain: '#ecfeff',
-    textMuted: '#ff4da6',
+    textMuted: '#8be9fd',
     accentColor: '#00f0ff',
     accentRgb: '0, 240, 255',
     accentContrast: '#060414'
@@ -152,10 +152,10 @@ export const THEMES = {
     oceanBg: '#bae6fd',
     landFill: '#fffbeb',
     provinceFill: '#fef3c7',
-    landBorder: '#ffffff',
-    landBorderZoomed: '#ffffff',
+    landBorder: '#c4b7a0',
+    landBorderZoomed: '#a69880',
     labelColor: '#1e293b',
-    labelShadow: '0 1px 3px rgba(255, 255, 255, 0.96), 0 0 5px rgba(255, 255, 255, 0.9)',
+    labelShadow: '0 1px 2px rgba(255, 255, 255, 0.96), 0 0 2px rgba(255, 255, 255, 0.9)',
     uiBg: 'rgba(255, 255, 255, 0.96)',
     uiBorder: 'rgba(15, 23, 42, 0.14)',
     textMain: '#0f172a',
@@ -409,7 +409,7 @@ export function setStatusColor(statusKey, hexColor) {
   try {
     localStorage.setItem(COLOR_STORAGE_PREFIX + statusKey, hexColor);
   } catch {}
-  syncMapArtisticSvgDefs(getThemeConfig(getTheme()));
+  applyTheme(getTheme(), { skipIconSync: true });
   themeListeners.forEach(fn => {
     try { fn(currentTheme); } catch {}
   });
@@ -466,6 +466,26 @@ export function blendColors(hexBase, hexTint, ratio = 0.25) {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
 }
 
+const ARTISTIC_LAND_FILLS = {
+  sketch: '#fcf9f2',
+  pixel: '#3d7a47',
+  neon: '#120a2a',
+  parchment: '#f3e3c3',
+  blueprint: '#11355e',
+  cutout: '#fffbeb'
+};
+
+function sanitizeHexForId(hexColor) {
+  const cleaned = String(hexColor || '').trim().replace(/^#/, '').toLowerCase().replace(/[^0-9a-f]/g, '');
+  return cleaned || 'default';
+}
+
+export function getArtisticPatternId(artStyle, slot, hexColor = '') {
+  const safeStyle = String(artStyle || 'classic').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  const safeSlot = String(slot || 'land').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  return `roamo-pat-${safeStyle}-${safeSlot}-${sanitizeHexForId(hexColor)}`;
+}
+
 /**
  * Builds SVG <defs> markup for the active artistic map style, dynamically inked
  * with the user's chosen Visited / Planned / Wishlist colors.
@@ -474,6 +494,12 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
   const visited = colors.visited || getStatusColor('visited');
   const planned = colors.planned || getStatusColor('planned');
   const wishlist = colors.wishlist || getStatusColor('wishlist');
+  const land = colors.land || ARTISTIC_LAND_FILLS[artStyle] || '#1e293b';
+
+  const landId = getArtisticPatternId(artStyle, 'land', land);
+  const visitedId = getArtisticPatternId(artStyle, 'visited', visited);
+  const plannedId = getArtisticPatternId(artStyle, 'planned', planned);
+  const wishlistId = getArtisticPatternId(artStyle, 'wishlist', wishlist);
 
   if (artStyle === 'sketch') {
     const vDark = blendColors(visited, '#1c1917', 0.22);
@@ -484,23 +510,23 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
         <feTurbulence type="fractalNoise" baseFrequency="0.042" numOctaves="2" seed="7" result="noise" />
         <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.7" xChannelSelector="R" yChannelSelector="G" />
       </filter>
-      <pattern id="roamo-pat-land" width="18" height="18" patternUnits="userSpaceOnUse">
-        <rect width="18" height="18" fill="#fcf9f2" />
+      <pattern id="${landId}" width="18" height="18" patternUnits="userSpaceOnUse">
+        <rect width="18" height="18" fill="${land}" />
         <circle cx="4" cy="5" r="0.55" fill="#c7b79e" fill-opacity="0.4" />
         <circle cx="13" cy="12" r="0.5" fill="#b8a68c" fill-opacity="0.32" />
         <line x1="0" y1="17.5" x2="18" y2="17.5" stroke="#e5dccb" stroke-width="0.45" stroke-opacity="0.55" />
       </pattern>
-      <pattern id="roamo-pat-visited" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+      <pattern id="${visitedId}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
         <rect width="8" height="8" fill="#fdfaf2" />
         <path d="M0,1.6 Q4,1.1 8,1.8 M0,5.4 Q4,5.9 8,5.1" fill="none" stroke="${visited}" stroke-width="2.1" stroke-linecap="round" stroke-opacity="0.86" />
         <line x1="2.4" y1="0" x2="3.1" y2="8" stroke="${vDark}" stroke-width="0.8" stroke-opacity="0.32" />
       </pattern>
-      <pattern id="roamo-pat-planned" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <pattern id="${plannedId}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
         <rect width="9" height="9" fill="#fdfaf2" />
         <line x1="0" y1="3.2" x2="9" y2="3.2" stroke="${planned}" stroke-width="1.8" stroke-dasharray="4,2.5" stroke-linecap="round" stroke-opacity="0.86" />
         <line x1="0" y1="7.4" x2="9" y2="7.4" stroke="${pDark}" stroke-width="0.9" stroke-dasharray="2,3" stroke-opacity="0.5" />
       </pattern>
-      <pattern id="roamo-pat-wishlist" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+      <pattern id="${wishlistId}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
         <rect width="8" height="8" fill="#fdfaf2" />
         <line x1="0" y1="4" x2="8" y2="4" stroke="${wishlist}" stroke-width="1.6" stroke-opacity="0.78" />
         <circle cx="4" cy="1.5" r="0.9" fill="${wDark}" fill-opacity="0.55" />
@@ -523,14 +549,14 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
       `;
     };
     return `
-      <pattern id="roamo-pat-land" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#3d7a47" />
+      <pattern id="${landId}" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="${land}" />
         <rect x="0" y="0" width="4" height="4" fill="#468a51" />
         <rect x="5" y="5" width="2" height="2" fill="#2e6037" />
       </pattern>
-      ${makePixelPat('roamo-pat-visited', visited, true)}
-      ${makePixelPat('roamo-pat-planned', planned, false)}
-      ${makePixelPat('roamo-pat-wishlist', wishlist, false)}
+      ${makePixelPat(visitedId, visited, true)}
+      ${makePixelPat(plannedId, planned, false)}
+      ${makePixelPat(wishlistId, wishlist, false)}
     `;
   }
 
@@ -547,13 +573,13 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
       `;
     };
     return `
-      <pattern id="roamo-pat-land" width="16" height="16" patternUnits="userSpaceOnUse">
-        <rect width="16" height="16" fill="#120a2a" />
+      <pattern id="${landId}" width="16" height="16" patternUnits="userSpaceOnUse">
+        <rect width="16" height="16" fill="${land}" />
         <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#00f0ff" stroke-opacity="0.09" stroke-width="0.7" />
       </pattern>
-      ${makeNeonPat('roamo-pat-visited', visited, 0)}
-      ${makeNeonPat('roamo-pat-planned', planned, 35)}
-      ${makeNeonPat('roamo-pat-wishlist', wishlist, -35)}
+      ${makeNeonPat(visitedId, visited, 0)}
+      ${makeNeonPat(plannedId, planned, 35)}
+      ${makeNeonPat(wishlistId, wishlist, -35)}
     `;
   }
 
@@ -569,15 +595,15 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
       `;
     };
     return `
-      <pattern id="roamo-pat-land" width="20" height="20" patternUnits="userSpaceOnUse">
-        <rect width="20" height="20" fill="#f3e3c3" />
+      <pattern id="${landId}" width="20" height="20" patternUnits="userSpaceOnUse">
+        <rect width="20" height="20" fill="${land}" />
         <circle cx="5" cy="6" r="0.6" fill="#b89768" fill-opacity="0.32" />
         <circle cx="15" cy="14" r="0.55" fill="#a68456" fill-opacity="0.28" />
         <line x1="0" y1="10" x2="20" y2="10" stroke="#e2cca3" stroke-width="0.5" stroke-opacity="0.5" />
       </pattern>
-      ${makeParchmentPat('roamo-pat-visited', visited, 35)}
-      ${makeParchmentPat('roamo-pat-planned', planned, -35)}
-      ${makeParchmentPat('roamo-pat-wishlist', wishlist, 0)}
+      ${makeParchmentPat(visitedId, visited, 35)}
+      ${makeParchmentPat(plannedId, planned, -35)}
+      ${makeParchmentPat(wishlistId, wishlist, 0)}
     `;
   }
 
@@ -601,13 +627,13 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
       `;
     };
     return `
-      <pattern id="roamo-pat-land" width="20" height="20" patternUnits="userSpaceOnUse">
-        <rect width="20" height="20" fill="#11355e" />
+      <pattern id="${landId}" width="20" height="20" patternUnits="userSpaceOnUse">
+        <rect width="20" height="20" fill="${land}" />
         <path d="M 10 0 L 10 20 M 0 10 L 20 10" stroke="#7dd3fc" stroke-opacity="0.09" stroke-width="0.6" />
       </pattern>
-      ${makeBlueprintPat('roamo-pat-visited', visited, 'hatch')}
-      ${makeBlueprintPat('roamo-pat-planned', planned, 'dots')}
-      ${makeBlueprintPat('roamo-pat-wishlist', wishlist, 'cross')}
+      ${makeBlueprintPat(visitedId, visited, 'hatch')}
+      ${makeBlueprintPat(plannedId, planned, 'dots')}
+      ${makeBlueprintPat(wishlistId, wishlist, 'cross')}
     `;
   }
 
@@ -620,13 +646,13 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
       </pattern>
     `;
     return `
-      <pattern id="roamo-pat-land" width="16" height="16" patternUnits="userSpaceOnUse">
-        <rect width="16" height="16" fill="#fffbeb" />
+      <pattern id="${landId}" width="16" height="16" patternUnits="userSpaceOnUse">
+        <rect width="16" height="16" fill="${land}" />
         <circle cx="5" cy="5" r="0.6" fill="#d97706" fill-opacity="0.1" />
       </pattern>
-      ${makeCutoutPat('roamo-pat-visited', visited)}
-      ${makeCutoutPat('roamo-pat-planned', planned)}
-      ${makeCutoutPat('roamo-pat-wishlist', wishlist)}
+      ${makeCutoutPat(visitedId, visited)}
+      ${makeCutoutPat(plannedId, planned)}
+      ${makeCutoutPat(wishlistId, wishlist)}
     `;
   }
 
@@ -636,6 +662,8 @@ export function buildArtisticSvgDefsMarkup(artStyle, colors = {}) {
 /**
  * Ensures the hidden global <svg id="roamo-art-svg-defs"> element in document.body
  * stays synchronized with the current theme's artistic patterns and custom status colors.
+ * Uses a 2x2 off-screen viewport box (never 0x0 or display:none) so iOS Safari / WKWebView
+ * renders SVG paint-server <pattern> and <filter> elements reliably.
  */
 export function syncMapArtisticSvgDefs(themeCfg = getThemeConfig()) {
   if (typeof document === 'undefined' || !document.body) return;
@@ -651,14 +679,15 @@ export function syncMapArtisticSvgDefs(themeCfg = getThemeConfig()) {
   if (!svgEl) {
     svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svgEl.setAttribute('id', 'roamo-art-svg-defs');
-    svgEl.setAttribute('aria-hidden', 'true');
-    svgEl.setAttribute('width', '0');
-    svgEl.setAttribute('height', '0');
-    svgEl.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;overflow:hidden;pointer-events:none;';
     const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
     svgEl.appendChild(defs);
     document.body.appendChild(svgEl);
   }
+
+  svgEl.setAttribute('aria-hidden', 'true');
+  svgEl.setAttribute('width', '2');
+  svgEl.setAttribute('height', '2');
+  svgEl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;overflow:hidden;pointer-events:none;opacity:0.001;';
 
   let defsEl = svgEl.querySelector('defs');
   if (!defsEl) {
@@ -669,20 +698,21 @@ export function syncMapArtisticSvgDefs(themeCfg = getThemeConfig()) {
 }
 
 /**
- * Resolves the SVG fill value (solid hex for classic themes, dynamic <pattern> url for artistic themes).
+ * Resolves the SVG fill value (solid hex for classic themes, dynamic cache-busted <pattern> url for artistic themes).
  */
 export function resolveThemeFill(status, fallbackHex, themeCfg = getThemeConfig(), { subtle = false } = {}) {
   if (subtle || !themeCfg?.artStyle) return fallbackHex;
-  if (status === 'visited') return 'url(#roamo-pat-visited)';
-  if (status === 'planned') return 'url(#roamo-pat-planned)';
-  if (status === 'wishlist') return 'url(#roamo-pat-wishlist)';
-  return 'url(#roamo-pat-land)';
+  const slot = (status === 'visited' || status === 'planned' || status === 'wishlist') ? status : 'land';
+  const targetHex = slot === 'land'
+    ? (fallbackHex || themeCfg.landFill || ARTISTIC_LAND_FILLS[themeCfg.artStyle])
+    : (fallbackHex || getStatusColor(slot));
+  return `url(#${getArtisticPatternId(themeCfg.artStyle, slot, targetHex)})`;
 }
 
 /**
  * Returns theme-specific stroke characteristics for country and subdivision borders.
  */
-export function getThemeBorderTraits(themeCfg = getThemeConfig(), { zoomed = false, deepZoom = false, subdivision = false } = {}) {
+export function getThemeBorderTraits(themeCfg = getThemeConfig(), { zoomed = false, deepZoom = false, subdivision = false, status = 'unvisited' } = {}) {
   const art = themeCfg?.artStyle;
   if (art === 'sketch') {
     return subdivision
@@ -710,9 +740,25 @@ export function getThemeBorderTraits(themeCfg = getThemeConfig(), { zoomed = fal
       : { color: '#e0f2fe', weight: zoomed ? (deepZoom ? 1.85 : 1.6) : 1.25, opacity: 0.95, dashArray: null, lineJoin: 'miter', lineCap: 'square' };
   }
   if (art === 'cutout') {
-    return subdivision
-      ? { color: 'rgba(255, 255, 255, 0.9)', weight: 1.2, opacity: 0.95, dashArray: null, lineJoin: 'round', lineCap: 'round' }
-      : { color: '#ffffff', weight: zoomed ? (deepZoom ? 2.3 : 2.0) : 1.65, opacity: 1, dashArray: null, lineJoin: 'round', lineCap: 'round' };
+    const baseWeight = subdivision ? 1.15 : (zoomed ? (deepZoom ? 2.2 : 1.8) : 1.15);
+    if (status && status !== 'unvisited') {
+      return {
+        color: '#ffffff',
+        weight: Math.max(baseWeight, 2.0),
+        opacity: 0.98,
+        dashArray: null,
+        lineJoin: 'round',
+        lineCap: 'round'
+      };
+    }
+    return {
+      color: zoomed ? (themeCfg.landBorderZoomed || '#a69880') : (themeCfg.landBorder || '#c4b7a0'),
+      weight: Math.max(baseWeight, 1.15),
+      opacity: 0.88,
+      dashArray: null,
+      lineJoin: 'round',
+      lineCap: 'round'
+    };
   }
 
   const light = isLightTheme(themeCfg?.id);

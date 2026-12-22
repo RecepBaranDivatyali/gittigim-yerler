@@ -27,7 +27,7 @@ import { ensureGlobalVisaMatrixLoaded, getPassportVisualMeta } from '../data/wor
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { getAirlineCountryLabel } from '../data/airlineData.js';
 import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
-import { THEMES, ARTISTIC_THEME_IDS, CLASSIC_THEME_IDS, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme, isAppIconSyncEnabled, setAppIconSyncEnabled, resolveAppIconSpec } from '../utils/theme.js';
+import { THEMES, ARTISTIC_THEME_IDS, CLASSIC_THEME_IDS, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme, isAppIconSyncEnabled, setAppIconSyncEnabled, resolveAppIconSpec, buildArtisticSvgDefsMarkup, resolveThemeFill } from '../utils/theme.js';
 import { toPng } from 'html-to-image';
 import { escapeHtml, sanitizeText, sanitizePhotoUrl } from '../utils/security.js';
 import { 
@@ -2747,33 +2747,33 @@ export function renderProfileView(container, onBack, options = {}) {
       const currentEmail = escapeHtml(userProfile?.email || auth?.currentUser?.email || '');
 
       backdrop.innerHTML = `
-        <div style="width:100%;max-width:420px;background:#0f172a;color:#f8fafc;border-radius:20px;border:1px solid rgba(239,68,68,0.4);box-shadow:0 24px 64px rgba(0,0,0,0.75);overflow:hidden;font-family:inherit;">
-          <div style="padding:20px 22px;background:rgba(239,68,68,0.12);border-bottom:1px solid rgba(239,68,68,0.25);display:flex;align-items:center;gap:12px;">
+        <div style="width:100%;max-width:420px;background:var(--bg-card, #0f172a);color:var(--text-main, #f8fafc);border-radius:20px;border:1px solid var(--border-glass, rgba(239,68,68,0.4));box-shadow:0 24px 64px rgba(0,0,0,0.65);overflow:hidden;font-family:inherit;">
+          <div style="padding:20px 22px;background:rgba(239,68,68,0.12);border-bottom:1px solid var(--border-glass, rgba(239,68,68,0.25));display:flex;align-items:center;gap:12px;">
             <span style="font-size:1.75rem;line-height:1;">⚠️</span>
             <div>
-              <h3 style="margin:0;font-size:1.08rem;font-weight:800;color:#f87171;">
+              <h3 style="margin:0;font-size:1.08rem;font-weight:800;color:#ef4444;">
                 ${currentLang === 'tr' ? 'Hesabı Kalıcı Olarak Sil' : 'Delete Account Permanently'}
               </h3>
-              <div style="font-size:0.78rem;color:#fca5a5;margin-top:2px;">
+              <div style="font-size:0.78rem;color:var(--text-muted, #94a3b8);margin-top:2px;">
                 ${currentUsername}${currentEmail ? ` (${currentEmail})` : ''}
               </div>
             </div>
           </div>
 
           <div id="delete-account-modal-body" style="padding:20px 22px;">
-            <p style="margin:0 0 12px 0;font-size:0.88rem;line-height:1.5;color:#cbd5e1;">
+            <p style="margin:0 0 12px 0;font-size:0.88rem;line-height:1.5;color:var(--text-main, #f8fafc);">
               ${currentLang === 'tr'
                 ? 'Hesabınızı silmek üzeresiniz. Bu işlem onaylandığında aşağıdaki verileriniz <strong>kalıcı olarak silinecek ve geri getirilemeyecektir</strong>:'
                 : 'You are about to permanently delete your account. Once confirmed, the following data will be <strong>permanently deleted and cannot be recovered</strong>:'}
             </p>
-            <ul style="margin:0 0 16px 0;padding-left:20px;font-size:0.83rem;line-height:1.6;color:#94a3b8;">
+            <ul style="margin:0 0 16px 0;padding-left:20px;font-size:0.83rem;line-height:1.6;color:var(--text-muted, #94a3b8);">
               <li>${currentLang === 'tr' ? 'Kullanıcı profiliniz, kullanıcı adınız ve giriş kimliğiniz' : 'Your user profile, username, and login credentials'}</li>
               <li>${currentLang === 'tr' ? 'Bulut veritabanındaki tüm seyahat haritası ve şehir kayıtlarınız' : 'All cloud travel map, country, and city records'}</li>
               <li>${currentLang === 'tr' ? 'Fotoğraf albümünüz, pasaport/vize kayıtlarınız ve değerlendirmeleriniz' : 'Your photo album, passport/visa logs, and ratings'}</li>
             </ul>
 
-            <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:12px;padding:12px;margin-bottom:18px;">
-              <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:0.83rem;color:#f8fafc;line-height:1.4;">
+            <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.28);border-radius:12px;padding:12px;margin-bottom:18px;">
+              <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:0.83rem;color:var(--text-main, #f8fafc);line-height:1.4;">
                 <input type="checkbox" id="delete-account-confirm-check" style="margin-top:2px;accent-color:#ef4444;width:16px;height:16px;flex-shrink:0;" />
                 <span>${currentLang === 'tr'
                   ? 'Hesabımın ve tüm kişisel verilerimin kalıcı olarak silineceğini anlıyorum ve onaylıyorum.'
@@ -2781,10 +2781,10 @@ export function renderProfileView(container, onBack, options = {}) {
               </label>
             </div>
 
-            <div id="delete-account-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:0.82rem;line-height:1.45;"></div>
+            <div id="delete-account-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#ef4444;font-size:0.82rem;line-height:1.45;"></div>
 
             <div style="display:flex;gap:10px;">
-              <button type="button" id="delete-account-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.9rem;font-weight:600;cursor:pointer;">
+              <button type="button" id="delete-account-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid var(--border-glass, rgba(255,255,255,0.12));background:rgba(148,163,184,0.16);color:var(--text-main, #f8fafc);font-size:0.9rem;font-weight:600;cursor:pointer;">
                 ${currentLang === 'tr' ? 'Vazgeç' : 'Cancel'}
               </button>
               <button type="button" id="delete-account-confirm-btn" disabled style="flex:1.3;min-height:44px;padding:12px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;font-size:0.9rem;font-weight:700;cursor:not-allowed;opacity:0.45;transition:all 0.2s;">
@@ -2836,10 +2836,10 @@ export function renderProfileView(container, onBack, options = {}) {
           bodyEl.innerHTML = `
             <div style="text-align:center;padding:12px 4px;">
               <div style="font-size:2.4rem;margin-bottom:10px;">✅</div>
-              <h4 style="margin:0 0 8px 0;font-size:1.05rem;color:#4ade80;">
+              <h4 style="margin:0 0 8px 0;font-size:1.05rem;color:#16a34a;">
                 ${currentLang === 'tr' ? 'Hesabınız Kalıcı Olarak Silindi' : 'Your Account Has Been Permanently Deleted'}
               </h4>
-              <p style="margin:0 0 18px 0;font-size:0.85rem;color:#cbd5e1;line-height:1.5;">
+              <p style="margin:0 0 18px 0;font-size:0.85rem;color:var(--text-main, #f8fafc);line-height:1.5;">
                 ${currentLang === 'tr'
                   ? 'Hesabınız ve tüm kişisel verileriniz sunucularımızdan ve bu cihazdan başarıyla kaldırıldı.'
                   : 'Your account and all personal data have been permanently removed from our servers and this device.'}
@@ -2942,27 +2942,27 @@ export function renderProfileView(container, onBack, options = {}) {
 
         bodyEl.innerHTML = `
           <div>
-            <div style="display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);margin-bottom:14px;">
+            <div style="display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.34);margin-bottom:14px;">
               <span style="font-size:1.25rem;line-height:1.2;">🔐</span>
               <div>
-                <div style="font-size:0.9rem;font-weight:700;color:#fbbf24;margin-bottom:4px;">${escapeHtml(titleText)}</div>
-                <div style="font-size:0.8rem;color:#cbd5e1;line-height:1.45;">${escapeHtml(descText)}</div>
+                <div style="font-size:0.9rem;font-weight:700;color:#d97706;margin-bottom:4px;">${escapeHtml(titleText)}</div>
+                <div style="font-size:0.8rem;color:var(--text-main, #f8fafc);line-height:1.45;">${escapeHtml(descText)}</div>
               </div>
             </div>
 
             ${isPassword ? `
               <div style="margin-bottom:14px;">
-                <label for="delete-reauth-password" style="display:block;font-size:0.8rem;font-weight:600;color:#cbd5e1;margin-bottom:6px;">
+                <label for="delete-reauth-password" style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-main, #f8fafc);margin-bottom:6px;">
                   ${currentLang === 'tr' ? 'Mevcut Şifreniz' : 'Current Password'}
                 </label>
-                <input type="password" id="delete-reauth-password" autocomplete="current-password" placeholder="${currentLang === 'tr' ? 'Şifrenizi girin...' : 'Enter your password...'}" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.95);color:#f8fafc;font-size:0.92rem;outline:none;" />
+                <input type="password" id="delete-reauth-password" autocomplete="current-password" placeholder="${currentLang === 'tr' ? 'Şifrenizi girin...' : 'Enter your password...'}" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-glass, rgba(255,255,255,0.12));background:var(--bg-dark, #0f172a);color:var(--text-main, #f8fafc);font-size:0.92rem;outline:none;" />
               </div>
             ` : ''}
 
-            <div id="delete-reauth-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:0.82rem;line-height:1.45;"></div>
+            <div id="delete-reauth-error" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#ef4444;font-size:0.82rem;line-height:1.45;"></div>
 
             <div style="display:flex;gap:10px;">
-              <button type="button" id="delete-reauth-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.88rem;font-weight:600;cursor:pointer;">
+              <button type="button" id="delete-reauth-cancel-btn" style="flex:1;min-height:44px;padding:12px 14px;border-radius:12px;border:1px solid var(--border-glass, rgba(255,255,255,0.12));background:rgba(148,163,184,0.16);color:var(--text-main, #f8fafc);font-size:0.88rem;font-weight:600;cursor:pointer;">
                 ${currentLang === 'tr' ? 'Vazgeç' : 'Cancel'}
               </button>
               <button type="button" id="delete-reauth-submit-btn" style="flex:1.4;min-height:44px;padding:12px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#dc2626,#991b1b);color:#ffffff;font-size:0.88rem;font-weight:700;cursor:pointer;">
@@ -3874,10 +3874,26 @@ export function renderProfileView(container, onBack, options = {}) {
     // Highlight visited countries on the poster SVG map with active theme styling
     const svgEl = modal.querySelector('.poster-world-svg') || modal.querySelector('.poster-svg-wrapper svg') || modal.querySelector('svg');
     if (svgEl) {
-      if (themeCfg.landFill) {
+      if (themeCfg.artStyle) {
+        const defsMarkup = buildArtisticSvgDefsMarkup(themeCfg.artStyle, { visited: visitedColor });
+        if (defsMarkup) {
+          let defsEl = svgEl.querySelector('defs');
+          if (!defsEl) {
+            defsEl = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            svgEl.insertBefore(defsEl, svgEl.firstChild);
+          }
+          defsEl.innerHTML = defsMarkup;
+        }
+        if (themeCfg.artStyle === 'pixel') {
+          svgEl.style.shapeRendering = 'crispEdges';
+        }
+      }
+      const landFillValue = resolveThemeFill('land', themeCfg.landFill, themeCfg);
+      const visitedFillValue = resolveThemeFill('visited', visitedColor, themeCfg);
+      if (landFillValue) {
         svgEl.querySelectorAll('.poster-map-country, path').forEach(p => {
-          p.style.fill = themeCfg.landFill;
-          p.style.stroke = themeCfg.landBorder;
+          p.style.fill = landFillValue;
+          if (themeCfg.landBorder) p.style.stroke = themeCfg.landBorder;
         });
       }
       visitedCodes.forEach(cCode => {
@@ -3885,7 +3901,10 @@ export function renderProfileView(container, onBack, options = {}) {
         const paths = svgEl.querySelectorAll(`path[data-code="${cCode}"], [id="${cCode}"]`);
         paths.forEach(p => {
           p.classList.add('visited');
-          p.style.fill = visitedColor;
+          p.style.setProperty('fill', visitedFillValue, 'important');
+          if (themeCfg.artStyle && themeCfg.landBorder) {
+            p.style.setProperty('stroke', themeCfg.landBorder, 'important');
+          }
         });
       });
     }

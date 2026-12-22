@@ -18829,14 +18829,17 @@ body[data-theme="emerald"] .map-status-popup {
 }
 body[data-theme="emerald"] .profile-overlay { background: #0a1f0a; color: #d4f5d4; }
 
-/* Vintage */
+/* Vintage (Warm Parchment Light Palette) */
 body[data-theme="vintage"] .clean-status-popup .leaflet-popup-content-wrapper,
 body[data-theme="vintage"] .map-status-popup {
-  background: rgba(44, 24, 16, 0.97) !important;
-  border-color: rgba(107, 82, 64, 0.45) !important;
-  color: #f5e6d0 !important;
+  background: var(--theme-card-bg, rgba(247, 235, 210, 0.96)) !important;
+  border-color: var(--theme-card-border, rgba(120, 53, 15, 0.38)) !important;
+  color: var(--theme-text-main, #3b2110) !important;
 }
-body[data-theme="vintage"] .profile-overlay { background: #2c1810; color: #f5e6d0; }
+body[data-theme="vintage"] .profile-overlay {
+  background: var(--bg-dark, #e3c89e);
+  color: var(--theme-text-main, #3b2110);
+}
 
 /* Midnight Gold */
 body[data-theme="midnight_gold"] .clean-status-popup .leaflet-popup-content-wrapper,
@@ -20623,14 +20626,14 @@ body[data-theme="light"] .quick-country-pill.selected {
 }
 
 body[data-theme="vintage"] .quick-country-search {
-  background: rgba(38, 20, 14, 0.92) !important;
-  border: 1px solid rgba(107, 82, 64, 0.45) !important;
-  color: #f5e6d0 !important;
+  background: var(--theme-card-bg, rgba(247, 235, 210, 0.96)) !important;
+  border: 1px solid var(--theme-card-border, rgba(120, 53, 15, 0.38)) !important;
+  color: var(--theme-text-main, #3b2110) !important;
 }
 body[data-theme="vintage"] .quick-country-pill {
-  background: rgba(44, 24, 16, 0.9) !important;
-  border: 1px solid rgba(107, 82, 64, 0.4) !important;
-  color: #f5e6d0 !important;
+  background: var(--theme-ui-bg, rgba(245, 230, 200, 0.95)) !important;
+  border: 1px solid var(--theme-card-border, rgba(120, 53, 15, 0.38)) !important;
+  color: var(--theme-text-main, #3b2110) !important;
 }
 body[data-theme="vintage"] .quick-country-pill.selected {
   background: linear-gradient(135deg, #d97706, #b45309) !important;
@@ -21672,7 +21675,7 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
 }
 
 /* 1. Compact Floating Web Privacy Bar (never blocks or locks the map) */
-#privacy-consent-overlay[data-variant="web-bar"] {
+#privacy-consent-overlay[data-variant="web-bar"]:not(.web-privacy-bar) {
   position: fixed;
   top: auto;
   right: auto;
@@ -21693,8 +21696,11 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
   animation: webPrivacyBarSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+#privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
 .web-privacy-bar {
   position: fixed;
+  top: auto;
+  right: auto;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   left: 50%;
   transform: translateX(-50%);
@@ -21707,8 +21713,8 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
   gap: 14px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: var(--theme-ui-bg, rgba(30, 41, 59, 0.92));
-  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.14));
+  background: rgba(14, 20, 36, 0.96);
+  border: 1px solid var(--theme-ui-border, rgba(255, 255, 255, 0.16));
   color: var(--theme-text-main, #f8fafc);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -21716,6 +21722,7 @@ body[data-theme="natgeo_atlas"] .profile-guest-signin-btn {
     0 14px 36px rgba(0, 0, 0, 0.28),
     0 0 0 1px rgba(var(--theme-accent-rgb, 56, 189, 248), 0.12);
   font-family: var(--font-family);
+  animation: webPrivacyBarSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar {
@@ -22026,11 +22033,74 @@ body[data-theme="natgeo_atlas"] #btn-web-hint-close:hover {
   background: rgba(234, 179, 8, 0.22);
 }
 
-body[data-theme="cyberpunk"] .web-privacy-bar #btn-read-privacy-doc {
-  color: #e2e8f0;
-  border-color: rgba(0, 240, 255, 0.38);
+body[data-theme="cyberpunk"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
+body[data-theme="cyberpunk"] .web-privacy-bar {
+  background: rgba(14, 8, 34, 0.97) !important;
+  border-color: rgba(0, 240, 255, 0.55) !important;
+  color: #ecfeff !important;
+  box-shadow: 0 12px 32px rgba(4, 2, 14, 0.85), 0 0 16px rgba(0, 240, 255, 0.22) !important;
 }
 
+body[data-theme="cyberpunk"] .web-privacy-bar #btn-read-privacy-doc,
+body[data-theme="cyberpunk"] .web-privacy-bar .web-privacy-link-btn {
+  color: #ecfeff !important;
+  background: rgba(0, 240, 255, 0.12) !important;
+  border-color: rgba(0, 240, 255, 0.58) !important;
+}
+
+body[data-theme="blueprint"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
+body[data-theme="blueprint"] .web-privacy-bar {
+  background: rgba(8, 28, 54, 0.97) !important;
+  border-color: rgba(125, 211, 252, 0.58) !important;
+  color: #f0f9ff !important;
+  box-shadow: 0 12px 32px rgba(4, 15, 31, 0.78) !important;
+}
+
+body[data-theme="blueprint"] .web-privacy-bar #btn-read-privacy-doc,
+body[data-theme="blueprint"] .web-privacy-bar .web-privacy-link-btn {
+  color: #f0f9ff !important;
+  background: rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(125, 211, 252, 0.58) !important;
+}
+
+body[data-theme="sketch"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
+body[data-theme="sketch"] .web-privacy-bar {
+  background: rgba(251, 247, 238, 0.98) !important;
+  border: 1.5px dashed #5c4938 !important;
+  color: #261d15 !important;
+  box-shadow: 4px 4px 0 rgba(58, 46, 35, 0.2) !important;
+}
+
+body[data-theme="vintage"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
+body[data-theme="vintage"] .web-privacy-bar {
+  background: rgba(245, 230, 200, 0.98) !important;
+  border: 1.5px solid rgba(120, 53, 15, 0.55) !important;
+  color: #3b2110 !important;
+  box-shadow: 0 12px 28px rgba(67, 40, 20, 0.22) !important;
+}
+
+body[data-theme="cutout"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
+body[data-theme="cutout"] .web-privacy-bar {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 2px solid #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.12), 0 14px 32px rgba(15, 23, 42, 0.18) !important;
+}
+
+body.is-art-light .web-privacy-bar #btn-read-privacy-doc,
+body.is-art-light .web-privacy-bar .web-privacy-link-btn {
+  color: var(--theme-text-main, #1e293b) !important;
+  background: rgba(15, 23, 42, 0.07) !important;
+  border-color: var(--theme-card-border, rgba(15, 23, 42, 0.28)) !important;
+}
+
+body.is-art-light .web-privacy-bar #btn-read-privacy-doc:hover,
+body.is-art-light .web-privacy-bar .web-privacy-link-btn:hover {
+  background: rgba(var(--theme-accent-rgb, 194, 65, 12), 0.12) !important;
+  border-color: var(--theme-accent) !important;
+}
+
+body[data-theme="pure_oled"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
 body[data-theme="pure_oled"] .web-privacy-bar,
 body[data-theme="pure_oled"] #web-welcome-hint,
 body[data-theme="pure_oled"] .web-welcome-hint {
@@ -22066,7 +22136,7 @@ body[data-theme="pure_oled"] .web-welcome-hint {
   }
   #web-welcome-hint,
   .web-welcome-hint {
-    top: calc(env(safe-area-inset-top, 0px) + 68px);
+    top: calc(env(safe-area-inset-top, 0px) + 104px);
     max-width: calc(100vw - 24px);
     gap: 8px;
     padding: 6px 7px 6px 12px;
@@ -23346,6 +23416,40 @@ body[data-theme="pure_oled"] #passport-picker-search {
 .map-art-neon-hud .nh-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
 .map-art-neon-hud .nh-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
 
+@media (max-width: 768px) {
+  .map-art-compass-rose {
+    width: 44px;
+    height: 44px;
+    opacity: 0.42;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  }
+  .map-art-blueprint-frame {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .map-art-blueprint-frame .bp-corner {
+    opacity: 0.28;
+  }
+  .map-art-blueprint-frame .bp-stamp {
+    font-size: 9px;
+    opacity: 0.38;
+    right: 12px;
+    bottom: 12px;
+  }
+  .map-art-neon-hud {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .map-art-neon-hud .nh-corner {
+    opacity: 0.28;
+  }
+}
+
 /* ── 2. Light-Surface Readability Base for Light Artistic Themes (sketch, vintage, cutout) ── */
 body.is-art-light {
   color: var(--theme-text-main) !important;
@@ -23354,6 +23458,7 @@ body.is-art-light {
 
 body.is-art-light .profile-overlay,
 body.is-art-light .login-overlay {
+  background: var(--bg-dark) !important;
   background-color: var(--bg-dark) !important;
   color: var(--theme-text-main) !important;
 }
@@ -23408,13 +23513,35 @@ body.is-art-light .settings-mode-btn,
 body.is-art-light .pstat,
 body.is-art-light .clean-status-popup .leaflet-popup-content-wrapper,
 body.is-art-light .map-status-popup,
+body.is-art-light .map-status-review-drawer,
+body.is-art-light .map-status-journal-drawer,
+body.is-art-light .map-status-guide-drawer,
+body.is-art-light .map-status-stamp-drawer,
+body.is-art-light .map-status-places-drawer,
+body.is-art-light .journal-note-card,
+body.is-art-light .map-search-results,
+body.is-art-light .country-picker-dropdown,
+body.is-art-light .passport-modal-dialog,
+body.is-art-light .trip-modal-dialog,
 body.is-art-light .passport-picker-modal,
 body.is-art-light .notifications-modal-card,
+body.is-art-light .poster-modal-dialog,
+body.is-art-light .login-card,
+body.is-art-light .visa-mode-inner,
+body.is-art-light .map-active-mode-banner,
+body.is-art-light .map-active-mode-badge,
+body.is-art-light .roamo-confirm-dialog,
+body.is-art-light .roamo-app-toast,
 body.is-art-light .web-privacy-bar,
 body.is-art-light .web-welcome-hint {
   background: var(--theme-card-bg) !important;
-  border-color: var(--theme-ui-border) !important;
+  border-color: var(--theme-card-border) !important;
   color: var(--theme-text-main) !important;
+}
+
+body.is-art-light .clean-status-popup .map-status-popup {
+  border: none !important;
+  box-shadow: none !important;
 }
 
 body.is-art-light .profile-username,
@@ -23422,6 +23549,11 @@ body.is-art-light .settings-card-title,
 body.is-art-light .settings-title,
 body.is-art-light .photo-showcase-title,
 body.is-art-light .journal-showcase-title,
+body.is-art-light .journal-note-name,
+body.is-art-light .journal-note-text,
+body.is-art-light .journal-empty-title,
+body.is-art-light .journal-drawer-header,
+body.is-art-light .stamp-drawer-title,
 body.is-art-light .medals-title-text,
 body.is-art-light .pstat-num,
 body.is-art-light .theme-card-name,
@@ -23433,7 +23565,25 @@ body.is-art-light .hud-val,
 body.is-art-light .floating-profile-name,
 body.is-art-light .stats-number,
 body.is-art-light .popup-country-title,
-body.is-art-light .web-privacy-bar-text {
+body.is-art-light .map-status-popup-title,
+body.is-art-light .place-card-name,
+body.is-art-light .guide-val,
+body.is-art-light .guide-rec-text,
+body.is-art-light .search-item,
+body.is-art-light .search-item-title,
+body.is-art-light .country-picker-trigger-name,
+body.is-art-light .country-picker-option-name,
+body.is-art-light .passport-modal-top h3,
+body.is-art-light .trip-modal-top h3,
+body.is-art-light .notif-modal-title-row h3,
+body.is-art-light .login-title,
+body.is-art-light .input-group label,
+body.is-art-light .auth-checkbox-label,
+body.is-art-light .auth-switch-prompt,
+body.is-art-light .backup-title,
+body.is-art-light .roamo-confirm-title,
+body.is-art-light .web-privacy-bar-text,
+body.is-art-light .web-welcome-hint-text {
   color: var(--theme-text-main) !important;
 }
 
@@ -23444,26 +23594,235 @@ body.is-art-light .bucket-item-sub,
 body.is-art-light .aircraft-row-sub,
 body.is-art-light .hud-lbl,
 body.is-art-light .stats-label,
-body.is-art-light .legend-text {
+body.is-art-light .legend-text,
+body.is-art-light .journal-showcase-subtitle,
+body.is-art-light .journal-note-sub,
+body.is-art-light .journal-empty-desc,
+body.is-art-light .journal-section-label,
+body.is-art-light .imdb-score-title,
+body.is-art-light .guide-lbl,
+body.is-art-light .place-card-note,
+body.is-art-light .search-item-sub,
+body.is-art-light .trip-form-group label,
+body.is-art-light .trip-trans-btn span,
+body.is-art-light .login-subtitle,
+body.is-art-light .login-note,
+body.is-art-light .avatar-label,
+body.is-art-light .auth-divider,
+body.is-art-light .backup-subtitle,
+body.is-art-light .roamo-confirm-message {
   color: var(--theme-text-muted) !important;
+}
+
+/* Status Popup Buttons & Action Hub Tabs in Light Artistic Themes */
+body.is-art-light .map-status-popup-header,
+body.is-art-light .journal-drawer-header,
+body.is-art-light .passport-modal-top,
+body.is-art-light .passport-modal-header,
+body.is-art-light .trip-modal-top,
+body.is-art-light .notifications-modal-header {
+  border-bottom-color: var(--theme-card-border) !important;
+}
+
+body.is-art-light .map-status-popup-close-btn,
+body.is-art-light .passport-modal-close,
+body.is-art-light .trip-modal-close,
+body.is-art-light .poster-modal-close {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: var(--theme-text-muted) !important;
+}
+
+body.is-art-light .map-status-btn {
+  background: color-mix(in srgb, var(--btn-color) 12%, var(--theme-card-bg)) !important;
+  color: color-mix(in srgb, var(--btn-color) 72%, #0f172a) !important;
+  border: 1.5px solid color-mix(in srgb, var(--btn-color) 45%, var(--theme-card-border)) !important;
+  font-weight: 600 !important;
+}
+body.is-art-light .map-status-btn:hover {
+  background: color-mix(in srgb, var(--btn-color) 22%, var(--theme-card-bg)) !important;
+  border-color: var(--btn-color) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .map-status-btn.active {
+  background: var(--btn-color) !important;
+  border-color: var(--btn-color) !important;
+  color: #ffffff !important;
+}
+
+body.is-art-light .popup-action-hub-tabs {
+  background: rgba(15, 23, 42, 0.06) !important;
+  border-color: var(--theme-card-border) !important;
+}
+body.is-art-light .popup-hub-btn {
+  color: var(--theme-text-muted) !important;
+}
+body.is-art-light .popup-hub-btn:hover {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .popup-hub-btn.active {
+  background: var(--theme-card-bg) !important;
+  color: var(--theme-text-main) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+}
+
+body.is-art-light .place-card-item,
+body.is-art-light .guide-item,
+body.is-art-light .guide-rec-box,
+body.is-art-light .stamp-section-box,
+body.is-art-light .journal-mood-btn,
+body.is-art-light .journal-meta-badge,
+body.is-art-light .journal-note-body,
+body.is-art-light .journal-empty-state,
+body.is-art-light .trip-invite-place-banner,
+body.is-art-light .trip-invite-note,
+body.is-art-light .country-picker-search-box,
+body.is-art-light .trip-trans-btn,
+body.is-art-light .avatar-grid {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: var(--theme-card-border) !important;
+  color: var(--theme-text-main) !important;
+}
+
+body.is-art-light .guide-rec-title {
+  color: var(--theme-accent) !important;
+}
+body.is-art-light .imdb-score-display,
+body.is-art-light .imdb-star.filled {
+  color: #b45309 !important;
+}
+body.is-art-light .imdb-star {
+  color: rgba(100, 116, 139, 0.42) !important;
+}
+body.is-art-light .popup-note-save-btn {
+  background: rgba(var(--theme-accent-rgb), 0.15) !important;
+  border-color: rgba(var(--theme-accent-rgb), 0.45) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .search-item {
+  border-bottom-color: var(--theme-card-border) !important;
+}
+body.is-art-light .search-item:hover,
+body.is-art-light .country-picker-option:hover {
+  background: rgba(var(--theme-accent-rgb), 0.1) !important;
+}
+
+/* Login, Settings Controls, Banners & Dialogs in Light Artistic Themes */
+body.is-art-light .auth-divider::before,
+body.is-art-light .auth-divider::after {
+  background: var(--theme-card-border) !important;
+}
+body.is-art-light .auth-tab-btn {
+  background: rgba(15, 23, 42, 0.05) !important;
+  color: var(--theme-text-muted) !important;
+  border: 1px solid var(--theme-card-border) !important;
+}
+body.is-art-light .auth-tab-btn:hover {
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .auth-tab-btn.active {
+  background: rgba(var(--theme-accent-rgb), 0.14) !important;
+  color: var(--theme-accent) !important;
+  border-color: var(--theme-accent) !important;
+}
+body.is-art-light .google-auth-btn {
+  background: #ffffff !important;
+  border-color: var(--theme-card-border) !important;
+  color: #1e293b !important;
+}
+body.is-art-light .apple-auth-btn {
+  background: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+body.is-art-light .apple-auth-btn .apple-icon-svg {
+  color: #ffffff !important;
+}
+
+body.is-art-light .visa-passport-switcher {
+  background: rgba(15, 23, 42, 0.07) !important;
+  border-color: var(--theme-card-border) !important;
+}
+body.is-art-light .visa-ptype-btn {
+  color: var(--theme-text-muted) !important;
+}
+body.is-art-light .visa-ptype-btn.active {
+  background: var(--theme-card-bg) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .map-active-mode-banner .mode-banner-badge {
+  background: rgba(var(--theme-accent-rgb), 0.14) !important;
+  color: var(--theme-accent) !important;
+  border-color: rgba(var(--theme-accent-rgb), 0.35) !important;
+}
+
+body.is-art-light .settings-secondary-btn,
+body.is-art-light .roamo-confirm-btn.is-cancel {
+  background: rgba(15, 23, 42, 0.07) !important;
+  border-color: var(--theme-card-border) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .settings-secondary-btn:hover {
+  background: rgba(15, 23, 42, 0.12) !important;
+}
+
+body.is-art-light .lang-btn,
+body.is-art-light .backup-action-card,
+body.is-art-light .country-picker-trigger,
+body.is-art-light .settings-profile-preview,
+body.is-art-light .settings-edit-drawer,
+body.is-art-light .settings-about-box,
+body.is-art-light .home-country-current-pill,
+body.is-art-light .settings-avatar-pick-btn,
+body.is-art-light .scale-btn {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: var(--theme-card-border) !important;
+  color: var(--theme-text-main) !important;
+}
+body.is-art-light .backup-action-card:hover {
+  background: var(--theme-card-bg) !important;
+  border-color: var(--theme-accent) !important;
+}
+body.is-art-light .roamo-confirm-dialog {
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.2) !important;
+}
+body.is-art-light .roamo-confirm-dialog.is-danger .roamo-confirm-title {
+  color: #b91c1c !important;
+}
+body.is-art-light .roamo-app-toast {
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18) !important;
 }
 
 body.is-art-light .theme-card-btn.active,
 body.is-art-light .scale-card-btn.active,
-body.is-art-light .settings-mode-btn.active {
+body.is-art-light .settings-mode-btn.active,
+body.is-art-light .lang-btn.active,
+body.is-art-light .scale-btn.active,
+body.is-art-light .trip-trans-btn.active {
   background: rgba(var(--theme-accent-rgb), 0.14) !important;
   border-color: var(--theme-accent) !important;
+  color: var(--theme-accent) !important;
+}
+body.is-art-light .trip-trans-btn.active span {
+  color: var(--theme-accent) !important;
 }
 
 body.is-art-light input[type="text"],
 body.is-art-light input[type="search"],
 body.is-art-light input[type="date"],
 body.is-art-light input[type="number"],
+body.is-art-light input[type="email"],
+body.is-art-light input[type="password"],
 body.is-art-light textarea,
-body.is-art-light select {
-  background: rgba(255, 255, 255, 0.85) !important;
+body.is-art-light select,
+body.is-art-light .popup-note-input,
+body.is-art-light .trip-form-input,
+body.is-art-light .journal-search-input,
+body.is-art-light .stamp-date-field,
+body.is-art-light .stamp-transport-select {
+  background: rgba(255, 255, 255, 0.88) !important;
   color: var(--theme-text-main) !important;
-  border-color: var(--theme-ui-border) !important;
+  border-color: var(--theme-card-border) !important;
 }
 
 /* ── 3A. ✏️ KALEM ESKİZ (PENCIL SKETCH) ── */
@@ -23475,7 +23834,9 @@ body[data-theme="sketch"] .leaflet-container {
   background-size: 16px 16px, 100% 24px !important;
 }
 
-body[data-theme="sketch"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
+body[data-theme="sketch"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg,
+body[data-art-style="sketch"] #leaflet-map:not(.map-is-panning) .leaflet-overlay-pane svg,
+body[data-art-style="sketch"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
   filter: url(#roamo-fx-sketch);
 }
 
@@ -23485,7 +23846,7 @@ body[data-theme="sketch"] .capital-label-text {
   font-family: Georgia, "Segoe Print", "Bradley Hand", serif !important;
   font-style: italic !important;
   color: #292018 !important;
-  text-shadow: 0 0 4px #fcf9f2, 0 1px 2px #ffffff !important;
+  text-shadow: 0 0 4px rgba(252, 249, 242, 0.98), 0 1px 2px #ffffff !important;
 }
 
 body[data-theme="sketch"] .floating-profile-btn,
@@ -23554,14 +23915,47 @@ body[data-theme="pixel"] .floating-layer-hud,
 body[data-theme="pixel"] .stats-chip,
 body[data-theme="pixel"] #web-welcome-hint,
 body[data-theme="pixel"] .web-welcome-hint,
+body[data-theme="pixel"] #privacy-consent-overlay[data-variant="web-bar"].web-privacy-bar,
 body[data-theme="pixel"] .web-privacy-bar,
 body[data-theme="pixel"] .clean-status-popup .leaflet-popup-content-wrapper {
-  background: #0f172a !important;
+  background: rgba(15, 23, 42, 0.98) !important;
   color: #f8fafc !important;
   border: 2px solid #f8fafc !important;
   border-radius: 0 !important;
-  box-shadow: 4px 4px 0 #050712 !important;
+  box-shadow: 4px 4px 0 #090d1e !important;
   font-family: ui-monospace, "Courier New", monospace !important;
+}
+
+body[data-theme="pixel"] .web-privacy-bar #btn-read-privacy-doc,
+body[data-theme="pixel"] .web-privacy-bar .web-privacy-link-btn {
+  color: #fde047 !important;
+  background: rgba(15, 23, 42, 0.98) !important;
+  border: 1.5px solid #fde047 !important;
+  border-radius: 0 !important;
+}
+
+body[data-theme="pixel"] .web-privacy-bar #btn-accept-privacy-consent {
+  background: #facc15 !important;
+  color: #0f172a !important;
+  border-radius: 0 !important;
+}
+
+body[data-theme="pixel"] .passport-modal-dialog,
+body[data-theme="pixel"] .trip-modal-dialog,
+body[data-theme="pixel"] .passport-picker-modal,
+body[data-theme="pixel"] .notifications-modal-card,
+body[data-theme="pixel"] .roamo-confirm-dialog {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-radius: 0 !important;
+  border: 2px solid #f8fafc !important;
+  box-shadow: 4px 4px 0 #090d1e !important;
+}
+
+body[data-theme="pixel"] .map-status-popup {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-radius: 0 !important;
 }
 
 body[data-theme="pixel"] .profile-card,
@@ -23571,6 +23965,21 @@ body[data-theme="pixel"] .theme-card-btn {
   border-radius: 0 !important;
   border: 2px solid rgba(248, 250, 252, 0.78) !important;
   box-shadow: 4px 4px 0 #050712 !important;
+}
+
+@media (max-width: 390px) {
+  body[data-theme="pixel"] .profile-tabs {
+    gap: 1px !important;
+    padding: 3px 2px !important;
+  }
+  body[data-theme="pixel"] .ptab {
+    padding: 5px 1px !important;
+  }
+  body[data-theme="pixel"] .ptab .tab-label {
+    font-family: var(--font-family), sans-serif !important;
+    font-size: 0.56rem !important;
+    letter-spacing: -0.3px !important;
+  }
 }
 
 /* ── 3C. ⚡ NEON SİBER (CYBERPUNK RADAR UPGRADE) ── */
@@ -23583,12 +23992,15 @@ body[data-theme="cyberpunk"] .leaflet-container {
   background-size: 28px 28px, 28px 28px, 100% 100% !important;
 }
 
-body[data-theme="cyberpunk"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
-  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.72));
+body[data-theme="cyberpunk"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg,
+body[data-art-style="neon"] #leaflet-map:not(.map-is-panning) .leaflet-overlay-pane svg,
+body[data-art-style="neon"] #leaflet-map:not(.map-is-panning) .leaflet-countryBorders-pane svg {
+  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.55));
 }
 
 body[data-theme="cyberpunk"] .country-tattoo,
-body[data-theme="cyberpunk"] .prov-label-text {
+body[data-theme="cyberpunk"] .prov-label-text,
+body[data-theme="cyberpunk"] .capital-label-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
   color: #e0fbfc !important;
   text-shadow: 0 0 8px rgba(0, 240, 255, 0.85), 0 1px 3px #000000 !important;
@@ -23611,6 +24023,22 @@ body[data-theme="cyberpunk"] .clean-status-popup .leaflet-popup-content-wrapper 
   box-shadow: 0 0 14px rgba(0, 240, 255, 0.25), inset 0 0 10px rgba(255, 42, 157, 0.12) !important;
 }
 
+body[data-theme="cyberpunk"] .passport-modal-dialog,
+body[data-theme="cyberpunk"] .trip-modal-dialog,
+body[data-theme="cyberpunk"] .passport-picker-modal,
+body[data-theme="cyberpunk"] .notifications-modal-card,
+body[data-theme="cyberpunk"] .roamo-confirm-dialog {
+  background: #0e0822 !important;
+  border: 1px solid rgba(0, 240, 255, 0.48) !important;
+  color: #ecfeff !important;
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.22), 0 18px 48px rgba(4, 2, 14, 0.88) !important;
+}
+
+body[data-theme="cyberpunk"] .map-status-popup {
+  background: #0e0822 !important;
+  color: #ecfeff !important;
+}
+
 /* ── 3D. 📜 ANTİK PARŞÖMEN (VINTAGE PARCHMENT ATLAS UPGRADE) ── */
 body[data-theme="vintage"] .leaflet-container {
   background-color: #dfc398 !important;
@@ -23626,7 +24054,7 @@ body[data-theme="vintage"] .capital-label-text {
   font-family: Georgia, "Palatino Linotype", "Times New Roman", serif !important;
   letter-spacing: 0.05em !important;
   color: #3b2110 !important;
-  text-shadow: 0 0 4px rgba(245, 230, 200, 0.95), 0 1px 2px rgba(255, 248, 235, 0.9) !important;
+  text-shadow: 0 0 4px rgba(245, 230, 200, 0.96), 0 1px 2px rgba(255, 248, 235, 0.94) !important;
 }
 
 body[data-theme="vintage"] .floating-profile-btn,
@@ -23685,6 +24113,12 @@ body[data-theme="blueprint"] .clean-status-popup .leaflet-popup-content-wrapper 
 
 body[data-theme="blueprint"] .profile-overlay {
   background-color: #081c36 !important;
+  background-image:
+    linear-gradient(rgba(125, 211, 252, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important;
+  background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px !important;
   color: #f0f9ff !important;
 }
 
@@ -23693,6 +24127,23 @@ body[data-theme="blueprint"] .settings-card {
   background: rgba(11, 37, 69, 0.92) !important;
   border: 1px solid rgba(125, 211, 252, 0.42) !important;
   border-radius: 4px !important;
+}
+
+body[data-theme="blueprint"] .passport-modal-dialog,
+body[data-theme="blueprint"] .trip-modal-dialog,
+body[data-theme="blueprint"] .passport-picker-modal,
+body[data-theme="blueprint"] .notifications-modal-card,
+body[data-theme="blueprint"] .roamo-confirm-dialog {
+  background: #0b2545 !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+  border-radius: 4px !important;
+  color: #f0f9ff !important;
+  box-shadow: 0 18px 48px rgba(4, 15, 31, 0.72) !important;
+}
+
+body[data-theme="blueprint"] .map-status-popup {
+  background: #0b2545 !important;
+  color: #f0f9ff !important;
 }
 
 /* ── 3F. ✂️ KAĞIT MAKET (3D LAYERED PAPER CUTOUT) ── */
@@ -23707,6 +24158,18 @@ body[data-theme="cutout"] .leaflet-container {
 body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-overlay-pane svg,
 body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-countries-pane svg {
   filter: drop-shadow(2px 3.5px 2px rgba(15, 23, 42, 0.24));
+}
+
+body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-states-pane svg path,
+body[data-theme="cutout"] #leaflet-map:not(.map-is-panning) .leaflet-cities-pane svg path {
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.22));
+}
+
+body[data-theme="cutout"] .country-tattoo,
+body[data-theme="cutout"] .prov-label-text,
+body[data-theme="cutout"] .capital-label-text {
+  color: #1e293b !important;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.98), 0 0 5px rgba(255, 255, 255, 0.94) !important;
 }
 
 body[data-theme="cutout"] .floating-profile-btn,
@@ -23732,22 +24195,86 @@ body[data-theme="cutout"] .stats-chip {
 }
 .travel-poster-card.theme-sketch .poster-brand-text,
 .travel-poster-card.theme-sketch .poster-user-sign-name,
-.travel-poster-card.theme-vintage .poster-brand-text,
-.travel-poster-card.theme-vintage .poster-user-sign-name,
-.travel-poster-card.theme-cutout .poster-brand-text,
-.travel-poster-card.theme-cutout .poster-user-sign-name {
+.travel-poster-card.theme-sketch .poster-title,
+.travel-poster-card.theme-sketch .poster-stat-val,
+.travel-poster-card.theme-sketch .poster-stat-lbl,
+.travel-poster-card.theme-sketch .poster-footer {
   color: #261d15 !important;
+}
+.travel-poster-card.theme-sketch .poster-date,
+.travel-poster-card.theme-sketch .poster-subtitle,
+.travel-poster-card.theme-sketch .poster-stat-sub,
+.travel-poster-card.theme-sketch .poster-flags-title,
+.travel-poster-card.theme-sketch .poster-tagline,
+.travel-poster-card.theme-sketch .poster-url,
+.travel-poster-card.theme-sketch .poster-map-latlong {
+  color: #5c4938 !important;
+}
+.travel-poster-card.theme-sketch .poster-subtitle-tag {
+  color: #9a3412 !important;
+}
+.travel-poster-card.theme-sketch .poster-demographics-row {
+  color: #261d15 !important;
+  background: rgba(92, 73, 56, 0.07) !important;
+  border-color: rgba(92, 73, 56, 0.28) !important;
+}
+.travel-poster-card.theme-sketch .poster-header,
+.travel-poster-card.theme-sketch .poster-footer {
+  border-color: rgba(92, 73, 56, 0.28) !important;
+}
+.travel-poster-card.theme-sketch .poster-flag-chip.flag-only {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(92, 73, 56, 0.35) !important;
+  box-shadow: 0 2px 4px rgba(58, 46, 35, 0.12) !important;
 }
 .travel-poster-card.theme-sketch .poster-map-box,
 .travel-poster-card.theme-sketch .poster-stat-box {
   background: #fcf9f2 !important;
   border: 1.5px dashed rgba(92, 73, 56, 0.5) !important;
+  box-shadow: none !important;
+}
+
+.travel-poster-card.theme-vintage .poster-brand-text,
+.travel-poster-card.theme-vintage .poster-user-sign-name,
+.travel-poster-card.theme-vintage .poster-title,
+.travel-poster-card.theme-vintage .poster-stat-val,
+.travel-poster-card.theme-vintage .poster-stat-lbl,
+.travel-poster-card.theme-vintage .poster-footer {
+  color: #3b2110 !important;
+}
+.travel-poster-card.theme-vintage .poster-date,
+.travel-poster-card.theme-vintage .poster-subtitle,
+.travel-poster-card.theme-vintage .poster-stat-sub,
+.travel-poster-card.theme-vintage .poster-flags-title,
+.travel-poster-card.theme-vintage .poster-tagline,
+.travel-poster-card.theme-vintage .poster-url,
+.travel-poster-card.theme-vintage .poster-map-latlong {
+  color: #6b4226 !important;
+}
+.travel-poster-card.theme-vintage .poster-subtitle-tag {
+  color: #9a3412 !important;
+}
+.travel-poster-card.theme-vintage .poster-demographics-row {
+  color: #3b2110 !important;
+  background: rgba(120, 53, 15, 0.08) !important;
+  border-color: rgba(120, 53, 15, 0.3) !important;
+}
+.travel-poster-card.theme-vintage .poster-header,
+.travel-poster-card.theme-vintage .poster-footer {
+  border-color: rgba(120, 53, 15, 0.3) !important;
+}
+.travel-poster-card.theme-vintage .poster-flag-chip.flag-only {
+  background: rgba(252, 244, 226, 0.85) !important;
+  border-color: rgba(120, 53, 15, 0.35) !important;
+  box-shadow: 0 2px 4px rgba(67, 40, 20, 0.14) !important;
 }
 .travel-poster-card.theme-vintage .poster-map-box,
 .travel-poster-card.theme-vintage .poster-stat-box {
-  background: rgba(252, 244, 226, 0.8) !important;
+  background: rgba(252, 244, 226, 0.86) !important;
   border-color: rgba(120, 53, 15, 0.35) !important;
+  box-shadow: none !important;
 }
+
 .travel-poster-card.theme-pixel {
   background: #131c47 !important;
   border: 3px solid #f8fafc !important;
@@ -23760,6 +24287,38 @@ body[data-theme="cutout"] .stats-chip {
   border: 2px solid rgba(248, 250, 252, 0.7) !important;
   background: #0f172a !important;
 }
+
+.travel-poster-card.theme-cyberpunk {
+  background: radial-gradient(circle at 50% 15%, #160a33 0%, #070416 65%, #04020d 100%) !important;
+  border: 1.5px solid #00f0ff !important;
+  color: #ecfeff !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 26px rgba(0, 240, 255, 0.28), inset 0 0 18px rgba(255, 42, 157, 0.14) !important;
+}
+.travel-poster-card.theme-cyberpunk .poster-brand-text,
+.travel-poster-card.theme-cyberpunk .poster-title {
+  color: #00f0ff !important;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.72), 0 0 2px rgba(255, 42, 157, 0.5) !important;
+}
+.travel-poster-card.theme-cyberpunk .poster-subtitle-tag,
+.travel-poster-card.theme-cyberpunk .poster-subtitle {
+  color: #ff4da6 !important;
+}
+.travel-poster-card.theme-cyberpunk .poster-map-box,
+.travel-poster-card.theme-cyberpunk .poster-stat-box {
+  background: rgba(14, 8, 34, 0.92) !important;
+  border: 1px solid rgba(0, 240, 255, 0.42) !important;
+  box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.12) !important;
+}
+.travel-poster-card.theme-cyberpunk .poster-demographics-row {
+  background: rgba(18, 10, 42, 0.85) !important;
+  border-color: rgba(255, 42, 157, 0.35) !important;
+  color: #ecfeff !important;
+}
+.travel-poster-card.theme-cyberpunk .poster-header,
+.travel-poster-card.theme-cyberpunk .poster-footer {
+  border-color: rgba(0, 240, 255, 0.28) !important;
+}
+
 .travel-poster-card.theme-blueprint {
   background: #0b2545 !important;
   border: 1.5px solid #7dd3fc !important;
@@ -23772,16 +24331,61 @@ body[data-theme="cutout"] .stats-chip {
   border: 1px solid rgba(125, 211, 252, 0.45) !important;
   border-radius: 2px !important;
 }
+
 .travel-poster-card.theme-cutout {
   background: #e0f2fe !important;
   border: 3px solid #ffffff !important;
   color: #0f172a !important;
+}
+.travel-poster-card.theme-cutout .poster-brand-text,
+.travel-poster-card.theme-cutout .poster-user-sign-name,
+.travel-poster-card.theme-cutout .poster-title,
+.travel-poster-card.theme-cutout .poster-stat-val,
+.travel-poster-card.theme-cutout .poster-stat-lbl,
+.travel-poster-card.theme-cutout .poster-footer {
+  color: #0f172a !important;
+}
+.travel-poster-card.theme-cutout .poster-date,
+.travel-poster-card.theme-cutout .poster-subtitle,
+.travel-poster-card.theme-cutout .poster-stat-sub,
+.travel-poster-card.theme-cutout .poster-flags-title,
+.travel-poster-card.theme-cutout .poster-tagline,
+.travel-poster-card.theme-cutout .poster-url,
+.travel-poster-card.theme-cutout .poster-map-latlong {
+  color: #475569 !important;
+}
+.travel-poster-card.theme-cutout .poster-subtitle-tag {
+  color: #e11d48 !important;
+}
+.travel-poster-card.theme-cutout .poster-demographics-row {
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-color: #ffffff !important;
+}
+.travel-poster-card.theme-cutout .poster-header,
+.travel-poster-card.theme-cutout .poster-footer {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+.travel-poster-card.theme-cutout .poster-flag-chip.flag-only {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.1) !important;
 }
 .travel-poster-card.theme-cutout .poster-map-box,
 .travel-poster-card.theme-cutout .poster-stat-box {
   background: #ffffff !important;
   border: 2px solid #ffffff !important;
   box-shadow: 0 4px 0 rgba(15, 23, 42, 0.08) !important;
+}
+
+.travel-poster-card.theme-sketch .poster-map-country.visited,
+.travel-poster-card.theme-vintage .poster-map-country.visited,
+.travel-poster-card.theme-pixel .poster-map-country.visited,
+.travel-poster-card.theme-blueprint .poster-map-country.visited {
+  filter: none !important;
+}
+.travel-poster-card.theme-cutout .poster-map-country.visited {
+  filter: drop-shadow(1px 2px 1.5px rgba(15, 23, 42, 0.22)) !important;
 }
 
 

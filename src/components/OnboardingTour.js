@@ -4,6 +4,7 @@ import { WORLD_COUNTRIES } from '../data/worldData.js';
 import { escapeHtml } from '../utils/security.js';
 import { trackEvent } from '../services/analyticsService.js';
 import { getLocalTodayIso } from '../utils/dateUtils.js';
+import { getStorageData } from '../utils/storage.js';
 
 export const POPULAR_COUNTRIES = [
   { code: 'TR', name: 'Türkiye', nameEn: 'Turkey', flag: '🇹🇷' },
@@ -403,7 +404,18 @@ export function checkOnboarding() {
   const isNative = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
 
   if (!isNative) {
-    if (document.getElementById('web-welcome-hint')) return;
+    try {
+      const data = getStorageData();
+      if (
+        Object.keys(data?.worldVisits || {}).length > 0 ||
+        Object.keys(data?.turkeyVisits || {}).length > 0
+      ) {
+        return;
+      }
+    } catch {}
+
+    const OVERLAY_BLOCKERS = '.leaflet-popup, #country-drawer, .profile-overlay, .login-overlay, .passport-modal-overlay, .passport-picker-overlay, .quick-wizard-overlay, .onboarding-overlay, .modal-overlay, .poster-modal-overlay, .city-modal-overlay, .friends-modal-overlay, .trip-modal-overlay';
+    if (document.getElementById('web-welcome-hint') || document.querySelector(OVERLAY_BLOCKERS)) return;
 
     const hint = document.createElement('div');
     hint.id = 'web-welcome-hint';
@@ -430,6 +442,13 @@ export function checkOnboarding() {
       dismissHint();
     };
 
+    const onTriggerClick = (e) => {
+      const target = e.target;
+      if (target && typeof target.closest === 'function' && target.closest('#btn-open-profile, .floating-profile-btn, [data-nav="profile"], #btn-open-notif, .floating-notif-btn, #btn-visa-change-passport, .btn-open-login, [data-open-login]')) {
+        dismissHint();
+      }
+    };
+
     function dismissHint() {
       if (dismissed) return;
       dismissed = true;
@@ -437,6 +456,7 @@ export function checkOnboarding() {
         localStorage.setItem('gv_onboarded', '1');
       } catch {}
       window.removeEventListener('GezginDataUpdated', onDataUpdated);
+      document.removeEventListener('click', onTriggerClick, true);
       if (observer) {
         observer.disconnect();
         observer = null;
@@ -453,14 +473,17 @@ export function checkOnboarding() {
     hint.querySelector('#btn-web-hint-close')?.addEventListener('click', dismissHint);
 
     window.addEventListener('GezginDataUpdated', onDataUpdated);
+    document.addEventListener('click', onTriggerClick, true);
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
       observer = new MutationObserver(() => {
-        if (document.querySelector('.leaflet-popup, #country-drawer')) {
+        const notifModal = document.getElementById('notifications-modal');
+        const notifOpen = Boolean(notifModal && notifModal.style.display && notifModal.style.display !== 'none');
+        if (notifOpen || document.querySelector(OVERLAY_BLOCKERS)) {
           dismissHint();
         }
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
     }
 
     document.body.appendChild(hint);

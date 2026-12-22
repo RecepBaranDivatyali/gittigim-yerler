@@ -334,7 +334,11 @@ let countryBordersRenderer = null;
 let stateBordersRenderer = null;
 let activeFeatureRenderer = null;
 let activeFeatureLayer = null;
+let activeFeatureMeta = null;
 let activeLabelLayer = null;
+let panGuardTimer = null;
+let panGuardMaxTimer = null;
+let panSafetyClearHandler = null;
 let stateBordersLayers = {};
 let countryFeaturesByCode = {};
 let countryLayersByCode = {};
@@ -369,6 +373,44 @@ try {
   preloadMapGeoData();
 } catch {}
 
+function buildActiveFeatureStyle(currentStatus = 'unvisited', countryCode = '', type = '') {
+  if (isVisaModeActive && countryCode) {
+    const visaStyle = countryStyle({ code: countryCode });
+    return {
+      ...visaStyle,
+      dashArray: visaStyle.dashArray || null,
+      lineJoin: visaStyle.lineJoin || 'round',
+      lineCap: visaStyle.lineCap || 'round',
+      interactive: false
+    };
+  }
+  const STATUS = getStatusConfig();
+  const cfg = STATUS[currentStatus] || STATUS.unvisited;
+  const themeCfg = getThemeConfig();
+  const baseFillHex = currentStatus === 'unvisited' ? themeCfg.landFill : cfg.color;
+  const fillColor = resolveThemeFill(currentStatus, baseFillHex, themeCfg);
+  const fillOpacity = currentStatus === 'unvisited' ? 0.97 : (themeCfg.artStyle ? 0.98 : (cfg.fillOpacity ?? 1));
+  const zoom = map?.getZoom() || 3;
+  const isSub = type === 'province' || type === 'region' || type === 'subregion';
+  const traits = getThemeBorderTraits(themeCfg, {
+    zoomed: zoom >= REGION_ZOOM,
+    deepZoom: zoom >= SUBREGION_ZOOM,
+    subdivision: isSub,
+    status: currentStatus
+  });
+  return {
+    color: traits.color,
+    weight: traits.weight,
+    opacity: traits.opacity,
+    dashArray: traits.dashArray || null,
+    lineJoin: traits.lineJoin || 'round',
+    lineCap: traits.lineCap || 'round',
+    fillColor,
+    fillOpacity,
+    interactive: false
+  };
+}
+
 function showPopupBackdrop(feature = null, currentStatus = 'unvisited', displayName = '', latlng = null, id = '', type = '', countryCode = '') {
   const mapContainer = map?.getContainer();
   if (mapContainer) {
@@ -379,6 +421,7 @@ function showPopupBackdrop(feature = null, currentStatus = 'unvisited', displayN
     try { map.removeLayer(activeFeatureLayer); } catch {}
     activeFeatureLayer = null;
   }
+  activeFeatureMeta = null;
   if (promotedLabelMarker && promotedLabelMarker._icon && promotedLabelParent) {
     try { promotedLabelParent.appendChild(promotedLabelMarker._icon); } catch {}
     promotedLabelMarker = null;
@@ -386,26 +429,13 @@ function showPopupBackdrop(feature = null, currentStatus = 'unvisited', displayN
   }
 
   if (feature && map) {
-    const STATUS = getStatusConfig();
-    const cfg = STATUS[currentStatus] || STATUS.unvisited;
-    const themeCfg = getThemeConfig();
-    const baseFillHex = currentStatus === 'unvisited' ? themeCfg.landFill : cfg.color;
-    const fillColor = resolveThemeFill(currentStatus, baseFillHex, themeCfg);
-    const normalBorder = countryBorderStyle();
+    const effectiveCountryCode = countryCode || (type === 'country' ? id : '');
+    activeFeatureMeta = { status: currentStatus, countryCode: effectiveCountryCode, type };
 
     // Preserve exact normal border thickness and color (no thickening per user request)
     activeFeatureLayer = L.geoJSON(feature, {
       pane: 'activeFeaturePane',
-      style: {
-        color: normalBorder.color,
-        weight: normalBorder.weight,
-        opacity: normalBorder.opacity,
-        dashArray: normalBorder.dashArray || null,
-        lineJoin: normalBorder.lineJoin || 'round',
-        fillColor: fillColor,
-        fillOpacity: 1,
-        interactive: false
-      }
+      style: buildActiveFeatureStyle(currentStatus, effectiveCountryCode, type)
     }).addTo(map);
     try {
       activeFeatureLayer.bringToFront();
@@ -463,6 +493,7 @@ function hidePopupBackdrop() {
     try { map.removeLayer(activeFeatureLayer); } catch {}
     activeFeatureLayer = null;
   }
+  activeFeatureMeta = null;
   if (promotedLabelMarker && promotedLabelMarker._icon && promotedLabelParent) {
     try { promotedLabelParent.appendChild(promotedLabelMarker._icon); } catch {}
     promotedLabelMarker = null;
@@ -2031,7 +2062,11 @@ export function renderWorldMapView(container, options = {}) {
         }
       }
     }
+    const themeCfgNow = getThemeConfig();
+    const rootElAfterLang = container.querySelector('#map-root');
+    if (rootElAfterLang) rootElAfterLang.style.backgroundColor = themeCfgNow.oceanBg;
     updateLegendColors();
+    updateMapArtDecorOverlay(themeCfgNow);
     attachUIEvents();
     refreshAllStyles();
     scheduleLabelUpdate();
@@ -2124,6 +2159,11 @@ export function renderWorldMapView(container, options = {}) {
     }
     
     refreshAllStyles();
+    if (activeFeatureLayer && activeFeatureMeta) {
+      activeFeatureLayer.setStyle(
+        buildActiveFeatureStyle(activeFeatureMeta.status, activeFeatureMeta.countryCode, activeFeatureMeta.type)
+      );
+    }
     scheduleLabelUpdate();
     refreshStats();
   });
@@ -2162,6 +2202,15 @@ export function renderWorldMapView(container, options = {}) {
     if (typeof unsubNotifs === 'function') unsubNotifs();
     if (typeof unsubState === 'function') unsubState();
     if (_labelUpdateTimer) { clearTimeout(_labelUpdateTimer); _labelUpdateTimer = null; }
+    if (panGuardTimer) { clearTimeout(panGuardTimer); panGuardTimer = null; }
+    if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+    if (panSafetyClearHandler) {
+      document.removeEventListener('touchend', panSafetyClearHandler, true);
+      document.removeEventListener('touchcancel', panSafetyClearHandler, true);
+      document.removeEventListener('mouseup', panSafetyClearHandler, true);
+      panSafetyClearHandler = null;
+    }
+    try { map?.getContainer()?.classList.remove('map-is-panning'); } catch {}
     if (window.__leafletMapInstance === map) window.__leafletMapInstance = null;
     if (promotedLabelMarker && promotedLabelMarker._icon && promotedLabelParent) {
       try { promotedLabelParent.appendChild(promotedLabelMarker._icon); } catch {}
@@ -2190,6 +2239,7 @@ export function renderWorldMapView(container, options = {}) {
     provinceLabelsLayer = null;
     activeStatusPopup = null;
     activeFeatureLayer = null;
+    activeFeatureMeta = null;
     activeLabelLayer = null;
     activeLabelPlacedBoxes = [];
     invalidateStorageCache();
@@ -2266,6 +2316,7 @@ function initMap(container) {
   activeStatusPopup = null;
   activePopupOutsideListener = null;
   activeFeatureLayer = null;
+  activeFeatureMeta = null;
   activeLabelLayer = null;
   activeLabelPlacedBoxes = [];
   dayNightRenderer = null;
@@ -2387,18 +2438,49 @@ function initMap(container) {
 
   // Smooth 60 FPS mobile pan/zoom guard: pauses only outer SVG edge filter during fast movement
   // while keeping artistic <pattern> fills, pixel coastlines, and ocean textures 100% visible
-  let panGuardTimer = null;
-  map.on('movestart zoomstart', () => {
+  if (panGuardTimer) { clearTimeout(panGuardTimer); panGuardTimer = null; }
+  if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+  if (panSafetyClearHandler) {
+    document.removeEventListener('touchend', panSafetyClearHandler, true);
+    document.removeEventListener('touchcancel', panSafetyClearHandler, true);
+    document.removeEventListener('mouseup', panSafetyClearHandler, true);
+    panSafetyClearHandler = null;
+  }
+  const clearPanningClass = () => {
     if (panGuardTimer) { clearTimeout(panGuardTimer); panGuardTimer = null; }
-    el.classList.add('map-is-panning');
-  });
-  map.on('moveend zoomend', () => {
+    if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+    el.classList.remove('map-is-panning');
+  };
+  const schedulePanGuardClear = (delayMs = 55) => {
     if (panGuardTimer) clearTimeout(panGuardTimer);
     panGuardTimer = setTimeout(() => {
       el.classList.remove('map-is-panning');
       panGuardTimer = null;
-    }, 55);
+      if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+    }, delayMs);
+  };
+  map.on('movestart zoomstart', () => {
+    if (panGuardTimer) { clearTimeout(panGuardTimer); panGuardTimer = null; }
+    if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+    el.classList.add('map-is-panning');
+    panGuardMaxTimer = setTimeout(() => {
+      el.classList.remove('map-is-panning');
+      panGuardMaxTimer = null;
+    }, 600);
   });
+  map.on('moveend zoomend', () => {
+    if (panGuardMaxTimer) { clearTimeout(panGuardMaxTimer); panGuardMaxTimer = null; }
+    schedulePanGuardClear(55);
+  });
+  panSafetyClearHandler = () => {
+    if (el.classList.contains('map-is-panning')) {
+      schedulePanGuardClear(160);
+    }
+  };
+  document.addEventListener('touchend', panSafetyClearHandler, { capture: true, passive: true });
+  document.addEventListener('touchcancel', panSafetyClearHandler, { capture: true, passive: true });
+  document.addEventListener('mouseup', panSafetyClearHandler, { capture: true, passive: true });
+  clearPanningClass();
 
   const baseUrl = import.meta.env.BASE_URL || './';
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
@@ -3294,7 +3376,7 @@ function updateProvinceLabels() {
 
     const icon = L.divIcon({
       className: `map-province-label ${item.isCapital ? 'is-capital' : ''}`,
-      html: `<div class="prov-label-text ${item.isCapital ? 'capital-label-text' : ''}" style="font-size:${fontSize}px;color:${item.isCapital ? '#ffffff' : labelColor};text-shadow:${labelShadow};">${escapeHtml(displayName)}</div>`,
+      html: `<div class="prov-label-text ${item.isCapital ? 'capital-label-text' : ''}" style="font-size:${fontSize}px;color:${item.isCapital ? `var(--map-label-color, ${isLightTheme(themeCfg?.id) ? labelColor : '#ffffff'})` : labelColor};text-shadow:${labelShadow};">${escapeHtml(displayName)}</div>`,
       iconSize: [renderWidth, renderHeight],
       iconAnchor: [renderWidth / 2, renderHeight / 2]
     });
@@ -3845,6 +3927,11 @@ function applyVisaModeStyles() {
   }
 
   onViewChange();
+  if (activeFeatureLayer && activeFeatureMeta) {
+    activeFeatureLayer.setStyle(
+      buildActiveFeatureStyle(activeFeatureMeta.status, activeFeatureMeta.countryCode, activeFeatureMeta.type)
+    );
+  }
   try { if (typeof scheduleLabelUpdate === 'function') scheduleLabelUpdate(); } catch {}
   try { if (typeof updateLayerHud === 'function') updateLayerHud(); } catch {}
 }
@@ -6335,12 +6422,12 @@ function openStatusPopup(latlng, id, title, type, countryCode, feature = null) {
       }
 
       if (activeFeatureLayer) {
-        const STATUS = getStatusConfig();
-        const cfg = STATUS[val] || STATUS.unvisited;
-        const themeCfg = getThemeConfig();
-        const baseHex = val === 'unvisited' ? themeCfg.landFill : cfg.color;
-        const fillColor = resolveThemeFill(val, baseHex, themeCfg);
-        activeFeatureLayer.setStyle({ fillColor });
+        if (activeFeatureMeta) {
+          activeFeatureMeta.status = val;
+        }
+        const metaCountry = activeFeatureMeta?.countryCode || countryCode || (type === 'country' ? id : '');
+        const metaType = activeFeatureMeta?.type || type;
+        activeFeatureLayer.setStyle(buildActiveFeatureStyle(val, metaCountry, metaType));
       }
 
       refreshAllStyles();
@@ -6636,13 +6723,16 @@ function getEffectiveCountryStatus(countryCode) {
   return 'unvisited';
 }
 
-function countryBorderStyle() {
+function countryBorderStyle(f = null) {
   const zoom = map?.getZoom() || 3;
   const zoomed = zoom >= REGION_ZOOM;
+  const c = f ? findCountry(f) : null;
+  const status = c?.code ? ns(getEffectiveCountryStatus(c.code)) : 'unvisited';
   const traits = getThemeBorderTraits(getThemeConfig(), {
     zoomed,
     deepZoom: zoom >= SUBREGION_ZOOM,
-    subdivision: false
+    subdivision: false,
+    status
   });
 
   return {
@@ -6676,6 +6766,9 @@ function countryStyle(c) {
         color: '#38bdf8',
         weight: zoomed ? 2.5 : 2.0,
         opacity: 1.0,
+        dashArray: null,
+        lineJoin: 'round',
+        lineCap: 'round',
         interactive: true
       };
     }
@@ -6689,6 +6782,9 @@ function countryStyle(c) {
         color: isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(0, 50, 0, 0.75)',
         weight: zoomed ? 2.5 : 2.0,
         opacity: 1.0,
+        dashArray: null,
+        lineJoin: 'round',
+        lineCap: 'round',
         interactive: true
       };
     }
@@ -6708,6 +6804,9 @@ function countryStyle(c) {
       color: isDark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(15, 23, 42, 0.65)',
       weight: zoomed ? 2.0 : 1.5,
       opacity: 1.0,
+      dashArray: null,
+      lineJoin: 'round',
+      lineCap: 'round',
       interactive: true
     };
   }
@@ -6728,7 +6827,12 @@ function countryStyle(c) {
 
   // Eyalet veya il katmanı (Level 2 veya Level 3) aktifken ülkenin kendi arka poligonunun rengi
   // eyaletlerin ve şehirlerin altından sızıp tüm ülkeyi tek bir renge boyamasın
-  const borderTraits = getThemeBorderTraits(themeCfg, { zoomed, deepZoom: zoom >= SUBREGION_ZOOM, subdivision: false });
+  const borderTraits = getThemeBorderTraits(themeCfg, {
+    zoomed,
+    deepZoom: zoom >= SUBREGION_ZOOM,
+    subdivision: false,
+    status: hasRegionLayer ? 'unvisited' : status
+  });
   if (hasRegionLayer) {
     return {
       fillColor: resolveThemeFill('unvisited', themeCfg.landFill, themeCfg),
@@ -6736,7 +6840,9 @@ function countryStyle(c) {
       color: borderTraits.color,
       weight: 1.5,
       opacity: 0.8,
-      lineJoin: borderTraits.lineJoin,
+      dashArray: borderTraits.dashArray || null,
+      lineJoin: borderTraits.lineJoin || 'round',
+      lineCap: borderTraits.lineCap || 'round',
       stroke: true,
       interactive: false
     };
@@ -6752,8 +6858,9 @@ function countryStyle(c) {
     color: borderTraits.color,
     weight: borderTraits.weight,
     opacity: borderTraits.opacity,
-    lineJoin: borderTraits.lineJoin,
-    lineCap: borderTraits.lineCap,
+    dashArray: borderTraits.dashArray || null,
+    lineJoin: borderTraits.lineJoin || 'round',
+    lineCap: borderTraits.lineCap || 'round',
     stroke: true,
     interactive: isInteractive
   };
@@ -6766,7 +6873,7 @@ function regionStyle(rawName, countryCode) {
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
   const themeCfg = getThemeConfig();
-  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true, status });
 
   let isInteractive = true;
   let hasSubregions = false;
@@ -6786,6 +6893,8 @@ function regionStyle(rawName, countryCode) {
         weight: 1.8,
         opacity: 0.85,
         dashArray: subBorder.dashArray || null,
+        lineJoin: subBorder.lineJoin || 'round',
+        lineCap: subBorder.lineCap || 'round',
         interactive: isInteractive
       };
     }
@@ -6793,9 +6902,11 @@ function regionStyle(rawName, countryCode) {
       fillColor: resolveThemeFill(status, cfg.color, themeCfg),
       fillOpacity: themeCfg.artStyle ? 0.98 : cfg.fillOpacity,
       color: themeCfg.artStyle ? subBorder.color : '#ffffff',
-      weight: 1.5,
-      opacity: 1,
-      lineJoin: subBorder.lineJoin,
+      weight: themeCfg.artStyle === 'cutout' ? subBorder.weight : 1.5,
+      opacity: themeCfg.artStyle === 'cutout' ? subBorder.opacity : 1,
+      dashArray: subBorder.dashArray || null,
+      lineJoin: subBorder.lineJoin || 'round',
+      lineCap: subBorder.lineCap || 'round',
       interactive: isInteractive
     };
   }
@@ -6813,6 +6924,8 @@ function regionStyle(rawName, countryCode) {
       weight: subBorder.weight,
       opacity: 0.85,
       dashArray: subBorder.dashArray || null,
+      lineJoin: subBorder.lineJoin || 'round',
+      lineCap: subBorder.lineCap || 'round',
       interactive: isInteractive
     };
   }
@@ -6825,6 +6938,8 @@ function regionStyle(rawName, countryCode) {
     weight: subBorder.weight,
     opacity: 0.85,
     dashArray: subBorder.dashArray || null,
+    lineJoin: subBorder.lineJoin || 'round',
+    lineCap: subBorder.lineCap || 'round',
     interactive: isInteractive
   };
 }
@@ -6835,7 +6950,7 @@ function provinceStyle(provinceId) {
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
   const themeCfg = getThemeConfig();
-  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true, status });
 
   // 1. Durum: İl bizzat ziyaret edilmiş / planlanmış / istek listesinde
   if (status !== 'unvisited') {
@@ -6843,9 +6958,11 @@ function provinceStyle(provinceId) {
       fillColor: resolveThemeFill(status, cfg.color, themeCfg),
       fillOpacity: themeCfg.artStyle ? 0.98 : cfg.fillOpacity,
       color: themeCfg.artStyle ? subBorder.color : '#ffffff',
-      weight: 1.25,
-      opacity: 1,
-      lineJoin: subBorder.lineJoin
+      weight: themeCfg.artStyle === 'cutout' ? subBorder.weight : 1.25,
+      opacity: themeCfg.artStyle === 'cutout' ? subBorder.opacity : 1,
+      dashArray: subBorder.dashArray || null,
+      lineJoin: subBorder.lineJoin || 'round',
+      lineCap: subBorder.lineCap || 'round'
     };
   }
 
@@ -6861,7 +6978,9 @@ function provinceStyle(provinceId) {
       color: subBorder.color,
       weight: subBorder.weight,
       opacity: 0.85,
-      dashArray: subBorder.dashArray || null
+      dashArray: subBorder.dashArray || null,
+      lineJoin: subBorder.lineJoin || 'round',
+      lineCap: subBorder.lineCap || 'round'
     };
   }
 
@@ -6872,7 +6991,9 @@ function provinceStyle(provinceId) {
     color: subBorder.color,
     weight: subBorder.weight,
     opacity: 0.85,
-    dashArray: subBorder.dashArray || null
+    dashArray: subBorder.dashArray || null,
+    lineJoin: subBorder.lineJoin || 'round',
+    lineCap: subBorder.lineCap || 'round'
   };
 }
 
@@ -6883,7 +7004,7 @@ function subregionStyle(name, code) {
   const STATUS = getStatusConfig();
   const cfg = STATUS[status];
   const themeCfg = getThemeConfig();
-  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true });
+  const subBorder = getThemeBorderTraits(themeCfg, { subdivision: true, status });
   
   // 1. Durum: Alt şehir bizzat ziyaret edilmiş / planlanmış / istek listesinde (Vurgulu ve net)
   if (status !== 'unvisited') {
@@ -6891,8 +7012,11 @@ function subregionStyle(name, code) {
       fillColor: resolveThemeFill(status, cfg.color, themeCfg),
       fillOpacity: themeCfg.artStyle ? 0.96 : 0.90,
       color: themeCfg.artStyle ? subBorder.color : '#ffffff',
-      weight: 1.5,
-      opacity: 1
+      weight: themeCfg.artStyle === 'cutout' ? subBorder.weight : 1.5,
+      opacity: themeCfg.artStyle === 'cutout' ? subBorder.opacity : 1,
+      dashArray: subBorder.dashArray || null,
+      lineJoin: subBorder.lineJoin || 'round',
+      lineCap: subBorder.lineCap || 'round'
     };
   }
 
@@ -6904,6 +7028,8 @@ function subregionStyle(name, code) {
     weight: 0.85,
     opacity: 0.85,
     dashArray: subBorder.dashArray || null,
+    lineJoin: subBorder.lineJoin || 'round',
+    lineCap: subBorder.lineCap || 'round',
     stroke: true
   };
 }
