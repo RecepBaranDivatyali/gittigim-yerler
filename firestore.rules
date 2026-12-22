@@ -26,14 +26,14 @@ rules_version = '2';
 //   - cityNotes: map (optional, max 2000 keys)
 //   - customRoutes: list | map (optional)
 //   - stats: map | null (optional, max 20 keys)
-//   - worldVisits: map (optional, max 500 keys)
+//   - worldVisits: map (optional, max 4000 keys)
 //   - turkeyVisits: map (optional, max 200 keys)
 //   - worldCities: list (optional, max 5000 items)
 //   - userVisas: list (optional, max 500 items)
-//   - userPlaces: map (optional, max 500 keys)
-//   - notes: map (optional, max 500 keys)
-//   - ratings: map (optional, max 500 keys)
-//   - bucketRanks: list (optional, max 500 items)
+//   - userPlaces: map (optional, max 2000 keys)
+//   - notes: map (optional, max 2000 keys)
+//   - ratings: map (optional, max 2000 keys)
+//   - bucketRanks: list (optional, max 2000 items)
 //   - airlines: map (optional, max 500 keys)
 //   - aircraft: map (optional, max 500 keys)
 //   - unlockedAchievements: list | map (optional, max 500 items/keys)
@@ -272,17 +272,17 @@ service cloud.firestore {
              (!('serverUpdatedAt' in data) || data.serverUpdatedAt is timestamp) &&
              (!('stats' in data) || data.stats == null || (data.stats is map && data.stats.keys().size() <= 20)) &&
              (!('upcomingTrip' in data) || data.upcomingTrip == null || (data.upcomingTrip is map && data.upcomingTrip.keys().size() <= 30)) &&
-             (!('worldVisits' in data) || data.worldVisits == null || (data.worldVisits is map && data.worldVisits.keys().size() <= 500)) &&
+             (!('worldVisits' in data) || data.worldVisits == null || (data.worldVisits is map && data.worldVisits.keys().size() <= 4000)) &&
              (!('turkeyVisits' in data) || data.turkeyVisits == null || (data.turkeyVisits is map && data.turkeyVisits.keys().size() <= 200)) &&
-             (!('userPlaces' in data) || data.userPlaces == null || (data.userPlaces is map && data.userPlaces.keys().size() <= 500)) &&
-             (!('notes' in data) || data.notes == null || (data.notes is map && data.notes.keys().size() <= 500)) &&
-             (!('ratings' in data) || data.ratings == null || (data.ratings is map && data.ratings.keys().size() <= 500)) &&
+             (!('userPlaces' in data) || data.userPlaces == null || (data.userPlaces is map && data.userPlaces.keys().size() <= 2000)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is map && data.notes.keys().size() <= 2000)) &&
+             (!('ratings' in data) || data.ratings == null || (data.ratings is map && data.ratings.keys().size() <= 2000)) &&
              (!('cityNotes' in data) || data.cityNotes == null || (data.cityNotes is map && data.cityNotes.keys().size() <= 2000)) &&
              (!('airlines' in data) || data.airlines == null || (data.airlines is map && data.airlines.keys().size() <= 500)) &&
              (!('aircraft' in data) || data.aircraft == null || (data.aircraft is map && data.aircraft.keys().size() <= 500)) &&
              (!('worldCities' in data) || data.worldCities == null || (data.worldCities is list && data.worldCities.size() <= 5000)) &&
              (!('userVisas' in data) || data.userVisas == null || (data.userVisas is list && data.userVisas.size() <= 500)) &&
-             (!('bucketRanks' in data) || data.bucketRanks == null || (data.bucketRanks is list && data.bucketRanks.size() <= 500)) &&
+             (!('bucketRanks' in data) || data.bucketRanks == null || (data.bucketRanks is list && data.bucketRanks.size() <= 2000)) &&
              (!('unlockedAchievements' in data) || data.unlockedAchievements == null || (data.unlockedAchievements is list && data.unlockedAchievements.size() <= 500) || (data.unlockedAchievements is map && data.unlockedAchievements.keys().size() <= 500)) &&
              (!('customRoutes' in data) || data.customRoutes == null || (data.customRoutes is list && data.customRoutes.size() <= 500) || (data.customRoutes is map && data.customRoutes.keys().size() <= 500));
     }

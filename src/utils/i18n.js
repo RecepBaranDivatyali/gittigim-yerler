@@ -220,7 +220,15 @@ const TRANSLATIONS = {
     visa_passport_label: 'Pasaportu',
     visa_home_country: 'Ana Ülkeniz',
     visa_eta_label: 'eTA / e-Vize',
-    visa_restricted_label: 'Giriş Kısıtlı'
+    visa_restricted_label: 'Giriş Kısıtlı',
+    posterFormatCard: 'Poster',
+    posterFormatStory: 'Hikâye (9:16)',
+    storyDownloadBtn: 'Hikâyeyi İndir (9:16)',
+    storyTitleTag: 'SEYAHAT KARNEM',
+    reviewPromptTitle: 'Roamo hoşuna gitti mi?',
+    reviewPromptDesc: 'Haritan büyüyor! 10 saniyelik bir puanın Roamo’yu daha fazla gezgine ulaştırır.',
+    reviewPromptRate: '⭐ Puan Ver',
+    reviewPromptLater: 'Daha Sonra'
   },
   en: {
     appName: 'Roamo',
@@ -438,7 +446,15 @@ const TRANSLATIONS = {
     visa_passport_label: 'Passport',
     visa_home_country: 'Home Country',
     visa_eta_label: 'eTA / e-Visa',
-    visa_restricted_label: 'Entry Restricted'
+    visa_restricted_label: 'Entry Restricted',
+    posterFormatCard: 'Poster',
+    posterFormatStory: 'Story (9:16)',
+    storyDownloadBtn: 'Download Story (9:16)',
+    storyTitleTag: 'MY TRAVEL STORY',
+    reviewPromptTitle: 'Enjoying Roamo?',
+    reviewPromptDesc: 'Your map is growing! A quick rating helps more travelers discover Roamo.',
+    reviewPromptRate: '⭐ Rate Roamo',
+    reviewPromptLater: 'Maybe Later'
   }
 };
 

@@ -41,7 +41,7 @@ import { getCountryStampStyle, STAMP_SHAPES } from '../utils/stampStyles.js';
 import { isAppInstalledOrNative, isIosDevice, triggerAppInstallation } from '../utils/pwaInstall.js';
 import { fetchGeoDataWithCache } from '../utils/geoDataCache.js';
 import { renderMedalTokenHtml, attachMedalSpotlightListeners } from '../utils/medalDesigns.js';
-import { calculateBudgetStats, formatMoney, EXPENSE_CATEGORIES } from '../utils/travelBudget.js';
+import { calculateBudgetStats, formatMoney, formatMultiCurrencyTotals, EXPENSE_CATEGORIES } from '../utils/travelBudget.js';
 import { BUCKET_LISTS, calculateBucketListProgress, applyBucketListToWishlist } from '../data/bucketLists.js';
 import { openQuickCountryWizard } from './OnboardingTour.js';
 import { exportPngDataUrl, hasNativeFileBridge, showExportToast, dataUrlToBlob } from '../utils/nativeFileExport.js';
@@ -1172,8 +1172,8 @@ export function renderProfileView(container, onBack, options = {}) {
           <div class="budget-totals-row">
             ${currencyEntries.map(([currCode, sum]) => `
               <div class="budget-total-pill">
-                <span class="budget-pill-curr">${currCode}</span>
-                <span class="budget-pill-val">${formatMoney(sum, currCode, isExpensesHidden)}</span>
+                <span class="budget-pill-curr">${escapeHtml(currCode)}</span>
+                <span class="budget-pill-val">${escapeHtml(formatMoney(sum, currCode, isExpensesHidden))}</span>
               </div>
             `).join('')}
           </div>
@@ -1184,7 +1184,6 @@ export function renderProfileView(container, onBack, options = {}) {
               <div class="budget-block-title">📊 ${currentLang === 'tr' ? 'Kategori Dağılımı' : 'Category Breakdown'}</div>
               <div class="budget-cat-list">
                 ${activeCategories.map(cat => {
-                  const mainCurr = Object.keys(cat.totalsByCurrency)[0] || 'TRY';
                   const catLabel = currentLang === 'tr' ? cat.labelTr : cat.labelEn;
                   return `
                     <div class="budget-cat-item">
@@ -1195,7 +1194,7 @@ export function renderProfileView(container, onBack, options = {}) {
                           <span class="budget-cat-count">(${cat.count})</span>
                         </span>
                         <span class="budget-cat-amount-wrap">
-                          <span class="budget-cat-amount">${formatMoney(cat.total, mainCurr, isExpensesHidden)}</span>
+                          <span class="budget-cat-amount">${escapeHtml(formatMultiCurrencyTotals(cat.totalsByCurrency, isExpensesHidden))}</span>
                           <span class="budget-cat-pct">${currentLang === 'tr' ? `%${cat.percentage}` : `${cat.percentage}%`}</span>
                         </span>
                       </div>
@@ -1224,7 +1223,7 @@ export function renderProfileView(container, onBack, options = {}) {
                         <span class="budget-place-meta">${pl.itemCount} ${currentLang === 'tr' ? 'masraf kalemi' : 'expenses'}</span>
                       </div>
                       <div class="budget-place-total">
-                        ${formatMoney(pl.total, pl.currency, isExpensesHidden)}
+                        ${escapeHtml(formatMultiCurrencyTotals(pl.totalsByCurrency, isExpensesHidden))}
                       </div>
                     </div>
                   `;
@@ -3776,6 +3775,11 @@ export function renderProfileView(container, onBack, options = {}) {
           <button class="poster-modal-close" id="poster-close-btn">&times;</button>
         </div>
 
+        <div class="poster-format-switcher" role="tablist">
+          <button type="button" class="poster-format-btn active" data-format="poster" role="tab" aria-selected="true">🖼️ ${t('posterFormatCard')}</button>
+          <button type="button" class="poster-format-btn" data-format="story" role="tab" aria-selected="false">📱 ${t('posterFormatStory')}</button>
+        </div>
+
         <div class="poster-preview-container">
           <!-- The Rendered World Map Poster Card -->
           <div id="travel-poster-canvas" class="travel-poster-card theme-${currentTheme}" data-theme="${currentTheme}" style="--poster-accent:${visitedColor};">
@@ -3857,7 +3861,7 @@ export function renderProfileView(container, onBack, options = {}) {
 
         <div class="poster-actions-row">
           <button type="button" id="btn-download-poster" class="poster-action-btn primary">
-            <span>📥</span> <span>${t('downloadPoster')}</span>
+            <span>📥</span> <span class="poster-download-label">${t('downloadPoster')}</span>
           </button>
           ${(navigator.share || hasNativeFileBridge()) ? `
             <button type="button" id="btn-share-poster" class="poster-action-btn secondary">
@@ -3927,16 +3931,40 @@ export function renderProfileView(container, onBack, options = {}) {
       if (e.target === modal) closeModal();
     });
 
+    const formatBtns = modal.querySelectorAll('.poster-format-btn');
+    const posterCanvasEl = modal.querySelector('#travel-poster-canvas');
+    const subtitleTagEl = modal.querySelector('.poster-subtitle-tag');
+    const downloadLabelEl = modal.querySelector('#btn-download-poster .poster-download-label');
+    const defaultSubtitleText = currentLang === 'tr' ? 'DÜNYA SEYAHAT HARİTASI' : 'WORLD TRAVEL MAP';
+
+    formatBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const activeFormat = btn.dataset.format === 'story' ? 'story' : 'poster';
+        const isStory = activeFormat === 'story';
+        formatBtns.forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle('active', isActive);
+          b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        if (posterCanvasEl) posterCanvasEl.classList.toggle('is-story-9x16', isStory);
+        if (subtitleTagEl) subtitleTagEl.textContent = isStory ? t('storyTitleTag') : defaultSubtitleText;
+        if (downloadLabelEl) downloadLabelEl.textContent = isStory ? t('storyDownloadBtn') : t('downloadPoster');
+      });
+    });
+
     // Download PNG using html-to-image
     modal.querySelector('#btn-download-poster')?.addEventListener('click', async () => {
       const node = document.getElementById('travel-poster-canvas');
       if (!node) return;
+      const isStory = node.classList.contains('is-story-9x16');
       try {
-        const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
+        const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: isStory ? 3 : 2 });
         const cleanName = (profile.username || 'Gezgin').replace(/[^a-zA-Z0-9_\-\u00C0-\u017F]/g, '_');
-        const fileName = currentLang === 'tr'
-          ? `Roamo-Seyahat-Posteri-${cleanName}.png`
-          : `Roamo-Travel-Poster-${cleanName}.png`;
+        const fileName = isStory
+          ? (currentLang === 'tr' ? `Roamo-Hikaye-${cleanName}.png` : `Roamo-Story-${cleanName}.png`)
+          : (currentLang === 'tr'
+            ? `Roamo-Seyahat-Posteri-${cleanName}.png`
+            : `Roamo-Travel-Poster-${cleanName}.png`);
 
         // Android/Huawei: yerli köprü (Galeri) · iOS/Mobil: paylaşım menüsü · Web: tarayıcı indirmesi
         const res = await exportPngDataUrl(dataUrl, fileName, {
@@ -3948,7 +3976,7 @@ export function renderProfileView(container, onBack, options = {}) {
         showExportToast(res.savedToGallery
           ? (currentLang === 'tr' ? '✓ Poster Galeriye (Pictures/Roamo) kaydedildi!' : '✓ Poster saved to Gallery (Pictures/Roamo)!')
           : (currentLang === 'tr' ? '✓ Poster indirildi!' : '✓ Poster downloaded!'));
-        trackEvent('share_poster', { action: 'download' });
+        trackEvent('share_poster', { action: 'download', format: isStory ? 'story' : 'poster' });
       } catch (err) {
         console.error('Poster generation error', err);
         showAppToast(currentLang === 'tr' ? 'Poster oluşturulurken bir hata oluştu.' : 'Error generating poster.', { type: 'error' });
@@ -3959,20 +3987,24 @@ export function renderProfileView(container, onBack, options = {}) {
     modal.querySelector('#btn-share-poster')?.addEventListener('click', async () => {
       const node = document.getElementById('travel-poster-canvas');
       if (!node || (!navigator.share && !hasNativeFileBridge())) return;
+      const isStory = node.classList.contains('is-story-9x16');
       try {
-        const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2 });
+        const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: isStory ? 3 : 2 });
+        const shareFileName = isStory
+          ? (currentLang === 'tr' ? 'roamo-hikaye.png' : 'roamo-story.png')
+          : (currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png');
         if (hasNativeFileBridge()) {
-          const nativeRes = await exportPngDataUrl(dataUrl, currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png', {
+          const nativeRes = await exportPngDataUrl(dataUrl, shareFileName, {
             shareTitle: `${profile.username} - Roamo`,
             mode: 'share'
           });
           if (nativeRes.ok) {
-            trackEvent('share_poster', { action: 'share' });
+            trackEvent('share_poster', { action: 'share', format: isStory ? 'story' : 'poster' });
             return;
           }
         }
         const blob = dataUrlToBlob(dataUrl);
-        const file = new File([blob], currentLang === 'tr' ? 'roamo-posteri.png' : 'roamo-poster.png', { type: 'image/png' });
+        const file = new File([blob], shareFileName, { type: 'image/png' });
         const shareTitle = currentLang === 'tr'
           ? `${profile.username} - Roamo Seyahat Haritası`
           : `${profile.username} - Roamo Travel Map`;
@@ -3986,14 +4018,14 @@ export function renderProfileView(container, onBack, options = {}) {
             text: shareText,
             url: window.location.href
           });
-          trackEvent('share_poster', { action: 'share' });
+          trackEvent('share_poster', { action: 'share', format: isStory ? 'story' : 'poster' });
         } else {
           await navigator.share({
             title: shareTitle,
             text: shareText,
             files: [file]
           });
-          trackEvent('share_poster', { action: 'share' });
+          trackEvent('share_poster', { action: 'share', format: isStory ? 'story' : 'poster' });
         }
       } catch (err) {
         if (err.name !== 'AbortError') {

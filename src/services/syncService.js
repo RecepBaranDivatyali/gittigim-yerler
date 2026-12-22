@@ -72,6 +72,70 @@ export function stripUndefinedDeep(value) {
   return value;
 }
 
+export function estimateCloudPayloadBytes(payload) {
+  const json = JSON.stringify(payload || {});
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(json).length;
+  }
+  if (typeof globalThis !== 'undefined' && typeof globalThis.Buffer?.byteLength === 'function') {
+    return globalThis.Buffer.byteLength(json, 'utf8');
+  }
+  return json.length;
+}
+
+function isPlainEntryObject(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function isEmptyVisitFieldValue(value, key = '') {
+  if (value === undefined || value === null) return true;
+  if (typeof value === 'string') return value.trim() === '';
+  if (typeof value === 'number') return key === 'rating' ? value === 0 : false;
+  if (typeof value === 'boolean') return value === false;
+  if (Array.isArray(value)) return value.length === 0;
+  if (isPlainEntryObject(value)) {
+    return Object.entries(value).every(([k, v]) => isEmptyVisitFieldValue(v, k));
+  }
+  return false;
+}
+
+function isPrunableEmptyVisitEntry(entry) {
+  if (!isPlainEntryObject(entry)) return false;
+  const keys = Object.keys(entry);
+  if (keys.length === 0) return true;
+  for (const [k, v] of Object.entries(entry)) {
+    if (k === 'deletedAt' || k === 'updatedAt') {
+      if (v !== undefined && v !== null && v !== '') return false;
+      continue;
+    }
+    if (k === 'status') {
+      if (v !== undefined && v !== null && v !== '' && v !== 'unvisited') return false;
+      continue;
+    }
+    if (!isEmptyVisitFieldValue(v, k)) return false;
+  }
+  return true;
+}
+
+export function pruneEmptyCloudEntries(payload) {
+  if (!isPlainEntryObject(payload)) {
+    return payload;
+  }
+  const cloned = { ...payload };
+  for (const fieldName of ['worldVisits', 'turkeyVisits']) {
+    const map = cloned[fieldName];
+    if (!isPlainEntryObject(map)) continue;
+    const prunedMap = {};
+    for (const [k, entry] of Object.entries(map)) {
+      if (!isPrunableEmptyVisitEntry(entry)) {
+        prunedMap[k] = entry;
+      }
+    }
+    cloned[fieldName] = prunedMap;
+  }
+  return cloned;
+}
+
 function sanitizeVisits(visitsObj) {
   if (!visitsObj || typeof visitsObj !== 'object') return {};
   const cleaned = { ...visitsObj };
@@ -668,7 +732,11 @@ export async function reconcileWithCloud(uid, runTx, { isStale = () => false } =
       };
       if (payload.email) docData.email = payload.email;
       for (const name of omitted) delete docData[name];
-      const clean = stripUndefinedDeep(docData);
+      const prunedDocData = pruneEmptyCloudEntries(docData);
+      const clean = stripUndefinedDeep(prunedDocData);
+      if (estimateCloudPayloadBytes(clean) > 900 * 1024) {
+        console.warn('Cloud sync payload is approaching Firestore 1 MB document limit.');
+      }
       // mergeFields replaces whole top-level fields (deleted map keys stay deleted)
       // and leaves fields this client does not send untouched.
       set(clean, { mergeFields: Object.keys(clean) });

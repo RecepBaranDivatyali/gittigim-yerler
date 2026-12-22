@@ -8,6 +8,7 @@ import {
   getCurrencyName,
   convertToEur,
   formatMoney,
+  formatMultiCurrencyTotals,
   calculateBudgetStats,
   getCategoryBreakdown,
   getCountryBreakdown
@@ -276,4 +277,71 @@ test('getCategoryBreakdown ve getCountryBreakdown - normalize dağılımları d�
   assert.strictEqual(countryBreakdown[0].percentage, 80);
   assert.strictEqual(countryBreakdown[1].code, 'IT');
   assert.strictEqual(countryBreakdown[1].percentage, 20);
+});
+
+test('formatMultiCurrencyTotals - tekli, çoklu (EUR sıralı) ve gizli modu doğru biçimlendirir', () => {
+  withLanguage('tr', () => {
+    assert.match(formatMultiCurrencyTotals({}), /0\s*₺/);
+    assert.match(formatMultiCurrencyTotals({ TRY: 0, EUR: -5 }), /0\s*₺/);
+    assert.match(formatMultiCurrencyTotals({ USD: 250 }), /250\s*\$/);
+
+    // 100 EUR (100 EUR) > 1000 TRY (27 EUR)
+    const multi = formatMultiCurrencyTotals({ TRY: 1000, EUR: 100 });
+    assert.match(multi, /100\s*€\s*\+\s*1\.000\s*₺/);
+
+    // 5000 TRY (135 EUR) > 50 EUR (50 EUR)
+    const hidden = formatMultiCurrencyTotals({ TRY: 5000, EUR: 50 }, true);
+    assert.strictEqual(hidden, '•••• ₺ + •••• €');
+  });
+});
+
+test('calculateBudgetStats ve getCountryBreakdown - gerçek yer adları ve formattedTotal ekler', () => {
+  const visits = {
+    turkeyVisits: {
+      '34': {
+        status: 'visited',
+        expenses: { currency: 'TRY', items: [{ category: 'stay', amount: 1500 }] }
+      }
+    },
+    worldVisits: {
+      IT: {
+        status: 'visited',
+        expenses: { currency: 'EUR', items: [{ category: 'food', amount: 120 }] }
+      },
+      'FR::Brittany': {
+        status: 'visited',
+        expenses: { currency: 'EUR', items: [{ category: 'transport', amount: 45 }] }
+      }
+    }
+  };
+
+  withLanguage('tr', () => {
+    const stats = calculateBudgetStats(visits);
+    const trPlace = stats.topPlaces.find((p) => p.id === '34');
+    const itPlace = stats.topPlaces.find((p) => p.id === 'IT');
+    const frRegion = stats.topPlaces.find((p) => p.id === 'FR::Brittany');
+
+    assert.strictEqual(trPlace.name, 'İstanbul');
+    assert.match(trPlace.formattedTotal, /1\.500\s*₺/);
+    assert.strictEqual(itPlace.name, 'İtalya');
+    assert.strictEqual(frRegion.name, 'Fransa · Brittany');
+    assert.match(stats.byCategory.food.formattedTotal, /120\s*€/);
+
+    const breakdown = getCountryBreakdown(visits);
+    assert.strictEqual(breakdown[0].name, 'İtalya');
+    assert.match(breakdown[0].formattedTotal, /120\s*€/);
+    assert.strictEqual(breakdown[1].name, 'Fransa · Brittany');
+  });
+
+  withLanguage('en', () => {
+    const stats = calculateBudgetStats(visits);
+    const itPlace = stats.topPlaces.find((p) => p.id === 'IT');
+    const frRegion = stats.topPlaces.find((p) => p.id === 'FR::Brittany');
+    assert.strictEqual(itPlace.name, 'Italy');
+    assert.strictEqual(frRegion.name, 'France · Brittany');
+
+    const breakdown = getCountryBreakdown(visits);
+    assert.strictEqual(breakdown[0].name, 'Italy');
+    assert.strictEqual(breakdown[1].name, 'France · Brittany');
+  });
 });

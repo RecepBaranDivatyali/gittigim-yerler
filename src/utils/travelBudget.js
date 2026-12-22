@@ -6,6 +6,50 @@
  */
 
 import { getLanguage } from './i18n.js';
+import { TURKEY_PROVINCES } from '../data/turkeyData.js';
+import { WORLD_COUNTRIES } from '../data/worldData.js';
+
+const TURKEY_PROVINCE_BY_PLATE = new Map(
+  TURKEY_PROVINCES.map((p) => [String(p.id).padStart(2, '0'), p])
+);
+
+const WORLD_COUNTRY_BY_CODE = new Map(
+  WORLD_COUNTRIES.map((c) => [String(c.code || '').toUpperCase(), c])
+);
+
+function resolveTurkeyProvinceName(rawId) {
+  const raw = String(rawId ?? '').trim();
+  const clean = raw.startsWith('TR::') ? raw.slice(4).trim() : raw;
+  const normalizedPlate = /^\d+$/.test(clean) ? clean.padStart(2, '0') : clean;
+  const prov = TURKEY_PROVINCE_BY_PLATE.get(normalizedPlate);
+  if (prov?.name) return prov.name;
+  return getLanguage() === 'tr' ? `İl ${raw}` : `Province ${raw}`;
+}
+
+function resolveWorldPlaceName(rawKey, lang = getLanguage()) {
+  const raw = String(rawKey ?? '').trim();
+  if (!raw) return '';
+  if (raw.includes('::')) {
+    const [rawCode, ...rest] = raw.split('::');
+    const code = rawCode.trim().toUpperCase();
+    const region = rest.join('::').trim();
+    const country = WORLD_COUNTRY_BY_CODE.get(code);
+    const countryName = country
+      ? (lang === 'en' ? (country.nameEn || country.name) : country.name)
+      : code;
+    if (!region) return countryName;
+    if (code === 'TR' && /^\d{1,2}$/.test(region)) {
+      const prov = TURKEY_PROVINCE_BY_PLATE.get(region.padStart(2, '0'));
+      return `${countryName} · ${prov?.name || region}`;
+    }
+    return `${countryName} · ${region}`;
+  }
+  const country = WORLD_COUNTRY_BY_CODE.get(raw.toUpperCase());
+  if (country) {
+    return lang === 'en' ? (country.nameEn || country.name) : country.name;
+  }
+  return raw;
+}
 
 export function getDefaultCurrency() {
   return getLanguage() === 'tr' ? 'TRY' : 'USD';
@@ -65,9 +109,12 @@ export function convertToEur(amount, currencyCode = getDefaultCurrency()) {
  * @returns {string} Formatlanmış metin (örn: '1.250 ₺' veya '$1,250')
  */
 export function formatMoney(amount, currencyCode = getDefaultCurrency(), isHidden = false) {
-  const resolvedCode = currencyCode || getDefaultCurrency();
+  const rawCode = String(currencyCode || '').trim().toUpperCase();
+  const resolvedCode = /^[A-Z]{2,5}$/.test(rawCode) ? rawCode : getDefaultCurrency();
   const fallbackSymbol = resolvedCode === 'USD' ? '$' : (resolvedCode === 'TRY' ? '₺' : resolvedCode);
-  const curr = SUPPORTED_CURRENCIES[resolvedCode] || { symbol: fallbackSymbol };
+  const curr = Object.hasOwn(SUPPORTED_CURRENCIES, resolvedCode)
+    ? SUPPORTED_CURRENCIES[resolvedCode]
+    : { symbol: fallbackSymbol };
   const symbol = curr.symbol || fallbackSymbol;
 
   if (isHidden) {
@@ -85,6 +132,46 @@ export function formatMoney(amount, currencyCode = getDefaultCurrency(), isHidde
   }).format(num);
 
   return `${formatted} ${symbol}`;
+}
+
+/**
+ * Birden fazla para birimini EUR karşılığına göre büyükten küçüğe sıralayıp formatlar.
+ *
+ * @param {Record<string, number>} totalsByCurrency
+ * @param {boolean} [isHidden=false]
+ * @returns {string}
+ */
+export function formatMultiCurrencyTotals(totalsByCurrency, isHidden = false) {
+  if (!totalsByCurrency || typeof totalsByCurrency !== 'object') {
+    return formatMoney(0, getDefaultCurrency(), isHidden);
+  }
+
+  const entries = Object.entries(totalsByCurrency)
+    .map(([currCode, rawVal]) => {
+      const cleaned = String(currCode || '').trim().toUpperCase();
+      const code = /^[A-Z]{2,5}$/.test(cleaned) ? cleaned : '';
+      const sum = typeof rawVal === 'number' ? rawVal : Number.parseFloat(rawVal);
+      return {
+        code,
+        sum,
+        eurValue: code && Number.isFinite(sum) && sum > 0 ? convertToEur(sum, code) : 0
+      };
+    })
+    .filter((entry) => entry.code && Number.isFinite(entry.sum) && entry.sum > 0);
+
+  if (entries.length === 0) {
+    return formatMoney(0, getDefaultCurrency(), isHidden);
+  }
+
+  entries.sort((a, b) => b.eurValue - a.eurValue);
+
+  if (entries.length === 1) {
+    return formatMoney(entries[0].sum, entries[0].code, isHidden);
+  }
+
+  return entries
+    .map((entry) => formatMoney(entry.sum, entry.code, isHidden))
+    .join(' + ');
 }
 
 /**
@@ -127,6 +214,7 @@ export function calculateBudgetStats(allVisits = {}) {
       color: EXPENSE_CATEGORIES[catId].color,
       total: 0,
       totalsByCurrency: {},
+      formattedTotal: formatMultiCurrencyTotals({}),
       count: 0,
       percentage: 0
     };
@@ -140,7 +228,7 @@ export function calculateBudgetStats(allVisits = {}) {
       if (data && typeof data === 'object') {
         records.push({
           id,
-          name: data.name || data.provinceName || data.title || (getLanguage() === 'tr' ? `İl ${id}` : `Province ${id}`),
+          name: data.name || data.provinceName || data.title || resolveTurkeyProvinceName(id),
           type: 'turkey',
           expenses: data.expenses
         });
@@ -153,7 +241,7 @@ export function calculateBudgetStats(allVisits = {}) {
       if (data && typeof data === 'object') {
         records.push({
           id,
-          name: data.name || data.countryName || data.title || id,
+          name: data.name || data.countryName || data.title || resolveWorldPlaceName(id),
           type: 'world',
           expenses: data.expenses
         });
@@ -214,9 +302,9 @@ export function calculateBudgetStats(allVisits = {}) {
 
       const currCode = (item.currency || defaultCurrency || getDefaultCurrency()).toUpperCase();
       const rawCat = (item.category || 'other').toLowerCase();
-      const catKey = EXPENSE_CATEGORIES[rawCat] ? rawCat : 'other';
+      const catKey = Object.hasOwn(EXPENSE_CATEGORIES, rawCat) ? rawCat : 'other';
 
-      const rate = CURRENCY_TO_EUR_RATE[currCode] || 1;
+      const rate = Object.hasOwn(CURRENCY_TO_EUR_RATE, currCode) ? CURRENCY_TO_EUR_RATE[currCode] : 1;
       const normalizedAmount = rawAmount * rate;
 
       placeHasValidExpense = true;
@@ -263,6 +351,11 @@ export function calculateBudgetStats(allVisits = {}) {
     byCategory[catId].percentage = grandNormalizedTotal > 0
       ? Math.round(((byCategory[catId].normalizedTotal || 0) / grandNormalizedTotal) * 100)
       : 0;
+    byCategory[catId].formattedTotal = formatMultiCurrencyTotals(byCategory[catId].totalsByCurrency);
+  });
+
+  Object.values(placeTotals).forEach((place) => {
+    place.formattedTotal = formatMultiCurrencyTotals(place.totalsByCurrency);
   });
 
   // En yüksek harcama yapılan ilk 3 yer (normalize edilmiş değere göre)
@@ -327,7 +420,7 @@ export function getCountryBreakdown(allVisits = {}) {
       if (!countryTotals[code]) {
         countryTotals[code] = {
           code,
-          name: data.name || data.countryName || code,
+          name: data.name || data.countryName || resolveWorldPlaceName(code),
           total: 0,
           normalizedTotal: 0,
           totalsByCurrency: {},
@@ -344,6 +437,7 @@ export function getCountryBreakdown(allVisits = {}) {
   const grandNorm = Object.values(countryTotals).reduce((sum, c) => sum + c.normalizedTotal, 0);
   Object.values(countryTotals).forEach(c => {
     c.percentage = grandNorm > 0 ? Math.round((c.normalizedTotal / grandNorm) * 100) : 0;
+    c.formattedTotal = formatMultiCurrencyTotals(c.totalsByCurrency);
   });
 
   return Object.values(countryTotals).sort((a, b) => b.normalizedTotal - a.normalizedTotal);

@@ -1,0 +1,2171 @@
+{
+  "ID": {
+    "plug": "Type C / F",
+    "cur": "IDR (Rp)",
+    "em": "112 / 110",
+    "foodsTr": ["Nasi Goreng", "Satay Tavuk Şiş", "Rendang"],
+    "foodsEn": ["Nasi Goreng", "Chicken Satay", "Beef Rendang"],
+    "spotsTr": ["Bali Tapınakları & Pirinç Tarlaları", "Borobudur Budist Tapınağı", "Komodo Adası"],
+    "spotsEn": ["Bali Temples & Rice Terraces", "Borobudur Temple", "Komodo Island"]
+  },
+  "MY": {
+    "plug": "Type G",
+    "cur": "MYR (RM)",
+    "em": "999",
+    "foodsTr": ["Nasi Lemak", "Roti Canai", "Laksa"],
+    "foodsEn": ["Nasi Lemak", "Roti Canai", "Laksa"],
+    "spotsTr": ["Petronas İkiz Kuleleri (Kuala Lumpur)", "Batu Mağaraları", "Penang Sokak Sanatı"],
+    "spotsEn": ["Petronas Twin Towers (Kuala Lumpur)", "Batu Caves", "Penang Street Art"]
+  },
+  "CL": {
+    "plug": "Type C / L",
+    "cur": "CLP ($)",
+    "em": "133 / 131",
+    "foodsTr": ["Empanada de Pino", "Pastel de Choclo", "Curanto"],
+    "foodsEn": ["Empanada de Pino", "Pastel de Choclo", "Curanto"],
+    "spotsTr": ["Torres del Paine Milli Parkı", "Atacama Çölü & Ay Vadisi", "Valparaíso Renkli Tepeleri"],
+    "spotsEn": ["Torres del Paine National Park", "Atacama Desert & Moon Valley", "Valparaíso Hills"]
+  },
+  "BO": {
+    "plug": "Type A / C",
+    "cur": "BOB (Bs)",
+    "em": "110 / 911",
+    "foodsTr": ["Salteñas", "Silpancho", "Api con Pastel"],
+    "foodsEn": ["Salteñas", "Silpancho", "Api con Pastel"],
+    "spotsTr": ["Salar de Uyuni Tuz Çölü", "Titicaca Gölü & Güneş Adası", "La Paz Ölüm Yolu & Teleferik"],
+    "spotsEn": ["Salar de Uyuni Salt Flats", "Lake Titicaca & Isla del Sol", "La Paz Cable Cars & Valley of the Moon"]
+  },
+  "PE": {
+    "plug": "Type A / B / C",
+    "cur": "PEN (S/)",
+    "em": "105 / 116",
+    "foodsTr": ["Ceviche", "Lomo Saltado", "Causa Rellena"],
+    "foodsEn": ["Ceviche", "Lomo Saltado", "Causa Rellena"],
+    "spotsTr": ["Machu Picchu Antik Kenti", "Gökkuşağı Dağı (Vinicunca)", "Lima Tarihi Merkezi & Miraflores"],
+    "spotsEn": ["Machu Picchu", "Rainbow Mountain (Vinicunca)", "Historic Center of Lima & Miraflores"]
+  },
+  "AR": {
+    "plug": "Type C / I",
+    "cur": "ARS ($)",
+    "em": "911 / 107",
+    "foodsTr": ["Asado Arjantin Eti", "Empanadas", "Dulce de Leche & Alfajores"],
+    "foodsEn": ["Argentine Asado", "Empanadas", "Dulce de Leche & Alfajores"],
+    "spotsTr": ["Perito Moreno Buzulu (Patagonya)", "Buenos Aires La Boca & Tango", "Iguazú Şelaleleri"],
+    "spotsEn": ["Perito Moreno Glacier (Patagonia)", "La Boca & Tango (Buenos Aires)", "Iguazú Falls"]
+  },
+  "CY": {
+    "plug": "Type G",
+    "cur": "EUR (€)",
+    "em": "112 / 199",
+    "foodsTr": ["Hellim Peyniri", "Şeftali Kebabı", "Kleftiko"],
+    "foodsEn": ["Halloumi Cheese", "Sheftalia", "Kleftiko"],
+    "spotsTr": ["Baf Arkeoloji Parkı", "Lefkoşa Eski Şehir", "Greko Burnu & Aya Napa"],
+    "spotsEn": ["Paphos Archaeological Park", "Nicosia Old Town", "Cape Greco & Ayia Napa"]
+  },
+  "IN": {
+    "plug": "Type C / D / M",
+    "cur": "INR (₹)",
+    "em": "112",
+    "foodsTr": ["Butter Chicken & Naan", "Biryani", "Samosa & Masala Chai"],
+    "foodsEn": ["Butter Chicken & Naan", "Biryani", "Samosa & Masala Chai"],
+    "spotsTr": ["Tac Mahal (Agra)", "Varanasi Ganj Nehri Kıyıları", "Amber Kalesi (Jaipur)"],
+    "spotsEn": ["Taj Mahal (Agra)", "Varanasi Ghats (Ganges River)", "Amber Fort (Jaipur)"]
+  },
+  "CN": {
+    "plug": "Type A / C / I",
+    "cur": "CNY (¥)",
+    "em": "110 / 120",
+    "foodsTr": ["Pekin Ördeği", "Dim Sum Mantıları", "Kung Pao Tavuk & Hot Pot"],
+    "foodsEn": ["Peking Duck", "Dim Sum Dumplings", "Kung Pao Chicken & Hot Pot"],
+    "spotsTr": ["Çin Seddi (Badaling/Mutianyu)", "Yasak Şehir (Pekin)", "Toprak Askerler (Xi'an)"],
+    "spotsEn": ["Great Wall of China", "Forbidden City (Beijing)", "Terracotta Army (Xi'an)"]
+  },
+  "IL": {
+    "plug": "Type C / H / M",
+    "cur": "ILS (₪)",
+    "em": "100 / 101 / 102",
+    "foodsTr": ["Şakşuka", "Falafel & Humus", "Sabih"],
+    "foodsEn": ["Shakshuka", "Falafel & Hummus", "Sabich"],
+    "spotsTr": ["Kudüs Eski Şehir", "Masada Antik Kalesi", "Tel Aviv Yafa & Plajları"],
+    "spotsEn": ["Old City of Jerusalem", "Masada Fortress", "Jaffa & Tel Aviv Beaches"]
+  },
+  "PS": {
+    "plug": "Type C / H / M",
+    "cur": "ILS (₪) / JOD (د.أ)",
+    "em": "100 / 101 / 102",
+    "foodsTr": ["Maklube", "Künefe (Nablus)", "Msakhan"],
+    "foodsEn": ["Maqluba", "Nablus Knafeh", "Musakhan"],
+    "spotsTr": ["Mescid-i Aksa & Kubbetü's-Sahra", "Doğuş Kilisesi (Beytüllahim)", "El Halil Eski Şehri"],
+    "spotsEn": ["Al-Aqsa Compound & Dome of the Rock", "Church of the Nativity (Bethlehem)", "Old City of Hebron"]
+  },
+  "LB": {
+    "plug": "Type A / B / C / D / G",
+    "cur": "LBP (ل.ل)",
+    "em": "112 / 140",
+    "foodsTr": ["Kibbeh (İçli Köfte)", "Tabule", "Manakish"],
+    "foodsEn": ["Kibbeh", "Tabbouleh", "Manakish"],
+    "spotsTr": ["Baalbek Roma Tapınakları", "Jeita Mağarası", "Beyrut Güvercin Kayalıkları"],
+    "spotsEn": ["Baalbek Roman Ruins", "Jeita Grotto", "Pigeon Rocks (Raouché, Beirut)"]
+  },
+  "ET": {
+    "plug": "Type C / F",
+    "cur": "ETB (Br)",
+    "em": "911 / 991",
+    "foodsTr": ["Injera & Doro Wat", "Kitfo", "Etiyopya Kahvesi (Buna)"],
+    "foodsEn": ["Injera & Doro Wat", "Kitfo", "Ethiopian Coffee Ceremony"],
+    "spotsTr": ["Lalibela Kaya Kiliseleri", "Simien Dağları Milli Parkı", "Danakil Çöküntüsü"],
+    "spotsEn": ["Rock-Hewn Churches of Lalibela", "Simien Mountains National Park", "Danakil Depression"]
+  },
+  "SS": {
+    "plug": "Type C / D",
+    "cur": "SSP (£)",
+    "em": "999",
+    "foodsTr": ["Kisra & Ful", "Aseeda", "Tamia"],
+    "foodsEn": ["Kisra & Ful", "Aseeda", "Tamia"],
+    "spotsTr": ["Badingilo Milli Parkı", "Sudd Sulak Alanları", "Beyaz Nil Kıyısı (Juba)"],
+    "spotsEn": ["Badingilo National Park", "Sudd Wetlands", "White Nile Riverfront (Juba)"]
+  },
+  "SO": {
+    "plug": "Type C",
+    "cur": "SOS (Sh)",
+    "em": "888 / 999",
+    "foodsTr": ["Bariis Iskukaris", "Canjeero", "Sambuusa"],
+    "foodsEn": ["Bariis Iskukaris", "Canjeero", "Sambuusa"],
+    "spotsTr": ["Lido Plajı (Mogadişu)", "Fakr ad-Din Camii", "Eyl Tarihi Kıyıları"],
+    "spotsEn": ["Lido Beach (Mogadishu)", "Fakr ad-Din Mosque", "Historic Coast of Eyl"]
+  },
+  "KE": {
+    "plug": "Type G",
+    "cur": "KES (KSh)",
+    "em": "999 / 112",
+    "foodsTr": ["Nyama Choma", "Ugali & Sukuma Wiki", "Pilau & Mandazi"],
+    "foodsEn": ["Nyama Choma", "Ugali & Sukuma Wiki", "Kenyan Pilau & Mandazi"],
+    "spotsTr": ["Masai Mara Ulusal Koruma Alanı", "Amboseli Milli Parkı & Kilimanjaro", "Lamu Eski Şehri & Diani Plajı"],
+    "spotsEn": ["Maasai Mara National Reserve", "Amboseli National Park", "Lamu Old Town & Diani Beach"]
+  },
+  "MW": {
+    "plug": "Type G",
+    "cur": "MWK (MK)",
+    "em": "997 / 998 / 999",
+    "foodsTr": ["Nsima & Chambo Balığı", "Kondowole", "Mandasi"],
+    "foodsEn": ["Nsima & Chambo Fish", "Kondowole", "Mandasi"],
+    "spotsTr": ["Malavi Gölü Milli Parkı", "Mulanje Dağı", "Liwonde Milli Parkı"],
+    "spotsEn": ["Lake Malawi National Park", "Mount Mulanje", "Liwonde National Park"]
+  },
+  "TZ": {
+    "plug": "Type D / G",
+    "cur": "TZS (TSh)",
+    "em": "112 / 114",
+    "foodsTr": ["Ugali & Nyama Choma", "Zanzibar Pilavı", "Chipsi Mayai"],
+    "foodsEn": ["Ugali & Nyama Choma", "Zanzibar Pilau", "Chipsi Mayai"],
+    "spotsTr": ["Serengeti Milli Parkı", "Kilimanjaro Dağı", "Zanzibar Taş Şehir (Stone Town)"],
+    "spotsEn": ["Serengeti National Park", "Mount Kilimanjaro", "Stone Town (Zanzibar)"]
+  },
+  "SY": {
+    "plug": "Type C / E / L",
+    "cur": "SYP (£S)",
+    "em": "112 / 110",
+    "foodsTr": ["Kibbeh", "Fattoush", "Şam Baklavası & Knafeh"],
+    "foodsEn": ["Kibbeh", "Fattoush", "Damascus Baklava & Knafeh"],
+    "spotsTr": ["Emevi Camii (Şam)", "Halep Kalesi", "Palmira Antik Kenti"],
+    "spotsEn": ["Umayyad Mosque (Damascus)", "Citadel of Aleppo", "Ancient Ruins of Palmyra"]
+  },
+  "XS": {
+    "plug": "Type C / G",
+    "cur": "SLS (Sl.Sh.)",
+    "em": "999",
+    "foodsTr": ["Hilib Ari (Kuzu Eti)", "Canjeero", "Soor"],
+    "foodsEn": ["Hilib Ari (Roast Goat/Lamb)", "Canjeero", "Soor"],
+    "spotsTr": ["Laas Geel Kaya Resimleri", "Berbera Sahili & Osmanlı Camii", "Hargeysa Deve Pazarı"],
+    "spotsEn": ["Laas Geel Cave Paintings", "Berbera Coast & Ottoman Mosque", "Hargeisa Camel Market"]
+  },
+  "FR": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Taze Kruvasan", "Baguette", "Crème Brûlée"],
+    "foodsEn": ["Fresh Croissant", "French Baguette", "Crème Brûlée"],
+    "spotsTr": ["Eyfel Kulesi (Paris)", "Louvre Müzesi", "Mont Saint-Michel"],
+    "spotsEn": ["Eiffel Tower (Paris)", "Louvre Museum", "Mont Saint-Michel"]
+  },
+  "SR": {
+    "plug": "Type C / F",
+    "cur": "SRD ($)",
+    "em": "115",
+    "foodsTr": ["Pom", "Roti", "Moksi Alesi"],
+    "foodsEn": ["Pom", "Surinamese Roti", "Moksi Alesi"],
+    "spotsTr": ["Paramaribo Tarihi İç Şehri", "Brownsberg Doğa Parkı", "Orta Surinam Doğa Koruma Alanı"],
+    "spotsEn": ["Historic Inner City of Paramaribo", "Brownsberg Nature Park", "Central Suriname Nature Reserve"]
+  },
+  "GY": {
+    "plug": "Type A / B / D / G",
+    "cur": "GYD ($)",
+    "em": "911 / 912",
+    "foodsTr": ["Pepperpot", "Cook-Up Rice", "Metemgee"],
+    "foodsEn": ["Guyanese Pepperpot", "Cook-Up Rice", "Metemgee"],
+    "spotsTr": ["Kaieteur Şelaleleri", "St. George Katedrali (Georgetown)", "Iwokrama Yağmur Ormanı"],
+    "spotsEn": ["Kaieteur Falls", "St. George's Cathedral (Georgetown)", "Iwokrama Rainforest"]
+  },
+  "KR": {
+    "plug": "Type C / F",
+    "cur": "KRW (₩)",
+    "em": "112 / 119",
+    "foodsTr": ["Kore Barbeküsü (Samgyeopsal)", "Kimchi", "Bibimbap & Tteokbokki"],
+    "foodsEn": ["Korean BBQ (Samgyeopsal)", "Kimchi", "Bibimbap & Tteokbokki"],
+    "spotsTr": ["Gyeongbokgung Sarayı (Seul)", "Bukchon Hanok Köyü", "Jeju Adası & Hallasan Dağı"],
+    "spotsEn": ["Gyeongbokgung Palace (Seoul)", "Bukchon Hanok Village", "Jeju Island & Hallasan"]
+  },
+  "KP": {
+    "plug": "Type A / C / F",
+    "cur": "KPW (₩)",
+    "em": "119",
+    "foodsTr": ["Pyongyang Naengmyeon", "Kimchi", "Injo-gogi-bap"],
+    "foodsEn": ["Pyongyang Naengmyeon", "Kimchi", "Injo-gogi-bap"],
+    "spotsTr": ["Kim Il-sung Meydanı (Pyongyang)", "Juche Kulesi", "Paektu Dağı"],
+    "spotsEn": ["Kim Il-sung Square (Pyongyang)", "Juche Tower", "Mount Paektu"]
+  },
+  "MA": {
+    "plug": "Type C / E",
+    "cur": "MAD (DH)",
+    "em": "190 / 15",
+    "foodsTr": ["Tajin Güveci", "Kuskus", "Nane Çayı & Pastilla"],
+    "foodsEn": ["Moroccan Tagine", "Couscous", "Mint Tea & Pastilla"],
+    "spotsTr": ["Marakeş Jemaa el-Fnaa Meydanı", "Şafşavan (Mavi Şehir)", "Fes Eski Şehir & Tabakhaneler"],
+    "spotsEn": ["Jemaa el-Fnaa (Marrakesh)", "Chefchaouen (Blue City)", "Fes Medina & Tanneries"]
+  },
+  "EH": {
+    "plug": "Type C / E",
+    "cur": "MAD (DH)",
+    "em": "190 / 15",
+    "foodsTr": ["Sahra Kuskusu", "Deve Eti Güveci", "Naneli Sahra Çayı"],
+    "foodsEn": ["Saharan Couscous", "Camel Stew", "Saharan Mint Tea"],
+    "spotsTr": ["Dakhla Lagünü", "Beyaz Kum Tepeleri (Dakhla)", "Laayoune Büyük Camii"],
+    "spotsEn": ["Dakhla Lagoon", "White Dune (Dakhla)", "Laayoune Grand Mosque"]
+  },
+  "CR": {
+    "plug": "Type A / B",
+    "cur": "CRC (₡)",
+    "em": "911",
+    "foodsTr": ["Gallo Pinto", "Casado", "Ceviche Tico"],
+    "foodsEn": ["Gallo Pinto", "Casado", "Costa Rican Ceviche"],
+    "spotsTr": ["Arenal Yanardağı Milli Parkı", "Monteverde Bulut Ormanı", "Manuel Antonio Milli Parkı"],
+    "spotsEn": ["Arenal Volcano National Park", "Monteverde Cloud Forest", "Manuel Antonio National Park"]
+  },
+  "NI": {
+    "plug": "Type A / B",
+    "cur": "NIO (C$)",
+    "em": "118 / 128",
+    "foodsTr": ["Gallo Pinto", "Nacatamal", "Vigorón"],
+    "foodsEn": ["Gallo Pinto", "Nacatamal", "Vigorón"],
+    "spotsTr": ["Granada Kolonyal Şehri", "Ometepe Adası & Yanardağlar", "Masaya Yanardağı Milli Parkı"],
+    "spotsEn": ["Colonial City of Granada", "Ometepe Island", "Masaya Volcano National Park"]
+  },
+  "CG": {
+    "plug": "Type C / E",
+    "cur": "XAF (FCFA)",
+    "em": "117 / 118",
+    "foodsTr": ["Poulet Moambé", "Saka-Saka", "Maboké"],
+    "foodsEn": ["Poulet Moambé", "Saka-Saka", "Maboké"],
+    "spotsTr": ["Odzala-Kokoua Milli Parkı", "Brazzaville Bazilikası", "Loufoulakari Şelaleleri"],
+    "spotsEn": ["Odzala-Kokoua National Park", "Basilique Sainte-Anne (Brazzaville)", "Loufoulakari Falls"]
+  },
+  "CD": {
+    "plug": "Type C / D / E",
+    "cur": "CDF (FC)",
+    "em": "112 / 118",
+    "foodsTr": ["Poulet à la Moambé", "Fufu & Pondu", "Liboke Balığı"],
+    "foodsEn": ["Poulet à la Moambé", "Fufu & Pondu", "Liboke Fish"],
+    "spotsTr": ["Virunga Milli Parkı", "Nyiragongo Yanardağı", "Kahuzi-Biega Milli Parkı"],
+    "spotsEn": ["Virunga National Park", "Mount Nyiragongo", "Kahuzi-Biega National Park"]
+  },
+  "BT": {
+    "plug": "Type C / D / G",
+    "cur": "BTN (Nu.)",
+    "em": "113 / 112",
+    "foodsTr": ["Ema Datshi", "Momos", "Phaksha Paa"],
+    "foodsEn": ["Ema Datshi", "Bhutanese Momos", "Phaksha Paa"],
+    "spotsTr": ["Kaplan Yuvası Manastırı (Paro Taktsang)", "Punakha Dzong", "Thimphu Buddha Dordenma"],
+    "spotsEn": ["Tiger's Nest Monastery (Paro Taktsang)", "Punakha Dzong", "Buddha Dordenma (Thimphu)"]
+  },
+  "UA": {
+    "plug": "Type C / F",
+    "cur": "UAH (₴)",
+    "em": "112",
+    "foodsTr": ["Borş Çorbası & Pampuşka", "Vareniki Mantısı", "Kiev Tavuğu"],
+    "foodsEn": ["Borscht & Pampushky", "Varenyky Dumplings", "Chicken Kiev"],
+    "spotsTr": ["Kiev Peçersk Lavra", "Lviv Tarihi Şehir Meydanı", "Azize Sofya Katedrali"],
+    "spotsEn": ["Kyiv Pechersk Lavra", "Lviv Rynok Square", "Saint Sophia Cathedral"]
+  },
+  "BY": {
+    "plug": "Type C / F",
+    "cur": "BYN (Br)",
+    "em": "101 / 102 / 103",
+    "foodsTr": ["Draniki (Patates Krep)", "Machanka", "Kolduny"],
+    "foodsEn": ["Draniki (Potato Pancakes)", "Machanka", "Kolduny"],
+    "spotsTr": ["Mir Kalesi", "Nesvizh Sarayı", "Belovezhskaya Pushcha Ormanı"],
+    "spotsEn": ["Mir Castle", "Nesvizh Castle", "Belovezhskaya Pushcha Forest"]
+  },
+  "NA": {
+    "plug": "Type D / M",
+    "cur": "NAD (N$)",
+    "em": "10111",
+    "foodsTr": ["Kapana Izgara Eti", "Potjiekos", "Oshifima"],
+    "foodsEn": ["Kapana Grilled Beef", "Potjiekos", "Oshifima"],
+    "spotsTr": ["Sossusvlei & Deadvlei Kumulları", "Etosha Milli Parkı", "İskelet Sahili (Skeleton Coast)"],
+    "spotsEn": ["Sossusvlei & Deadvlei Dunes", "Etosha National Park", "Skeleton Coast"]
+  },
+  "ZA": {
+    "plug": "Type C / D / M / N",
+    "cur": "ZAR (R)",
+    "em": "10111 / 112",
+    "foodsTr": ["Biltong", "Bobotie", "Boerewors & Malva Puding"],
+    "foodsEn": ["Biltong", "Bobotie", "Boerewors & Malva Pudding"],
+    "spotsTr": ["Masa Dağı (Cape Town)", "Kruger Milli Parkı Safari", "Ümit Burnu"],
+    "spotsEn": ["Table Mountain (Cape Town)", "Kruger National Park", "Cape of Good Hope"]
+  },
+  "MF": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Accras de Morue", "Colombo Tavuğu", "Guavaberry Likörü"],
+    "foodsEn": ["Accras de Morue (Cod Fritters)", "Chicken Colombo", "Guavaberry Liqueur"],
+    "spotsTr": ["Orient Bay Plajı", "Fort Louis (Marigot)", "Pic Paradis Seyir Tepesi"],
+    "spotsEn": ["Orient Bay Beach", "Fort Louis (Marigot)", "Pic Paradis Viewpoint"]
+  },
+  "SX": {
+    "plug": "Type A / B",
+    "cur": "XCG (Cg)",
+    "em": "911",
+    "foodsTr": ["Johnny Cakes", "Conch & Dumplings", "Guavaberry Tartı"],
+    "foodsEn": ["Johnny Cakes", "Conch & Dumplings", "Guavaberry Tart"],
+    "spotsTr": ["Maho Plajı (Uçak İnişleri)", "Philipsburg Tahta Kaldırımı", "Fort Amsterdam"],
+    "spotsEn": ["Maho Beach", "Philipsburg Boardwalk", "Fort Amsterdam"]
+  },
+  "OM": {
+    "plug": "Type G",
+    "cur": "OMR (ر.ع.)",
+    "em": "9999",
+    "foodsTr": ["Shuwa (Toprak Altı Kuzu)", "Majboos", "Umman Helvası & Kahwa"],
+    "foodsEn": ["Shuwa (Slow-Cooked Lamb)", "Omani Majboos", "Omani Halwa & Kahwa"],
+    "spotsTr": ["Sultan Kabus Ulu Camii (Maskat)", "Wadi Shab Kanyonu", "Wahiba Kumları Çölü"],
+    "spotsEn": ["Sultan Qaboos Grand Mosque (Muscat)", "Wadi Shab Canyon", "Wahiba Sands Desert"]
+  },
+  "UZ": {
+    "plug": "Type C / F",
+    "cur": "UZS (so'm)",
+    "em": "112 / 102",
+    "foodsTr": ["Özbek Pilavı (Plov)", "Somsa (Tandır Böreği)", "Şaşlık & Lagman"],
+    "foodsEn": ["Uzbek Plov", "Somsa", "Shashlik & Lagman"],
+    "spotsTr": ["Registan Meydanı (Semerkant)", "Buhara Ark Kalesi", "Hiva İçan Kale"],
+    "spotsEn": ["Registan Square (Samarkand)", "Ark of Bukhara", "Itchan Kala (Khiva)"]
+  },
+  "KZ": {
+    "plug": "Type C / F",
+    "cur": "KZT (₸)",
+    "em": "112",
+    "foodsTr": ["Beşparmak", "Kazy", "Baursak & Kımız"],
+    "foodsEn": ["Beshbarmak", "Kazy", "Baursak & Kumis"],
+    "spotsTr": ["Almatı Çimbulak Kayak Merkezi", "Baiterek Kulesi (Astana)", "Kaindy Gölü & Çarın Kanyonu"],
+    "spotsEn": ["Shymbulak Ski Resort (Almaty)", "Baiterek Tower (Astana)", "Kaindy Lake & Charyn Canyon"]
+  },
+  "TJ": {
+    "plug": "Type C / F",
+    "cur": "TJS (ЅМ)",
+    "em": "112",
+    "foodsTr": ["Qurutob", "Osh Palav", "Mantu"],
+    "foodsEn": ["Qurutob", "Osh Palav", "Tajik Mantu"],
+    "spotsTr": ["Pamir Otoyolu", "İskender Gölü (Iskanderkul)", "Rudaki Parkı (Duşanbe)"],
+    "spotsEn": ["Pamir Highway", "Iskanderkul Lake", "Rudaki Park (Dushanbe)"]
+  },
+  "LT": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Cepelinai", "Šaltibarščiai (Soğuk Pancar Çorbası)", "Šakotis Keki"],
+    "foodsEn": ["Cepelinai", "Šaltibarščiai (Cold Beet Soup)", "Šakotis Tree Cake"],
+    "spotsTr": ["Trakai Ada Kalesi", "Vilnius Gediminas Kulesi", "Haçlar Tepesi (Šiauliai)"],
+    "spotsEn": ["Trakai Island Castle", "Gediminas' Tower (Vilnius)", "Hill of Crosses (Šiauliai)"]
+  },
+  "BR": {
+    "plug": "Type C / N",
+    "cur": "BRL (R$)",
+    "em": "190 / 192",
+    "foodsTr": ["Feijoada", "Pão de Queijo", "Açaí Kasesi & Churrasco"],
+    "foodsEn": ["Feijoada", "Pão de Queijo", "Açaí Bowl & Churrasco"],
+    "spotsTr": ["Kurtarıcı İsa Heykeli & Copacabana (Rio)", "Iguazú Şelaleleri", "Amazon Yağmur Ormanları"],
+    "spotsEn": ["Christ the Redeemer & Copacabana (Rio)", "Iguazu Falls", "Amazon Rainforest"]
+  },
+  "UY": {
+    "plug": "Type C / F / I / L",
+    "cur": "UYU ($U)",
+    "em": "911",
+    "foodsTr": ["Chivito Sandviç", "Asado Izgara", "Dulce de Leche & Mate"],
+    "foodsEn": ["Chivito Sandwich", "Uruguayan Asado", "Dulce de Leche & Mate"],
+    "spotsTr": ["Colonia del Sacramento Eski Şehir", "Punta del Este & La Mano Heykeli", "Montevideo Rambla Sahili"],
+    "spotsEn": ["Colonia del Sacramento Historic Quarter", "La Mano (Punta del Este)", "Rambla of Montevideo"]
+  },
+  "MN": {
+    "plug": "Type C / E",
+    "cur": "MNT (₮)",
+    "em": "102 / 103 / 105",
+    "foodsTr": ["Buuz (Buhar Mantısı)", "Khuushuur", "Airag (Kımız)"],
+    "foodsEn": ["Buuz (Steamed Dumplings)", "Khuushuur", "Airag (Fermented Mare's Milk)"],
+    "spotsTr": ["Gorkhi-Terelj Milli Parkı", "Gobi Çölü & Alevli Kayalar", "Cengiz Han Atlı Heykeli"],
+    "spotsEn": ["Gorkhi-Terelj National Park", "Gobi Desert & Flaming Cliffs", "Genghis Khan Equestrian Statue"]
+  },
+  "RU": {
+    "plug": "Type C / F",
+    "cur": "RUB (₽)",
+    "em": "112",
+    "foodsTr": ["Borş Çorbası", "Pelmeni Mantısı", "Blini Krep & Havyar"],
+    "foodsEn": ["Borscht Soup", "Pelmeni Dumplings", "Blini & Caviar"],
+    "spotsTr": ["Kızıl Meydan & Aziz Vasil Katedrali (Moskova)", "Ermitaj Müzesi (St. Petersburg)", "Kremlin Sarayı"],
+    "spotsEn": ["Red Square & St. Basil's Cathedral (Moscow)", "State Hermitage Museum (St. Petersburg)", "Moscow Kremlin"]
+  },
+  "CZ": {
+    "plug": "Type C / E",
+    "cur": "CZK (Kč)",
+    "em": "112",
+    "foodsTr": ["Trdelník", "Svíčková", "Çek Gulaşı"],
+    "foodsEn": ["Trdelník", "Svíčková", "Czech Goulash"],
+    "spotsTr": ["Karl Köprüsü (Prag)", "Prag Astronomik Saat", "Český Krumlov Kalesi"],
+    "spotsEn": ["Charles Bridge (Prague)", "Prague Astronomical Clock", "Český Krumlov Castle"]
+  },
+  "DE": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Currywurst", "Pretzel (Brezeln)", "Schnitzel"],
+    "foodsEn": ["Currywurst", "German Pretzel", "Schnitzel"],
+    "spotsTr": ["Brandenburg Kapısı (Berlin)", "Neuschwanstein Şatosu", "Köln Katedrali"],
+    "spotsEn": ["Brandenburg Gate (Berlin)", "Neuschwanstein Castle", "Cologne Cathedral"]
+  },
+  "EE": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Verivorst (Geleneksel Sosis)", "Kiluvõileib", "Kohuke Tatlısı"],
+    "foodsEn": ["Verivorst", "Kiluvõileib (Sprat Sandwich)", "Kohuke Curd Snack"],
+    "spotsTr": ["Tallinn Orta Çağ Eski Şehri", "Toompea Kalesi", "Kadriorg Sarayı ve Parkı"],
+    "spotsEn": ["Tallinn Old Town", "Toompea Castle", "Kadriorg Palace & Park"]
+  },
+  "LV": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Griķi (Karabuğday)", "Karbonāde", "Rupjmaize (Çavdar Ekmeği)"],
+    "foodsEn": ["Grey Peas with Bacon", "Karbonāde", "Rupjmaize (Dark Rye Bread)"],
+    "spotsTr": ["Riga Eski Şehir & Art Nouveau Mahallesi", "Rundāle Sarayı", "Jūrmala Baltık Plajları"],
+    "spotsEn": ["Riga Old Town & Art Nouveau District", "Rundāle Palace", "Jūrmala Baltic Beaches"]
+  },
+  "NO": {
+    "plug": "Type C / F",
+    "cur": "NOK (kr)",
+    "em": "112",
+    "foodsTr": ["Somon Füme", "Brunost (Kahverengi Peynir)", "Kjøttkaker"],
+    "foodsEn": ["Smoked Salmon", "Brunost (Brown Cheese)", "Kjøttkaker"],
+    "spotsTr": ["Geiranger Fiyordu", "Preikestolen Kayası", "Lofoten Adaları & Kuzey Işıkları"],
+    "spotsEn": ["Geirangerfjord", "Preikestolen (Pulpit Rock)", "Lofoten Islands & Northern Lights"]
+  },
+  "SE": {
+    "plug": "Type C / F",
+    "cur": "SEK (kr)",
+    "em": "112",
+    "foodsTr": ["İsveç Köftesi (Köttbullar)", "Kanelbulle (Tarçınlı Çörek)", "Somon Gravlax"],
+    "foodsEn": ["Swedish Meatballs (Köttbullar)", "Kanelbulle (Cinnamon Bun)", "Gravlax Salmon"],
+    "spotsTr": ["Gamla Stan (Stockholm)", "Vasa Müzesi", "Buz Oteli (Jukkasjärvi)"],
+    "spotsEn": ["Gamla Stan (Stockholm)", "Vasa Museum", "Icehotel (Jukkasjärvi)"]
+  },
+  "FI": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Karjalanpiirakka", "Lohikeitto (Somon Çorbası)", "Geyik Eti Yahnisi"],
+    "foodsEn": ["Karelian Pie (Karjalanpiirakka)", "Lohikeitto (Salmon Soup)", "Sautéed Reindeer"],
+    "spotsTr": ["Rovaniemi (Noel Baba Köyü)", "Suomenlinna Deniz Kalesi", "Lapland Kuzey Işıkları"],
+    "spotsEn": ["Santa Claus Village (Rovaniemi)", "Suomenlinna Sea Fortress", "Lapland Northern Lights"]
+  },
+  "VN": {
+    "plug": "Type A / C",
+    "cur": "VND (₫)",
+    "em": "113 / 115",
+    "foodsTr": ["Phở Çorbası", "Bánh Mì Sandviç", "Vietnam Yumurtalı Kahvesi"],
+    "foodsEn": ["Phở Noodle Soup", "Bánh Mì Sandwich", "Vietnamese Egg Coffee"],
+    "spotsTr": ["Ha Long Körfezi", "Hoi An Eski Şehir", "Hanoi Tren Sokağı & Eski Şehir"],
+    "spotsEn": ["Hạ Long Bay", "Hội An Ancient Town", "Hanoi Old Quarter & Train Street"]
+  },
+  "KH": {
+    "plug": "Type A / C / G",
+    "cur": "KHR (៛) / USD ($)",
+    "em": "117 / 119",
+    "foodsTr": ["Fish Amok", "Lok Lak", "Bai Sach Chrouk"],
+    "foodsEn": ["Fish Amok", "Beef Lok Lak", "Bai Sach Chrouk"],
+    "spotsTr": ["Angkor Wat Tapınağı (Siem Reap)", "Bayon Tapınağı", "Phnom Penh Kraliyet Sarayı"],
+    "spotsEn": ["Angkor Wat (Siem Reap)", "Bayon Temple", "Royal Palace (Phnom Penh)"]
+  },
+  "LU": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Judd mat Gaardebounen", "Bouneschlupp", "Gromperekichelcher"],
+    "foodsEn": ["Judd mat Gaardebounen", "Bouneschlupp", "Gromperekichelcher"],
+    "spotsTr": ["Bock Casemates & Eski Şehir", "Vianden Şatosu", "Mullerthal Vadisi"],
+    "spotsEn": ["Bock Casemates & Old Quarter", "Vianden Castle", "Mullerthal Trail"]
+  },
+  "AE": {
+    "plug": "Type G",
+    "cur": "AED (د.إ)",
+    "em": "999 / 998",
+    "foodsTr": ["Shawarma", "Humus & Falafel", "Al Harees"],
+    "foodsEn": ["Shawarma", "Hummus & Falafel", "Al Harees"],
+    "spotsTr": ["Burj Khalifa (Dubai)", "Şeyh Zayed Ulu Camii (Abu Dabi)", "Dubai Çöl Safarisi"],
+    "spotsEn": ["Burj Khalifa (Dubai)", "Sheikh Zayed Grand Mosque (Abu Dhabi)", "Dubai Desert Safari"]
+  },
+  "BE": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Belçika Çikolatası", "Belgian Waffle", "Moules-Frites"],
+    "foodsEn": ["Belgian Chocolate", "Belgian Waffle", "Moules-Frites"],
+    "spotsTr": ["Grand Place Meydanı (Brüksel)", "Brugge Orta Çağ Kanalları", "Atomium Anıtı"],
+    "spotsEn": ["Grand Place (Brussels)", "Bruges Medieval Canals", "Atomium"]
+  },
+  "GE": {
+    "plug": "Type C / F",
+    "cur": "GEL (₾)",
+    "em": "112",
+    "foodsTr": ["Haçapuri", "Hinkal", "Suluguni Peyniri"],
+    "foodsEn": ["Khachapuri", "Khinkali", "Sulguni Cheese"],
+    "spotsTr": ["Tiflis Eski Şehir & Narikala", "Batum Bulvarı", "Kazbegi Dağı & Gergeti"],
+    "spotsEn": ["Tbilisi Old Town & Narikala", "Batumi Boulevard", "Mount Kazbek & Gergeti"]
+  },
+  "MK": {
+    "plug": "Type C / F",
+    "cur": "MKD (ден)",
+    "em": "112",
+    "foodsTr": ["Tavče Gravče", "Pastrmajlija", "Ajvar"],
+    "foodsEn": ["Tavče Gravče", "Pastrmajlija", "Ajvar"],
+    "spotsTr": ["Ohrid Gölü & Aziz Yuhanna", "Üsküp Taş Köprü", "Matka Kanyonu"],
+    "spotsEn": ["Lake Ohrid & St. John at Kaneo", "Stone Bridge (Skopje)", "Matka Canyon"]
+  },
+  "AL": {
+    "plug": "Type C / F",
+    "cur": "ALL (L)",
+    "em": "112",
+    "foodsTr": ["Tavë Kosi", "Byrek", "Fërgesë"],
+    "foodsEn": ["Tavë Kosi", "Byrek", "Fërgesë"],
+    "spotsTr": ["Berat (Bin Pencereli Şehir)", "Ksamil Plajları", "Tiran İskender Bey Meydanı"],
+    "spotsEn": ["Berat Old Town", "Ksamil Beaches", "Skanderbeg Square (Tirana)"]
+  },
+  "AZ": {
+    "plug": "Type C / F",
+    "cur": "AZN (₼)",
+    "em": "112",
+    "foodsTr": ["Şah Pilavı", "Piti", "Kutab"],
+    "foodsEn": ["Shah Plov", "Piti Stew", "Qutab"],
+    "spotsTr": ["Ateş Kuleleri (Bakü)", "İçerişehir", "Gobustan Kaya Sanatı"],
+    "spotsEn": ["Flame Towers (Baku)", "Icherisheher Old City", "Gobustan Rock Art"]
+  },
+  "XK": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Flija", "Sujuk", "Tavë Peje"],
+    "foodsEn": ["Flija", "Kosovan Sujuk", "Tavë Peje"],
+    "spotsTr": ["Prizren Kalesi & Taş Köprü", "Priştine Newborn Anıtı", "Rugova Kanyonu"],
+    "spotsEn": ["Prizren Fortress & Stone Bridge", "Newborn Monument (Pristina)", "Rugova Canyon"]
+  },
+  "TR": {
+    "plug": "Type C / F",
+    "cur": "TRY (₺)",
+    "em": "112",
+    "foodsTr": ["Adana Kebap", "Baklava", "Kayseri Mantısı"],
+    "foodsEn": ["Adana Kebab", "Baklava", "Turkish Dumplings (Manti)"],
+    "spotsTr": ["Kapadokya Peri Bacaları", "Efes Antik Kenti", "Ayasofya & Sultanahmet"],
+    "spotsEn": ["Cappadocia Fairy Chimneys", "Ancient City of Ephesus", "Hagia Sophia & Sultanahmet"]
+  },
+  "ES": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Paella Valenciana", "Tapas & Jamón", "Churros con Chocolate"],
+    "foodsEn": ["Paella Valenciana", "Tapas & Jamón", "Churros con Chocolate"],
+    "spotsTr": ["Sagrada Família (Barselona)", "Elhamra Sarayı (Granada)", "Prado Müzesi (Madrid)"],
+    "spotsEn": ["Sagrada Família (Barcelona)", "Alhambra Palace (Granada)", "Prado Museum (Madrid)"]
+  },
+  "LA": {
+    "plug": "Type A / B / C / E / F",
+    "cur": "LAK (₭)",
+    "em": "1191 / 1195",
+    "foodsTr": ["Larb (Laap)", "Yapışkan Pirinç (Khao Niao)", "Tam Mak Hoong"],
+    "foodsEn": ["Laap (Larb)", "Sticky Rice (Khao Niao)", "Tam Mak Hoong"],
+    "spotsTr": ["Kuang Si Şelaleleri (Luang Prabang)", "Pha That Luang (Vientiane)", "Vang Vieng Karst Tepeleri"],
+    "spotsEn": ["Kuang Si Falls (Luang Prabang)", "Pha That Luang (Vientiane)", "Vang Vieng Karst Peaks"]
+  },
+  "KG": {
+    "plug": "Type C / F",
+    "cur": "KGS (с)",
+    "em": "112",
+    "foodsTr": ["Beşbarmak", "Kımız & Kurut", "Lagman & Mantı"],
+    "foodsEn": ["Beshbarmak", "Kumis & Kurut", "Lagman & Manti"],
+    "spotsTr": ["Issık Göl", "Ala Arça Milli Parkı", "Süleyman Dağı (Oş)"],
+    "spotsEn": ["Issyk-Kul Lake", "Ala-Archa National Park", "Sulaiman-Too Mountain (Osh)"]
+  },
+  "AM": {
+    "plug": "Type C / F",
+    "cur": "AMD (֏)",
+    "em": "112 / 911",
+    "foodsTr": ["Khorovats", "Dolma & Lavaş", "Gata"],
+    "foodsEn": ["Khorovats", "Tolma & Lavash", "Gata Pastry"],
+    "spotsTr": ["Kaskad Merdivenleri (Erivan)", "Garni Tapınağı & Geghard", "Sevan Gölü"],
+    "spotsEn": ["Cascade Complex (Yerevan)", "Garni Temple & Geghard Monastery", "Lake Sevan"]
+  },
+  "DK": {
+    "plug": "Type C / E / F / K",
+    "cur": "DKK (kr)",
+    "em": "112",
+    "foodsTr": ["Smørrebrød", "Wienerbrød", "Frikadeller (Danimarka Köftesi)"],
+    "foodsEn": ["Smørrebrød", "Danish Pastry (Wienerbrød)", "Frikadeller"],
+    "spotsTr": ["Nyhavn Renkli Evleri (Kopenhag)", "Tivoli Bahçeleri", "Küçük Deniz Kızı Heykeli"],
+    "spotsEn": ["Nyhavn Waterfront (Copenhagen)", "Tivoli Gardens", "The Little Mermaid Statue"]
+  },
+  "LY": {
+    "plug": "Type C / D / L",
+    "cur": "LYD (ل.د)",
+    "em": "1515 / 193",
+    "foodsTr": ["Bazin", "Libya Kuskusu", "Shakshuka"],
+    "foodsEn": ["Bazin", "Libyan Couscous", "Shakshuka"],
+    "spotsTr": ["Leptis Magna Antik Kenti", "Ghadames Eski Şehri", "Trablus Kızıl Kalesi"],
+    "spotsEn": ["Leptis Magna Ruins", "Old Town of Ghadamès", "Red Castle (Tripoli)"]
+  },
+  "TN": {
+    "plug": "Type C / E",
+    "cur": "TND (DT)",
+    "em": "197 / 198",
+    "foodsTr": ["Tunus Kuskusu", "Brik (Yumurtalı Börek)", "Lablabi Çorbası & Harissa"],
+    "foodsEn": ["Tunisian Couscous", "Brik Pastry", "Lablabi & Harissa"],
+    "spotsTr": ["Sidi Bou Said Mavi-Beyaz Köyü", "Kartaca Antik Kenti", "El Cem Roma Amfitiyatrosu"],
+    "spotsEn": ["Sidi Bou Said", "Archaeological Site of Carthage", "Amphitheatre of El Jem"]
+  },
+  "RO": {
+    "plug": "Type C / F",
+    "cur": "RON (lei)",
+    "em": "112",
+    "foodsTr": ["Sarmale (Lahana Sarması)", "Mămăligă", "Mici Köftesi & Papanași"],
+    "foodsEn": ["Sarmale", "Mămăligă", "Mititei (Mici) & Papanași"],
+    "spotsTr": ["Bran Kalesi (Drakula Şatosu)", "Peleș Kalesi (Sinaia)", "Parlamento Sarayı (Bükreş)"],
+    "spotsEn": ["Bran Castle", "Peleș Castle (Sinaia)", "Palace of the Parliament (Bucharest)"]
+  },
+  "HU": {
+    "plug": "Type C / F",
+    "cur": "HUF (Ft)",
+    "em": "112",
+    "foodsTr": ["Gulaş Çorbası", "Lángos", "Kürtőskalács"],
+    "foodsEn": ["Hungarian Goulash", "Lángos", "Chimney Cake (Kürtőskalács)"],
+    "spotsTr": ["Macar Parlamento Binası", "Balıkçılar Tabyası & Buda Kalesi", "Széchenyi Termal Hamamı"],
+    "spotsEn": ["Hungarian Parliament Building", "Fisherman's Bastion & Buda Castle", "Széchenyi Thermal Bath"]
+  },
+  "SK": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Bryndzové Halušky", "Kapustnica", "Skalický Trdelník"],
+    "foodsEn": ["Bryndzové Halušky", "Kapustnica", "Skalický Trdelník"],
+    "spotsTr": ["Bratislava Kalesi & Eski Şehir", "Yüksek Tatralar Milli Parkı", "Spiš Kalesi"],
+    "spotsEn": ["Bratislava Castle & Old Town", "High Tatras National Park", "Spiš Castle"]
+  },
+  "PL": {
+    "plug": "Type C / E",
+    "cur": "PLN (zł)",
+    "em": "112",
+    "foodsTr": ["Pierogi (Polonya Mantısı)", "Bigos (Avcı Yahnisi)", "Żurek Çorbası"],
+    "foodsEn": ["Pierogi", "Bigos", "Żurek Sour Rye Soup"],
+    "spotsTr": ["Krakow Rynek Główny Meydanı", "Wawel Kalesi", "Varşova Eski Şehir"],
+    "spotsEn": ["Kraków Main Square (Rynek Główny)", "Wawel Royal Castle", "Warsaw Old Town"]
+  },
+  "IE": {
+    "plug": "Type G",
+    "cur": "EUR (€)",
+    "em": "112 / 999",
+    "foodsTr": ["Irish Stew (Kuzu Güveç)", "İrlanda Soda Ekmeği", "Boxty & Guinness Beef Stew"],
+    "foodsEn": ["Irish Stew", "Irish Soda Bread", "Boxty & Guinness Beef Stew"],
+    "spotsTr": ["Moher Falezleri (Cliffs of Moher)", "Trinity College & Book of Kells (Dublin)", "Ring of Kerry Manzara Rotası"],
+    "spotsEn": ["Cliffs of Moher", "Trinity College & Book of Kells (Dublin)", "Ring of Kerry"]
+  },
+  "GB": {
+    "plug": "Type G",
+    "cur": "GBP (£)",
+    "em": "999 / 112",
+    "foodsTr": ["Fish and Chips", "English Breakfast", "Afternoon Tea & Scone"],
+    "foodsEn": ["Fish and Chips", "Full English Breakfast", "Afternoon Tea & Scones"],
+    "spotsTr": ["Big Ben & Westminster (Londra)", "Tower Bridge & Londra Kulesi", "Stonehenge"],
+    "spotsEn": ["Big Ben & Westminster (London)", "Tower Bridge & Tower of London", "Stonehenge"]
+  },
+  "GR": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Souvlaki", "Moussaka", "Tzatziki & Deniz Ürünleri"],
+    "foodsEn": ["Souvlaki", "Moussaka", "Tzatziki & Fresh Seafood"],
+    "spotsTr": ["Akropolis (Atina)", "Santorini & Oia", "Meteora Manastırları"],
+    "spotsEn": ["Acropolis of Athens", "Santorini & Oia", "Meteora Monasteries"]
+  },
+  "ZM": {
+    "plug": "Type C / D / G",
+    "cur": "ZMW (ZK)",
+    "em": "991 / 999",
+    "foodsTr": ["Nshima", "Ifisashi", "Bream Balığı"],
+    "foodsEn": ["Nshima", "Ifisashi", "Lake Kariba Bream"],
+    "spotsTr": ["Victoria Şelaleleri (Mosi-oa-Tunya)", "Güney Luangwa Milli Parkı", "Aşağı Zambezi Milli Parkı"],
+    "spotsEn": ["Victoria Falls (Mosi-oa-Tunya)", "South Luangwa National Park", "Lower Zambezi National Park"]
+  },
+  "SL": {
+    "plug": "Type D / G",
+    "cur": "SLE (Le)",
+    "em": "999 / 019",
+    "foodsTr": ["Cassava Leaves", "Jollof Rice", "Groundnut Stew"],
+    "foodsEn": ["Cassava Leaves Stew", "Sierra Leonean Jollof Rice", "Groundnut Stew"],
+    "spotsTr": ["River Number Two Plajı", "Tacugama Şempanze Koruma Alanı", "Bunce Adası"],
+    "spotsEn": ["River Number Two Beach", "Tacugama Chimpanzee Sanctuary", "Bunce Island"]
+  },
+  "GN": {
+    "plug": "Type C / F / K",
+    "cur": "GNF (FG)",
+    "em": "117 / 122",
+    "foodsTr": ["Poulet Yassa", "Sauce Feuille", "Fouti"],
+    "foodsEn": ["Poulet Yassa", "Sauce Feuille", "Fouti"],
+    "spotsTr": ["Fouta Djallon Yaylaları", "Îles de Los Adaları", "Nimba Dağı Doğa Koruma Alanı"],
+    "spotsEn": ["Fouta Djallon Highlands", "Îles de Los", "Mount Nimba Strict Nature Reserve"]
+  },
+  "LR": {
+    "plug": "Type A / B / C / F",
+    "cur": "LRD ($) / USD ($)",
+    "em": "911",
+    "foodsTr": ["Jollof Rice", "Palm Butter Soup", "Fufu & Pepper Soup"],
+    "foodsEn": ["Liberian Jollof Rice", "Palm Butter Soup", "Fufu & Pepper Soup"],
+    "spotsTr": ["Sapo Milli Parkı", "Robertsport Plajları", "Providence Adası (Monrovia)"],
+    "spotsEn": ["Sapo National Park", "Robertsport Beaches", "Providence Island (Monrovia)"]
+  },
+  "CF": {
+    "plug": "Type C / E",
+    "cur": "XAF (FCFA)",
+    "em": "117 / 1220",
+    "foodsTr": ["Gozo (Manyok)", "Kanda (Kabak Çekirdekli Köfte)", "Makala"],
+    "foodsEn": ["Gozo (Cassava Dough)", "Kanda", "Makala"],
+    "spotsTr": ["Dzanga-Sangha Koruma Alanı", "Boali Şelaleleri", "Bangui Merkez Çarşısı"],
+    "spotsEn": ["Dzanga-Sangha Special Reserve", "Boali Falls", "Bangui Central Market"]
+  },
+  "SD": {
+    "plug": "Type C / D",
+    "cur": "SDG (£)",
+    "em": "999",
+    "foodsTr": ["Ful Medames", "Kisra & Tagalia", "Asida"],
+    "foodsEn": ["Ful Medames", "Kisra & Tagalia", "Sudanese Asida"],
+    "spotsTr": ["Meroë Piramitleri", "Cebel Barkal", "Nil Kavşağı (Hartum)"],
+    "spotsEn": ["Pyramids of Meroë", "Jebel Barkal", "Confluence of the Niles (Khartoum)"]
+  },
+  "DJ": {
+    "plug": "Type C / E",
+    "cur": "DJF (Fdj)",
+    "em": "17 / 18",
+    "foodsTr": ["Skoudehkaris", "Fah-Fah Çorbası", "Lahoh"],
+    "foodsEn": ["Skoudehkaris", "Fah-Fah Soup", "Lahoh"],
+    "spotsTr": ["Assal Tuz Gölü", "Abbe Gölü Kireçtaşı Bacaları", "Moucha Adası"],
+    "spotsEn": ["Lake Assal", "Lake Abbe Limestone Chimneys", "Moucha Island"]
+  },
+  "ER": {
+    "plug": "Type C / L",
+    "cur": "ERN (Nfk)",
+    "em": "113 / 114",
+    "foodsTr": ["Zigni & Injera", "Kitcha Fit-Fit", "Tsebhi"],
+    "foodsEn": ["Zigni & Injera", "Kitcha Fit-Fit", "Tsebhi"],
+    "spotsTr": ["Asmara Modernist Mimarisi", "Dahlak Takımadaları", "Massava Eski Liman Şehri"],
+    "spotsEn": ["Modernist Architecture of Asmara", "Dahlak Archipelago", "Massawa Old Town"]
+  },
+  "AT": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Wiener Schnitzel", "Sachertorte", "Apfelstrudel"],
+    "foodsEn": ["Wiener Schnitzel", "Sachertorte", "Apfelstrudel"],
+    "spotsTr": ["Schönbrunn Sarayı (Viyana)", "Hallstatt Masal Köyü", "Salzburg Kalesi"],
+    "spotsEn": ["Schönbrunn Palace (Vienna)", "Hallstatt Village", "Hohensalzburg Fortress"]
+  },
+  "IQ": {
+    "plug": "Type C / D / G",
+    "cur": "IQD (ع.د)",
+    "em": "104 / 122",
+    "foodsTr": ["Masgouf (Izgara Balık)", "Tashreeb", "Dolma & Kleicha"],
+    "foodsEn": ["Masgouf (Grilled Carp)", "Tashreeb", "Iraqi Dolma & Kleicha"],
+    "spotsTr": ["Babil Antik Kenti", "Erbil Kalesi", "Mezopotamya Bataklıkları"],
+    "spotsEn": ["Ancient City of Babylon", "Citadel of Erbil", "Mesopotamian Marshes"]
+  },
+  "IT": {
+    "plug": "Type C / F / L",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Pizza Napoletana", "Gelato (İtalyan Dondurması)", "Pasta Carbonara"],
+    "foodsEn": ["Pizza Napoletana", "Artisanal Gelato", "Pasta Carbonara"],
+    "spotsTr": ["Kolezyum & Roma Forumu", "Floransa Duomo", "Venedik Büyük Kanal"],
+    "spotsEn": ["Colosseum & Roman Forum (Rome)", "Florence Duomo", "Grand Canal (Venice)"]
+  },
+  "CH": {
+    "plug": "Type C / J",
+    "cur": "CHF (Fr.)",
+    "em": "112",
+    "foodsTr": ["Peynir Fondü", "Raclette", "Rösti"],
+    "foodsEn": ["Cheese Fondue", "Raclette", "Rösti"],
+    "spotsTr": ["Matterhorn Dağı (Zermatt)", "Jungfraujoch (Avrupa'nın Zirvesi)", "Luzern Şapel Köprüsü"],
+    "spotsEn": ["Matterhorn (Zermatt)", "Jungfraujoch (Top of Europe)", "Chapel Bridge (Lucerne)"]
+  },
+  "IR": {
+    "plug": "Type C / F",
+    "cur": "IRR (﷼)",
+    "em": "110 / 115",
+    "foodsTr": ["Chelo Kebap", "Ghormeh Sabzi", "Fesenjan & Safranlı Pilav"],
+    "foodsEn": ["Chelo Kabab", "Ghormeh Sabzi", "Fesenjan & Saffron Rice"],
+    "spotsTr": ["Nakş-ı Cihan Meydanı (İsfahan)", "Persepolis Antik Kenti", "Nasır el-Mülk Camii (Şiraz)"],
+    "spotsEn": ["Naqsh-e Jahan Square (Isfahan)", "Persepolis Ruins", "Nasir al-Mulk Mosque (Shiraz)"]
+  },
+  "NL": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Stroopwafel", "Haring (Ringa Balığı)", "Gouda Peyniri"],
+    "foodsEn": ["Stroopwafel", "Dutch Herring (Haring)", "Gouda Cheese"],
+    "spotsTr": ["Amsterdam Kanalları & Müzeler", "Zaanse Schans Değirmenleri", "Keukenhof Lale Bahçeleri"],
+    "spotsEn": ["Amsterdam Canals & Museums", "Zaanse Schans Windmills", "Keukenhof Gardens"]
+  },
+  "LI": {
+    "plug": "Type C / J",
+    "cur": "CHF (Fr.)",
+    "em": "112",
+    "foodsTr": ["Käsknöpfle", "Ribel", "Tatsch"],
+    "foodsEn": ["Käsknöpfle", "Ribel", "Tatsch"],
+    "spotsTr": ["Vaduz Kalesi", "Malbun Alp Kayak Merkezi", "Gutenberg Kalesi (Balzers)"],
+    "spotsEn": ["Vaduz Castle", "Malbun Alpine Resort", "Gutenberg Castle (Balzers)"]
+  },
+  "CI": {
+    "plug": "Type C / E",
+    "cur": "XOF (FCFA)",
+    "em": "110 / 185",
+    "foodsTr": ["Attiéké & Izgara Balık", "Alloco", "Kedjenou Tavuğu"],
+    "foodsEn": ["Attiéké & Grilled Fish", "Alloco", "Chicken Kedjenou"],
+    "spotsTr": ["Yamoussoukro Barış Meryem Ana Bazilikası", "Grand-Bassam Tarihi Şehri", "Taï Milli Parkı"],
+    "spotsEn": ["Basilica of Our Lady of Peace (Yamoussoukro)", "Historic Town of Grand-Bassam", "Taï National Park"]
+  },
+  "RS": {
+    "plug": "Type C / F",
+    "cur": "RSD (din.)",
+    "em": "112 / 192",
+    "foodsTr": ["Pljeskavica", "Ćevapčići", "Sarma"],
+    "foodsEn": ["Pljeskavica", "Ćevapčići", "Serbian Sarma"],
+    "spotsTr": ["Kalemegdan Kalesi (Belgrad)", "Knez Mihailova Caddesi", "Novi Sad Petrovaradin"],
+    "spotsEn": ["Kalemegdan Fortress (Belgrade)", "Knez Mihailova Street", "Petrovaradin Fortress (Novi Sad)"]
+  },
+  "ML": {
+    "plug": "Type C / E",
+    "cur": "XOF (FCFA)",
+    "em": "17 / 18",
+    "foodsTr": ["Tiguadégué Na (Fıstık Soslu Et)", "Jollof Rice", "Fakoye"],
+    "foodsEn": ["Tiguadégué Na (Peanut Stew)", "Malian Jollof Rice", "Fakoye"],
+    "spotsTr": ["Cenne Büyük Camii (Djenné)", "Timbuktu Tarihi El Yazmaları", "Bandiagara Kayalıkları (Dogon)"],
+    "spotsEn": ["Great Mosque of Djenné", "Timbuktu Historic Quarter", "Cliff of Bandiagara (Dogon Country)"]
+  },
+  "SN": {
+    "plug": "Type C / D / E / K",
+    "cur": "XOF (FCFA)",
+    "em": "17 / 18",
+    "foodsTr": ["Thieboudienne", "Poulet Yassa", "Mafé"],
+    "foodsEn": ["Thieboudienne", "Poulet Yassa", "Mafé (Peanut Stew)"],
+    "spotsTr": ["Gorée Adası", "Pembe Göl (Lac Rose)", "Saint-Louis Tarihi Adası"],
+    "spotsEn": ["Gorée Island", "Lake Retba (Pink Lake)", "Island of Saint-Louis"]
+  },
+  "NG": {
+    "plug": "Type D / G",
+    "cur": "NGN (₦)",
+    "em": "112",
+    "foodsTr": ["Nijerya Jollof Pilavı", "Suya (Baharatlı Şiş)", "Egusi Çorbası & Pounded Yam"],
+    "foodsEn": ["Nigerian Jollof Rice", "Suya Skewers", "Egusi Soup & Pounded Yam"],
+    "spotsTr": ["Zuma Kayası (Abuja)", "Lekki Koruma Merkezi (Lagos)", "Osun-Osogbo Kutsal Korusu"],
+    "spotsEn": ["Zuma Rock (Abuja)", "Lekki Conservation Centre (Lagos)", "Osun-Osogbo Sacred Grove"]
+  },
+  "BJ": {
+    "plug": "Type C / E",
+    "cur": "XOF (FCFA)",
+    "em": "117 / 118",
+    "foodsTr": ["Amiwo", "Kuli-Kuli", "Pâte Rouge"],
+    "foodsEn": ["Amiwo", "Kuli-Kuli", "Pâte Rouge"],
+    "spotsTr": ["Ganvié Göl Köyü", "Abomey Kraliyet Sarayları", "Pendjari Milli Parkı"],
+    "spotsEn": ["Ganvié Stilt Village", "Royal Palaces of Abomey", "Pendjari National Park"]
+  },
+  "AO": {
+    "plug": "Type C",
+    "cur": "AOA (Kz)",
+    "em": "113 / 115",
+    "foodsTr": ["Muamba de Galinha", "Calulu", "Funge"],
+    "foodsEn": ["Muamba de Galinha", "Calulu", "Funge"],
+    "spotsTr": ["Kalandula Şelaleleri", "Miradouro da Lua (Ay Vadisi)", "Kissama Milli Parkı"],
+    "spotsEn": ["Kalandula Falls", "Miradouro da Lua", "Kissama National Park"]
+  },
+  "HR": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Peka (Közde Et/Ahtapot)", "Crni Rižot (Mürekkep Balıklı Pilav)", "Ćevapi & Fritule"],
+    "foodsEn": ["Peka", "Black Risotto (Crni Rižot)", "Ćevapi & Fritule"],
+    "spotsTr": ["Dubrovnik Eski Şehir Duvarları", "Plitvice Gölleri Milli Parkı", "Diocletianus Sarayı (Split)"],
+    "spotsEn": ["Dubrovnik City Walls", "Plitvice Lakes National Park", "Diocletian's Palace (Split)"]
+  },
+  "SI": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Kranjska Klobasa (Karniola Sucuğu)", "Potica Keki", "Bled Kremšnita Tatlısı"],
+    "foodsEn": ["Carniolan Sausage (Kranjska Klobasa)", "Potica Cake", "Bled Cream Cake (Kremšnita)"],
+    "spotsTr": ["Bled Gölü & Ada Kilisesi", "Postojna Mağarası & Predjama Kalesi", "Ljubljana Kalesi & Üçlü Köprü"],
+    "spotsEn": ["Lake Bled & Island Church", "Postojna Cave & Predjama Castle", "Ljubljana Castle & Triple Bridge"]
+  },
+  "QA": {
+    "plug": "Type G",
+    "cur": "QAR (ر.ق)",
+    "em": "999",
+    "foodsTr": ["Machboos", "Luqaimat", "Karak Çayı"],
+    "foodsEn": ["Machboos", "Luqaimat", "Karak Chai"],
+    "spotsTr": ["Souq Waqif Geleneksel Çarşı", "İslam Eserleri Müzesi", "Doha Kornişi & İnci Adası"],
+    "spotsEn": ["Souq Waqif", "Museum of Islamic Art", "Doha Corniche & The Pearl"]
+  },
+  "SA": {
+    "plug": "Type G",
+    "cur": "SAR (﷼)",
+    "em": "911 / 999",
+    "foodsTr": ["Kabsa (Baharatlı Kuzu Pilavı)", "Mandi", "Hurma & Kakuleli Arap Kahvesi"],
+    "foodsEn": ["Kabsa", "Mandi", "Dates & Arabic Cardamom Coffee"],
+    "spotsTr": ["Mescid-i Haram (Mekke)", "Mescid-i Nebevi (Medine)", "Al-Ula & Hegra Antik Kenti"],
+    "spotsEn": ["Masjid al-Haram (Mecca)", "Al-Masjid an-Nabawi (Medina)", "AlUla & Hegra"]
+  },
+  "BW": {
+    "plug": "Type D / G / M",
+    "cur": "BWP (P)",
+    "em": "999 / 911",
+    "foodsTr": ["Seswaa (Dövülmüş Et)", "Bogobe (Sorgum Lapası)", "Morogo"],
+    "foodsEn": ["Seswaa", "Bogobe", "Morogo"],
+    "spotsTr": ["Okavango Deltası", "Chobe Milli Parkı", "Makgadikgadi Tuz Tavaları"],
+    "spotsEn": ["Okavango Delta", "Chobe National Park", "Makgadikgadi Salt Pans"]
+  },
+  "ZW": {
+    "plug": "Type D / G",
+    "cur": "ZWG (ZiG) / USD ($)",
+    "em": "999 / 995",
+    "foodsTr": ["Sadza & Nyama", "Dovi (Fıstık Soslu Tavuk)", "Kapenta"],
+    "foodsEn": ["Sadza & Nyama", "Dovi (Peanut Butter Stew)", "Kapenta"],
+    "spotsTr": ["Victoria Şelaleleri", "Büyük Zimbabve Harabeleri", "Hwange Milli Parkı"],
+    "spotsEn": ["Victoria Falls", "Great Zimbabwe Ruins", "Hwange National Park"]
+  },
+  "PK": {
+    "plug": "Type C / D",
+    "cur": "PKR (₨)",
+    "em": "15 / 1122",
+    "foodsTr": ["Biryani", "Nihari", "Chapli Kebap"],
+    "foodsEn": ["Pakistani Biryani", "Nihari", "Chapli Kebab"],
+    "spotsTr": ["Hunza Vadisi & Karakoram", "Faisal Camii (İslamabad)", "Badshahi Camii (Lahor)"],
+    "spotsEn": ["Hunza Valley & Karakoram", "Faisal Mosque (Islamabad)", "Badshahi Mosque (Lahore)"]
+  },
+  "BG": {
+    "plug": "Type C / F",
+    "cur": "EUR (€) / BGN (лв)",
+    "em": "112",
+    "foodsTr": ["Şopska Salatası", "Banitsa", "Kavarma"],
+    "foodsEn": ["Shopska Salad", "Banitsa", "Kavarma"],
+    "spotsTr": ["Rila Manastırı", "Plovdiv Antik Tiyatro", "Sofya Aleksandr Nevski Katedrali"],
+    "spotsEn": ["Rila Monastery", "Plovdiv Ancient Theatre", "Alexander Nevsky Cathedral (Sofia)"]
+  },
+  "TH": {
+    "plug": "Type A / B / C / F",
+    "cur": "THB (฿)",
+    "em": "1155 / 191",
+    "foodsTr": ["Pad Thai", "Tom Yum Çorbası", "Mango Sticky Rice"],
+    "foodsEn": ["Pad Thai", "Tom Yum Goong", "Mango Sticky Rice"],
+    "spotsTr": ["Büyük Saray & Wat Phra Kaew (Bangkok)", "Phi Phi Adaları", "Chiang Mai Beyaz Tapınak"],
+    "spotsEn": ["Grand Palace & Wat Phra Kaew (Bangkok)", "Phi Phi Islands", "White Temple (Wat Rong Khun, Chiang Mai)"]
+  },
+  "SM": {
+    "plug": "Type C / F / L",
+    "cur": "EUR (€)",
+    "em": "112 / 113",
+    "foodsTr": ["Torta Tre Monti", "Piadina", "Nidi di Rondine"],
+    "foodsEn": ["Torta Tre Monti", "Piadina", "Nidi di Rondine"],
+    "spotsTr": ["Guaita Kulesi (Monte Titano)", "Özgürlük Meydanı & Palazzo Pubblico", "Cesta Kulesi"],
+    "spotsEn": ["Guaita Tower (Monte Titano)", "Piazza della Libertà & Palazzo Pubblico", "Cesta Tower"]
+  },
+  "HT": {
+    "plug": "Type A / B",
+    "cur": "HTG (G)",
+    "em": "114 / 116",
+    "foodsTr": ["Griot & Pikliz", "Diri ak Djon Djon", "Soup Joumou"],
+    "foodsEn": ["Griot & Pikliz", "Diri ak Djon Djon", "Soup Joumou"],
+    "spotsTr": ["Citadelle Laferrière Kalesi", "Bassin Bleu Şelaleleri", "Labadee Sahili"],
+    "spotsEn": ["Citadelle Laferrière", "Bassin Bleu Waterfalls", "Labadee Coast"]
+  },
+  "DO": {
+    "plug": "Type A / B",
+    "cur": "DOP (RD$)",
+    "em": "911",
+    "foodsTr": ["La Bandera Dominicana", "Mangú", "Sancocho"],
+    "foodsEn": ["La Bandera Dominicana", "Mangú", "Dominican Sancocho"],
+    "spotsTr": ["Zona Colonial (Santo Domingo)", "Punta Cana Plajları", "Saona Adası"],
+    "spotsEn": ["Zona Colonial (Santo Domingo)", "Punta Cana Beaches", "Saona Island"]
+  },
+  "TD": {
+    "plug": "Type C / D / E / F",
+    "cur": "XAF (FCFA)",
+    "em": "17 / 18",
+    "foodsTr": ["Boule & Daraba", "Jarret de Boeuf", "Karkadeh (Hibiskus Çayı)"],
+    "foodsEn": ["Boule & Daraba", "Jarret de Boeuf", "Karkadeh (Hibiscus Tea)"],
+    "spotsTr": ["Ennedi Platosu Kaya Kemerleri", "Zakouma Milli Parkı", "Ounianga Gölleri"],
+    "spotsEn": ["Ennedi Plateau Rock Arches", "Zakouma National Park", "Lakes of Ounianga"]
+  },
+  "KW": {
+    "plug": "Type G",
+    "cur": "KWD (د.ك)",
+    "em": "112",
+    "foodsTr": ["Machboos (Kuveyt Pilavı)", "Mutabbaq Samak", "Gers Ogaily"],
+    "foodsEn": ["Kuwaiti Machboos", "Mutabbaq Samak", "Gers Ogaily"],
+    "spotsTr": ["Kuveyt Kuleleri", "Souq Al-Mubarakiya Çarşısı", "Büyük Cami (Al-Masjid Al-Kabir)"],
+    "spotsEn": ["Kuwait Towers", "Souq Al-Mubarakiya", "Grand Mosque of Kuwait"]
+  },
+  "SV": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Pupusas & Curtido", "Yuca Frita", "Tamales de Elote"],
+    "foodsEn": ["Pupusas & Curtido", "Yuca Frita", "Tamales de Elote"],
+    "spotsTr": ["Santa Ana Yanardağı", "Joya de Cerén Antik Köyü", "El Tunco Sörf Plajı"],
+    "spotsEn": ["Santa Ana Volcano", "Joya de Cerén Archaeological Site", "El Tunco Surf Beach"]
+  },
+  "GT": {
+    "plug": "Type A / B",
+    "cur": "GTQ (Q)",
+    "em": "110 / 122",
+    "foodsTr": ["Pepián", "Kak'ik", "Tamales Guatemaltecos"],
+    "foodsEn": ["Pepián", "Kak'ik", "Guatemalan Tamales"],
+    "spotsTr": ["Tikal Maya Piramitleri", "Antigua Guatemala", "Atitlán Gölü"],
+    "spotsEn": ["Tikal Mayan Ruins", "Antigua Guatemala", "Lake Atitlán"]
+  },
+  "TL": {
+    "plug": "Type C / E / F / I",
+    "cur": "USD ($)",
+    "em": "112",
+    "foodsTr": ["Ikan Sabuko", "Batar Da'an", "Tukir"],
+    "foodsEn": ["Ikan Sabuko", "Batar Da'an", "Tukir"],
+    "spotsTr": ["Cristo Rei Heykeli (Dili)", "Atauro Adası Resifleri", "Jaco Adası"],
+    "spotsEn": ["Cristo Rei of Dili", "Atauro Island Reefs", "Jaco Island"]
+  },
+  "BN": {
+    "plug": "Type G",
+    "cur": "BND (B$)",
+    "em": "993 / 991",
+    "foodsTr": ["Ambuyat", "Nasi Katok", "Rendang Daging"],
+    "foodsEn": ["Ambuyat", "Nasi Katok", "Beef Rendang"],
+    "spotsTr": ["Sultan Omar Ali Saifuddien Camii", "Kampong Ayer Su Köyü", "Ulu Temburong Milli Parkı"],
+    "spotsEn": ["Omar Ali Saifuddien Mosque", "Kampong Ayer Water Village", "Ulu Temburong National Park"]
+  },
+  "MC": {
+    "plug": "Type C / D / E / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Barbajuan", "Socca", "Stocafi"],
+    "foodsEn": ["Barbajuan", "Socca", "Stocafi"],
+    "spotsTr": ["Monte Carlo Kumarhanesi & Meydanı", "Monako Prenslik Sarayı", "Oşinografi Müzesi"],
+    "spotsEn": ["Monte Carlo Casino & Square", "Prince's Palace of Monaco", "Oceanographic Museum of Monaco"]
+  },
+  "DZ": {
+    "plug": "Type C / F",
+    "cur": "DZD (د.ج)",
+    "em": "14 / 17",
+    "foodsTr": ["Cezayir Kuskusu", "Chakhchoukha", "Makroudh"],
+    "foodsEn": ["Algerian Couscous", "Chakhchoukha", "Makroudh"],
+    "spotsTr": ["Kasbah (Cezayir Eski Şehri)", "Tassili n'Ajjer Platosu", "Timgad Roma Kalıntıları"],
+    "spotsEn": ["Casbah of Algiers", "Tassili n'Ajjer Plateau", "Timgad Roman Ruins"]
+  },
+  "MZ": {
+    "plug": "Type C / F / M",
+    "cur": "MZN (MT)",
+    "em": "112 / 119",
+    "foodsTr": ["Peri-Peri Tavuk", "Matapa", "Pãozinho"],
+    "foodsEn": ["Piri-Piri Chicken", "Matapa", "Pãozinho"],
+    "spotsTr": ["Bazaruto Takımadaları", "Mozambik Adası (Ilha de Moçambique)", "Gorongosa Milli Parkı"],
+    "spotsEn": ["Bazaruto Archipelago", "Island of Mozambique", "Gorongosa National Park"]
+  },
+  "SZ": {
+    "plug": "Type M",
+    "cur": "SZL (L)",
+    "em": "999 / 977",
+    "foodsTr": ["Sishwala", "Karoo Kuzu Yahnisi", "Umbidvo Wetintsanga"],
+    "foodsEn": ["Sishwala", "Karoo Lamb Stew", "Umbidvo Wetintsanga"],
+    "spotsTr": ["Hlane Kraliyet Milli Parkı", "Sibebe Kayası", "Mlilwane Yaban Hayatı Koruma Alanı"],
+    "spotsEn": ["Hlane Royal National Park", "Sibebe Rock", "Mlilwane Wildlife Sanctuary"]
+  },
+  "BI": {
+    "plug": "Type C / E",
+    "cur": "BIF (FBu)",
+    "em": "117 / 118",
+    "foodsTr": ["Boko Boko", "Mukeke Balığı", "Maharagwe"],
+    "foodsEn": ["Boko Boko", "Grilled Mukeke Fish", "Maharagwe"],
+    "spotsTr": ["Tanganyika Gölü Kıyıları", "Karera Şelaleleri", "Kibira Milli Parkı"],
+    "spotsEn": ["Lake Tanganyika Shores", "Karera Waterfalls", "Kibira National Park"]
+  },
+  "RW": {
+    "plug": "Type C / J",
+    "cur": "RWF (RF)",
+    "em": "112",
+    "foodsTr": ["Brochettes", "Isombe", "Ugali & Sambaza"],
+    "foodsEn": ["Rwandan Brochettes", "Isombe", "Ugali & Sambaza"],
+    "spotsTr": ["Volkanlar Milli Parkı (Dağ Gorilleri)", "Nyungwe Ormanı Asma Köprüsü", "Kivu Gölü"],
+    "spotsEn": ["Volcanoes National Park", "Nyungwe Forest Canopy Walk", "Lake Kivu"]
+  },
+  "MM": {
+    "plug": "Type C / D / F / G",
+    "cur": "MMK (Ks)",
+    "em": "199 / 192",
+    "foodsTr": ["Mohinga", "Lahpet Thoke (Çay Yaprağı Salatası)", "Shan Eriştesi"],
+    "foodsEn": ["Mohinga", "Tea Leaf Salad (Lahpet Thoke)", "Shan Noodles"],
+    "spotsTr": ["Bagan Tapınakları Vadisi", "Shwedagon Pagodası (Yangon)", "Inle Gölü"],
+    "spotsEn": ["Bagan Temples", "Shwedagon Pagoda (Yangon)", "Inle Lake"]
+  },
+  "BD": {
+    "plug": "Type C / D / G / K",
+    "cur": "BDT (৳)",
+    "em": "999",
+    "foodsTr": ["Kacchi Biryani", "Ilish (Hilsa Balığı)", "Bhuna Khichuri"],
+    "foodsEn": ["Kacchi Biryani", "Shorshe Ilish", "Bhuna Khichuri"],
+    "spotsTr": ["Sundarbans Mangrov Ormanları", "Lalbagh Kalesi (Dakka)", "Cox's Bazar Sahili"],
+    "spotsEn": ["Sundarbans Mangrove Forest", "Lalbagh Fort (Dhaka)", "Cox's Bazar Beach"]
+  },
+  "AD": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Escudella", "Trinxat", "Cannelloni a l'Andorrana"],
+    "foodsEn": ["Escudella", "Trinxat", "Andorran Cannelloni"],
+    "spotsTr": ["Grandvalira Kayak Merkezi", "Caldea Termal Spa (Escaldes)", "Madriu-Perafita-Claror Vadisi"],
+    "spotsEn": ["Grandvalira Ski Resort", "Caldea Spa (Escaldes)", "Madriu-Perafita-Claror Valley"]
+  },
+  "AF": {
+    "plug": "Type C / F",
+    "cur": "AFN (؋)",
+    "em": "119 / 102",
+    "foodsTr": ["Kabuli Palaw", "Mantu", "Bolani"],
+    "foodsEn": ["Kabuli Pulao", "Afghan Mantu", "Bolani"],
+    "spotsTr": ["Band-e Amir Gölleri", "Mavi Cami (Mezar-ı Şerif)", "Herat Kalesi & Ulu Camii"],
+    "spotsEn": ["Band-e Amir National Park", "Blue Mosque (Mazar-i-Sharif)", "Herat Citadel & Great Mosque"]
+  },
+  "ME": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Kačamak", "Brav u Mlijeku", "Njeguški Pršut"],
+    "foodsEn": ["Kačamak", "Brav u Mlijeku", "Njeguški Pršut"],
+    "spotsTr": ["Kotor Körfezi & Kalesi", "Budva Eski Şehir", "Durmitor Milli Parkı"],
+    "spotsEn": ["Bay of Kotor & Fortress", "Budva Old Town", "Durmitor National Park"]
+  },
+  "BA": {
+    "plug": "Type C / F",
+    "cur": "BAM (KM)",
+    "em": "122 / 112",
+    "foodsTr": ["Ćevapi", "Boşnak Böreği", "Begova Çorbası"],
+    "foodsEn": ["Ćevapi", "Bosnian Burek", "Begova Čorba"],
+    "spotsTr": ["Mostar Köprüsü", "Saraybosna Başçarşı", "Kravica Şelaleleri"],
+    "spotsEn": ["Stari Most (Mostar Bridge)", "Baščaršija (Sarajevo)", "Kravica Waterfalls"]
+  },
+  "UG": {
+    "plug": "Type G",
+    "cur": "UGX (USh)",
+    "em": "999 / 112",
+    "foodsTr": ["Rolex (Chapati Dürüm)", "Matoke", "Luwombo"],
+    "foodsEn": ["Ugandan Rolex", "Matoke", "Luwombo"],
+    "spotsTr": ["Bwindi Geçilmez Ormanı", "Murchison Şelaleleri Milli Parkı", "Victoria Gölü & Jinja Nil Kaynağı"],
+    "spotsEn": ["Bwindi Impenetrable Forest", "Murchison Falls National Park", "Source of the Nile (Jinja)"]
+  },
+  "CU": {
+    "plug": "Type A / B / C / L",
+    "cur": "CUP ($)",
+    "em": "106 / 104",
+    "foodsTr": ["Ropa Vieja", "Moros y Cristianos", "Tostones"],
+    "foodsEn": ["Ropa Vieja", "Moros y Cristianos", "Tostones"],
+    "spotsTr": ["Eski Havana & Malecón", "Viñales Vadisi", "Trinidad Kolonyal Şehri"],
+    "spotsEn": ["Old Havana & Malecón", "Viñales Valley", "Trinidad Historic Town"]
+  },
+  "HN": {
+    "plug": "Type A / B",
+    "cur": "HNL (L)",
+    "em": "911",
+    "foodsTr": ["Baleadas", "Plato Típico", "Sopa de Caracol"],
+    "foodsEn": ["Baleadas", "Plato Típico", "Sopa de Caracol"],
+    "spotsTr": ["Copán Maya Harabeleri", "Roatán Adası Resifleri", "Yojoa Gölü & Pulhapanzak Şelalesi"],
+    "spotsEn": ["Copán Mayan Ruins", "Roatán Island Reefs", "Lake Yojoa & Pulhapanzak Falls"]
+  },
+  "EC": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Encebollado", "Ceviche de Camarón", "Llapingachos"],
+    "foodsEn": ["Encebollado", "Ecuadorian Shrimp Ceviche", "Llapingachos"],
+    "spotsTr": ["Galápagos Adaları", "Quito Tarihi Merkezi", "Cotopaxi Yanardağı & Quilotoa Lagünü"],
+    "spotsEn": ["Galápagos Islands", "Historic Center of Quito", "Cotopaxi Volcano & Quilotoa Lagoon"]
+  },
+  "CO": {
+    "plug": "Type A / B",
+    "cur": "COP ($)",
+    "em": "123",
+    "foodsTr": ["Bandeja Paisa", "Arepas", "Ajiaco Çorbası"],
+    "foodsEn": ["Bandeja Paisa", "Colombian Arepas", "Ajiaco Soup"],
+    "spotsTr": ["Cartagena Surlu Eski Şehri", "Cocora Vadisi Balmumu Palmiyeleri", "Guatapé Kayası (Medellín)"],
+    "spotsEn": ["Walled City of Cartagena", "Cocora Valley", "El Peñón de Guatapé"]
+  },
+  "PY": {
+    "plug": "Type C",
+    "cur": "PYG (₲)",
+    "em": "911",
+    "foodsTr": ["Sopa Paraguaya", "Chipa", "Vori Vori"],
+    "foodsEn": ["Sopa Paraguaya", "Chipa", "Vori Vori"],
+    "spotsTr": ["La Santísima Trinidad de Paraná Kalıntıları", "Itaipu Barajı", "Asunción Palacio de López"],
+    "spotsEn": ["Jesuit Missions of La Santísima Trinidad", "Itaipu Dam", "Palacio de los López (Asunción)"]
+  },
+  "PT": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Pastel de Nata", "Bacalhau", "Francesinha"],
+    "foodsEn": ["Pastel de Nata", "Bacalhau", "Francesinha"],
+    "spotsTr": ["Pena Sarayı (Sintra)", "Belém Kulesi (Lizbon)", "Ribeira & Dom Luís Köprüsü (Porto)"],
+    "spotsEn": ["Pena Palace (Sintra)", "Belém Tower (Lisbon)", "Ribeira & Dom Luís I Bridge (Porto)"]
+  },
+  "MD": {
+    "plug": "Type C / F",
+    "cur": "MDL (L)",
+    "em": "112",
+    "foodsTr": ["Mămăligă (Mısır Lapası)", "Plăcintă", "Zeamă"],
+    "foodsEn": ["Mămăligă", "Plăcintă", "Zeamă Chicken Soup"],
+    "spotsTr": ["Mileștii Mici Şarap Mahzenleri", "Orheiul Vechi Tarihi Kompleksi", "Kişinev Katedral Parkı"],
+    "spotsEn": ["Mileștii Mici Wine Cellars", "Old Orhei (Orheiul Vechi)", "Cathedral Park (Chișinău)"]
+  },
+  "TM": {
+    "plug": "Type C / F",
+    "cur": "TMT (m)",
+    "em": "03 / 02",
+    "foodsTr": ["Palaw (Türkmen Pilavı)", "Dograma", "Gutap"],
+    "foodsEn": ["Turkmen Palaw", "Dograma", "Gutap"],
+    "spotsTr": ["Darvaza Gaz Krateri (Cehennem Kapısı)", "Merv Antik Kenti", "Aşkabat Mermer Anıtları"],
+    "spotsEn": ["Darvaza Gas Crater", "Ancient Merv", "Ashgabat White Marble City"]
+  },
+  "JO": {
+    "plug": "Type C / D / F / G / J",
+    "cur": "JOD (JD)",
+    "em": "911",
+    "foodsTr": ["Mansaf", "Künefe", "Zarb (Çöl Yemeği)"],
+    "foodsEn": ["Mansaf", "Jordanian Knafeh", "Zarb (Bedouin BBQ)"],
+    "spotsTr": ["Petra Antik Kenti & Hazine", "Wadi Rum Kızıl Çölü", "Ölü Deniz (Lut Gölü)"],
+    "spotsEn": ["Petra & The Treasury", "Wadi Rum", "Dead Sea"]
+  },
+  "NP": {
+    "plug": "Type C / D / M",
+    "cur": "NPR (₨)",
+    "em": "100 / 102",
+    "foodsTr": ["Dal Bhat", "Momo Mantısı", "Sel Roti"],
+    "foodsEn": ["Dal Bhat", "Nepali Momos", "Sel Roti"],
+    "spotsTr": ["Everest Ana Kampı & Himalayalar", "Katmandu Swayambhunath & Durbar Meydanı", "Pokhara Phewa Gölü"],
+    "spotsEn": ["Everest Base Camp & Himalayas", "Swayambhunath & Kathmandu Durbar Square", "Phewa Lake (Pokhara)"]
+  },
+  "LS": {
+    "plug": "Type M",
+    "cur": "LSL (L)",
+    "em": "112 / 123",
+    "foodsTr": ["Papa & Moroho", "Chakalaka", "Motoho"],
+    "foodsEn": ["Papa & Moroho", "Chakalaka", "Motoho"],
+    "spotsTr": ["Maletsunyane Şelalesi", "Sehlabathebe Milli Parkı", "Sani Geçidi (Drakensberg)"],
+    "spotsEn": ["Maletsunyane Falls", "Sehlabathebe National Park", "Sani Pass"]
+  },
+  "CM": {
+    "plug": "Type C / E",
+    "cur": "XAF (FCFA)",
+    "em": "112 / 117",
+    "foodsTr": ["Ndolé", "Poulet DG", "Koki"],
+    "foodsEn": ["Ndolé", "Poulet DG", "Koki"],
+    "spotsTr": ["Waza Milli Parkı", "Kribi Plajları & Lobé Şelaleleri", "Kamerun Dağı"],
+    "spotsEn": ["Waza National Park", "Kribi Beaches & Chutes de la Lobé", "Mount Cameroon"]
+  },
+  "GA": {
+    "plug": "Type C",
+    "cur": "XAF (FCFA)",
+    "em": "1300 / 1730",
+    "foodsTr": ["Poulet Nyembwe", "Poisson Salé", "Beignets"],
+    "foodsEn": ["Poulet Nyembwe", "Poisson Salé", "Gabonese Beignets"],
+    "spotsTr": ["Loango Milli Parkı", "Lopé Milli Parkı", "Pointe Denis Yarımadası"],
+    "spotsEn": ["Loango National Park", "Lopé National Park", "Pointe Denis"]
+  },
+  "NE": {
+    "plug": "Type A / B / C / D / E / F",
+    "cur": "XOF (FCFA)",
+    "em": "17 / 18",
+    "foodsTr": ["Dambou", "Djerma Güveci", "Kilishi (Baharatlı Kuru Et)"],
+    "foodsEn": ["Dambou", "Djerma Stew", "Kilishi"],
+    "spotsTr": ["Agadez Büyük Camii & Eski Şehir", "Aïr Dağları & Ténéré Çölü", "W Milli Parkı"],
+    "spotsEn": ["Historic Centre of Agadez", "Aïr Mountains & Ténéré Desert", "W National Park"]
+  },
+  "BF": {
+    "plug": "Type C / E",
+    "cur": "XOF (FCFA)",
+    "em": "17 / 18",
+    "foodsTr": ["Riz Gras", "Tô", "Poulet Bicyclette"],
+    "foodsEn": ["Riz Gras", "Tô", "Poulet Bicyclette"],
+    "spotsTr": ["Sindou Kayalıkları", "Tiébélé Boyalı Evleri", "Karfiguéla Şelaleleri"],
+    "spotsEn": ["Sindou Peaks", "Royal Court of Tiébélé", "Karfiguéla Falls"]
+  },
+  "TG": {
+    "plug": "Type C",
+    "cur": "XOF (FCFA)",
+    "em": "117 / 118",
+    "foodsTr": ["Fufu & Sos d'Arachide", "Akoumé", "Ablo"],
+    "foodsEn": ["Fufu & Peanut Sauce", "Akoumé", "Ablo"],
+    "spotsTr": ["Koutammakou (Batammariba Evleri)", "Togo Gölü & Togoville", "Kpalimé Şelaleleri"],
+    "spotsEn": ["Koutammakou Landscape", "Lake Togo & Togoville", "Kpalimé Waterfalls"]
+  },
+  "GH": {
+    "plug": "Type D / G",
+    "cur": "GHS (₵)",
+    "em": "112 / 999",
+    "foodsTr": ["Gana Jollof Pilavı", "Banku & Tilapia", "Fufu & Light Soup"],
+    "foodsEn": ["Ghanaian Jollof Rice", "Banku & Grilled Tilapia", "Fufu & Light Soup"],
+    "spotsTr": ["Cape Coast & Elmina Kaleleri", "Kakum Milli Parkı Asma Köprüsü", "Mole Milli Parkı"],
+    "spotsEn": ["Cape Coast & Elmina Castles", "Kakum National Park Canopy Walkway", "Mole National Park"]
+  },
+  "GW": {
+    "plug": "Type C",
+    "cur": "XOF (FCFA)",
+    "em": "117 / 118",
+    "foodsTr": ["Caldo de Mancara", "Jollof Rice", "Siga"],
+    "foodsEn": ["Caldo de Mancara", "Jollof Rice", "Siga"],
+    "spotsTr": ["Bijagós Takımadaları", "Orango Milli Parkı", "Bissau Velho Eski Şehri"],
+    "spotsEn": ["Bijagós Archipelago", "Orango National Park", "Bissau Velho"]
+  },
+  "GI": {
+    "plug": "Type G",
+    "cur": "GIP (£)",
+    "em": "112 / 199",
+    "foodsTr": ["Calentita", "Rosto", "Panissa"],
+    "foodsEn": ["Calentita", "Gibraltar Rosto", "Panissa"],
+    "spotsTr": ["Cebelitarık Kayası & Berberi Şebekleri", "St. Michael Mağarası", "Europa Point Deniz Feneri"],
+    "spotsEn": ["Rock of Gibraltar & Barbary Macaques", "St. Michael's Cave", "Europa Point Lighthouse"]
+  },
+  "US": {
+    "plug": "Type A / B (120V)",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["New York Pizza", "Amerikan Burger", "Barbekü Kaburga (BBQ)"],
+    "foodsEn": ["New York-Style Pizza", "American Cheeseburger", "Slow-Smoked BBQ Ribs"],
+    "spotsTr": ["Özgürlük Heykeli & Times Square (NY)", "Büyük Kanyon (Grand Canyon)", "Golden Gate Köprüsü (SF)"],
+    "spotsEn": ["Statue of Liberty & Times Square (NYC)", "Grand Canyon National Park", "Golden Gate Bridge (SF)"]
+  },
+  "CA": {
+    "plug": "Type A / B (120V)",
+    "cur": "CAD (C$)",
+    "em": "911",
+    "foodsTr": ["Poutine", "Akçaağaç Şurubu (Maple Syrup)", "Montréal Füme Eti"],
+    "foodsEn": ["Poutine", "Canadian Maple Syrup", "Montreal Smoked Meat"],
+    "spotsTr": ["Niagara Şelaleleri", "Banff Milli Parkı & Louise Gölü", "CN Kulesi (Toronto)"],
+    "spotsEn": ["Niagara Falls", "Banff National Park & Lake Louise", "CN Tower (Toronto)"]
+  },
+  "MX": {
+    "plug": "Type A / B",
+    "cur": "MXN ($)",
+    "em": "911",
+    "foodsTr": ["Tacos al Pastor", "Guacamole & Nachos", "Chiles en Nogada"],
+    "foodsEn": ["Tacos al Pastor", "Guacamole & Totopos", "Chiles en Nogada"],
+    "spotsTr": ["Chichén Itzá Maya Piramidi", "Cancún & Cenote Mağaraları", "Meksiko Tarihi Merkezi & Teotihuacan"],
+    "spotsEn": ["Chichén Itzá", "Cancún & Riviera Maya Cenotes", "Mexico City Historic Center & Teotihuacan"]
+  },
+  "BZ": {
+    "plug": "Type A / B / G",
+    "cur": "BZD (BZ$)",
+    "em": "911",
+    "foodsTr": ["Rice and Beans & Stew Chicken", "Fry Jacks", "Ceviche"],
+    "foodsEn": ["Belizean Rice and Beans", "Fry Jacks", "Conch Ceviche"],
+    "spotsTr": ["Büyük Mavi Çukur (Great Blue Hole)", "Caracol Maya Harabeleri", "Ambergris Caye Mercan Resifi"],
+    "spotsEn": ["Great Blue Hole", "Caracol Maya Ruins", "Ambergris Caye Barrier Reef"]
+  },
+  "PA": {
+    "plug": "Type A / B",
+    "cur": "PAB (B/.) / USD ($)",
+    "em": "911",
+    "foodsTr": ["Sancocho Panameño", "Ropa Vieja", "Ceviche de Corvina"],
+    "foodsEn": ["Panamanian Sancocho", "Ropa Vieja", "Corvina Ceviche"],
+    "spotsTr": ["Panama Kanalı (Miraflores)", "Casco Viejo (Panama City)", "San Blas Adaları"],
+    "spotsEn": ["Panama Canal (Miraflores Locks)", "Casco Viejo (Panama City)", "San Blas Islands"]
+  },
+  "VE": {
+    "plug": "Type A / B",
+    "cur": "VES (Bs.S)",
+    "em": "911 / 171",
+    "foodsTr": ["Arepas", "Pabellón Criollo", "Tequeños"],
+    "foodsEn": ["Venezuelan Arepas", "Pabellón Criollo", "Tequeños"],
+    "spotsTr": ["Angel Şelalesi (Salto Ángel)", "Roraima Dağı", "Los Roques Takımadaları"],
+    "spotsEn": ["Angel Falls (Salto Ángel)", "Mount Roraima", "Los Roques Archipelago"]
+  },
+  "PG": {
+    "plug": "Type I",
+    "cur": "PGK (K)",
+    "em": "111 / 110",
+    "foodsTr": ["Mumu (Toprak Fırın Yemeği)", "Kaukau", "Saksak"],
+    "foodsEn": ["Mumu (Earth Oven Feast)", "Kaukau", "Saksak"],
+    "spotsTr": ["Kokoda Yolu", "Sepik Nehri Vadisi", "Rabaul Tavurvur Yanardağı"],
+    "spotsEn": ["Kokoda Track", "Sepik River Basin", "Mount Tavurvur (Rabaul)"]
+  },
+  "EG": {
+    "plug": "Type C / F",
+    "cur": "EGP (E£)",
+    "em": "122 / 123",
+    "foodsTr": ["Koshari", "Ful Medames", "Taameya (Mısır Falafeli)"],
+    "foodsEn": ["Koshari", "Ful Medames", "Taameya (Egyptian Falafel)"],
+    "spotsTr": ["Gize Piramitleri & Sfenks (Kahire)", "Luksor & Krallar Vadisi", "Şarm El-Şeyh Kızıldeniz Mercanları"],
+    "spotsEn": ["Pyramids of Giza & Sphinx", "Luxor & Valley of the Kings", "Red Sea Reefs (Sharm El-Sheikh)"]
+  },
+  "YE": {
+    "plug": "Type A / D / G",
+    "cur": "YER (﷼)",
+    "em": "194 / 191",
+    "foodsTr": ["Saltah", "Mandi", "Bint al-Sahn"],
+    "foodsEn": ["Saltah", "Yemeni Mandi", "Bint al-Sahn"],
+    "spotsTr": ["Sokotra Adası Ejderha Kanı Ağaçları", "Sanaa Eski Şehri", "Şibam Kerpiç Gökdelenleri"],
+    "spotsEn": ["Socotra Dragon Blood Trees", "Old City of Sanaa", "Old Walled City of Shibam"]
+  },
+  "MR": {
+    "plug": "Type C",
+    "cur": "MRU (UM)",
+    "em": "117 / 118",
+    "foodsTr": ["Thieboudienne", "Mechoui (Közde Kuzu)", "Naneli Sahra Çayı"],
+    "foodsEn": ["Thieboudienne", "Mechoui (Roast Lamb)", "Mauritanian Mint Tea"],
+    "spotsTr": ["Sahra'nın Gözü (Richat Yapısı)", "Chinguetti Tarihi Çöl Kenti", "Banc d'Arguin Milli Parkı"],
+    "spotsEn": ["Eye of the Sahara (Richat Structure)", "Ancient Ksar of Chinguetti", "Banc d'Arguin National Park"]
+  },
+  "GQ": {
+    "plug": "Type C / E",
+    "cur": "XAF (FCFA)",
+    "em": "114 / 115",
+    "foodsTr": ["Succotash", "Pepesoup", "Bambucha"],
+    "foodsEn": ["Succotash", "Pepesoup", "Bambucha"],
+    "spotsTr": ["Pico Basilé (Bioko Adası)", "Monte Alén Milli Parkı", "Malabo Katedrali"],
+    "spotsEn": ["Pico Basilé (Bioko Island)", "Monte Alén National Park", "Malabo Cathedral"]
+  },
+  "GM": {
+    "plug": "Type G",
+    "cur": "GMD (D)",
+    "em": "117 / 116",
+    "foodsTr": ["Domoda (Fıstık Güveci)", "Benachin", "Yassa Chicken"],
+    "foodsEn": ["Domoda (Peanut Stew)", "Benachin", "Chicken Yassa"],
+    "spotsTr": ["Kunta Kinteh Adası", "Bijilo Orman Parkı", "Gambiya Nehri & Wassu Taş Çemberleri"],
+    "spotsEn": ["Kunta Kinteh Island", "Bijilo Forest Park", "Wassu Stone Circles"]
+  },
+  "HK": {
+    "plug": "Type G",
+    "cur": "HKD (HK$)",
+    "em": "999",
+    "foodsTr": ["Dim Sum", "Wonton Eriştesi", "Egg Tart & Sütlü Çay"],
+    "foodsEn": ["Dim Sum", "Wonton Noodle Soup", "Hong Kong Egg Tart & Milk Tea"],
+    "spotsTr": ["Victoria Tepesi (The Peak)", "Tian Tan Büyük Buda (Lantau)", "Tsim Sha Tsui Kordonu"],
+    "spotsEn": ["Victoria Peak", "Tian Tan Buddha (Lantau Island)", "Tsim Sha Tsui Promenade"]
+  },
+  "VA": {
+    "plug": "Type C / F / L",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Fettuccine alla Papalına", "Supplì", "Tiramisu"],
+    "foodsEn": ["Fettuccine alla Papalina", "Supplì", "Tiramisu"],
+    "spotsTr": ["Aziz Petrus Bazilikası & Meydanı", "Sistina Şapeli", "Vatikan Müzeleri"],
+    "spotsEn": ["St. Peter's Basilica & Square", "Sistine Chapel", "Vatican Museums"]
+  },
+  "XN": {
+    "plug": "Type G",
+    "cur": "TRY (₺)",
+    "em": "112 / 155",
+    "foodsTr": ["Hellim Böreği & Hellim", "Şeftali Kebabı", "Molehiya"],
+    "foodsEn": ["Halloumi Pastry & Grilled Halloumi", "Sheftalia Kebab", "Molokhiya Stew"],
+    "spotsTr": ["Girne Kalesi & Antik Liman", "Bellapais Manastırı", "Salamis Antik Kenti & Karpaz"],
+    "spotsEn": ["Kyrenia Castle & Harbor", "Bellapais Abbey", "Ancient Salamis & Karpaz Peninsula"]
+  },
+  "AQ": {
+    "plug": "Type A / B / C / I",
+    "cur": "USD ($) / EUR (€)",
+    "em": "VHF 16 / Station Ops",
+    "foodsTr": ["Pemmican & Sefer Rasyonu", "Bannock Ekmeği", "Sıcak Çikolata & Çorba"],
+    "foodsEn": ["Expedition Pemmican", "Antarctic Bannock Bread", "Hot Expedition Soup & Cocoa"],
+    "spotsTr": ["Deception Adası Kalderası", "Lemaire Kanalı", "Güney Kutbu Araştırma İstasyonu"],
+    "spotsEn": ["Deception Island", "Lemaire Channel", "Amundsen-Scott South Pole Station"]
+  },
+  "AU": {
+    "plug": "Type I",
+    "cur": "AUD (A$)",
+    "em": "000",
+    "foodsTr": ["Avustralya Etli Turtası (Meat Pie)", "Vegemite Tostu", "Pavlova & Barramundi"],
+    "foodsEn": ["Aussie Meat Pie", "Vegemite on Toast", "Pavlova & Barramundi"],
+    "spotsTr": ["Sidney Opera Binası & Liman Köprüsü", "Büyük Set Resifi", "Uluru (Ayers Rock)"],
+    "spotsEn": ["Sydney Opera House & Harbour Bridge", "Great Barrier Reef", "Uluru (Ayers Rock)"]
+  },
+  "GL": {
+    "plug": "Type C / E / F / K",
+    "cur": "DKK (kr)",
+    "em": "112",
+    "foodsTr": ["Suaasat (Geleneksel Çorba)", "Mattak", "Kuzey Karidesi & Ren Geyiği"],
+    "foodsEn": ["Suaasat Soup", "Mattak", "Arctic Shrimp & Reindeer"],
+    "spotsTr": ["Ilulissat Buz Fiyordu", "Nuuk Fiyordu & Eski Liman", "Scoresby Sund Fiyordu"],
+    "spotsEn": ["Ilulissat Icefjord", "Nuuk Fjord & Colonial Harbor", "Scoresby Sund"]
+  },
+  "FJ": {
+    "plug": "Type I",
+    "cur": "FJD (FJ$)",
+    "em": "911 / 917",
+    "foodsTr": ["Kokoda (Marine Balık)", "Lovo (Toprak Fırın)", "Kava İçeceği"],
+    "foodsEn": ["Kokoda", "Fijian Lovo", "Kava"],
+    "spotsTr": ["Mamanuca & Yasawa Adaları", "Denarau & Nadi Sabeto Kaplıcaları", "Taveuni Bahçe Adası"],
+    "spotsEn": ["Mamanuca & Yasawa Islands", "Garden of the Sleeping Giant (Nadi)", "Taveuni Island"]
+  },
+  "NZ": {
+    "plug": "Type I",
+    "cur": "NZD (NZ$)",
+    "em": "111",
+    "foodsTr": ["Hāngī (Maori Toprak Fırını)", "Pavlova", "Kuzu Pirzolası & Yeşil Kabuklu Midye"],
+    "foodsEn": ["Maori Hāngī", "Pavlova", "New Zealand Lamb & Green-Lipped Mussels"],
+    "spotsTr": ["Milford Sound Fiyordu", "Hobbiton Film Seti (Matamata)", "Tongariro Milli Parkı & Queenstown"],
+    "spotsEn": ["Milford Sound", "Hobbiton Movie Set (Matamata)", "Tongariro National Park & Queenstown"]
+  },
+  "NC": {
+    "plug": "Type C / E",
+    "cur": "XPF (₣)",
+    "em": "15 / 17",
+    "foodsTr": ["Bougna", "Mavi Karides (Crevette Bleue)", "Salade Tahitienne"],
+    "foodsEn": ["Bougna", "New Caledonian Blue Prawns", "Salade Tahitienne"],
+    "spotsTr": ["Île des Pins & Oro Doğal Havuzu", "Yeni Kaledonya Lagünü", "Coeur de Voh Mangrovu"],
+    "spotsEn": ["Isle of Pines & Oro Natural Pool", "New Caledonia Lagoon", "Heart of Voh"]
+  },
+  "MG": {
+    "plug": "Type C / E",
+    "cur": "MGA (Ar)",
+    "em": "117 / 118",
+    "foodsTr": ["Romazava", "Ravitoto", "Mofo Gasy"],
+    "foodsEn": ["Romazava", "Ravitoto", "Mofo Gasy"],
+    "spotsTr": ["Baobab Ağaçları Bulvarı", "Tsingy de Bemaraha Taş Ormanı", "Nosy Be Adası"],
+    "spotsEn": ["Avenue of the Baobabs", "Tsingy de Bemaraha", "Nosy Be Island"]
+  },
+  "PH": {
+    "plug": "Type A / B / C",
+    "cur": "PHP (₱)",
+    "em": "911",
+    "foodsTr": ["Chicken Adobo", "Sinigang Ekşi Çorbası", "Lechon & Halo-Halo"],
+    "foodsEn": ["Chicken Adobo", "Sinigang", "Lechon & Halo-Halo"],
+    "spotsTr": ["Boracay Beyaz Kumsal Plajı", "El Nido & Bacuit Takımadaları (Palawan)", "Çikolata Tepeleri (Bohol)"],
+    "spotsEn": ["Boracay White Beach", "El Nido (Palawan)", "Chocolate Hills (Bohol)"]
+  },
+  "LK": {
+    "plug": "Type D / G / M",
+    "cur": "LKR (Rs)",
+    "em": "119 / 110",
+    "foodsTr": ["Kottu Roti", "Piriyani & Köri (Rice & Curry)", "Hoppers (Appam) & Seylan Çayı"],
+    "foodsEn": ["Kottu Roti", "Sri Lankan Rice & Curry", "Hoppers & Ceylon Tea"],
+    "spotsTr": ["Sigiriya Aslan Kayası", "Ella Dokuz Kemer Köprüsü", "Kandy Diş Tapınağı & Galle Kalesi"],
+    "spotsEn": ["Sigiriya Lion Rock", "Nine Arch Bridge (Ella)", "Temple of the Tooth (Kandy) & Galle Fort"]
+  },
+  "CW": {
+    "plug": "Type A / B",
+    "cur": "XCG (Cg)",
+    "em": "911",
+    "foodsTr": ["Keshi Yena", "Stoba (Keçi/Sığır Güveci)", "Funchi"],
+    "foodsEn": ["Keshi Yena", "Curaçao Stoba", "Funchi"],
+    "spotsTr": ["Willemstad Handelskade Renkli Evleri", "Klein Curaçao Adası", "Shete Boka Milli Parkı"],
+    "spotsEn": ["Handelskade Waterfront (Willemstad)", "Klein Curaçao", "Shete Boka National Park"]
+  },
+  "AW": {
+    "plug": "Type A / B / F",
+    "cur": "AWG (ƒ)",
+    "em": "911",
+    "foodsTr": ["Keshi Yena", "Pastechi", "Pan Bati & Balık"],
+    "foodsEn": ["Keshi Yena", "Pastechi", "Pan Bati & Fresh Catch"],
+    "spotsTr": ["Eagle Beach", "Arikok Milli Parkı & Doğal Havuz", "California Deniz Feneri"],
+    "spotsEn": ["Eagle Beach", "Arikok National Park & Conchi Natural Pool", "California Lighthouse"]
+  },
+  "BS": {
+    "plug": "Type A / B",
+    "cur": "BSD ($)",
+    "em": "911 / 919",
+    "foodsTr": ["Conch Salatası", "Cracked Conch", "Guava Duff"],
+    "foodsEn": ["Conch Salad", "Cracked Conch", "Guava Duff"],
+    "spotsTr": ["Exuma Adaları & Domuz Plajı", "Atlantis Paradise Island (Nassau)", "Dean's Blue Hole (Long Island)"],
+    "spotsEn": ["Exuma Cays & Pig Beach", "Paradise Island (Nassau)", "Dean's Blue Hole"]
+  },
+  "TC": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911 / 999",
+    "foodsTr": ["Conch Fritters", "Izgara Istakoz", "Peas and Grits"],
+    "foodsEn": ["Conch Fritters", "Grilled Caicos Lobster", "Peas and Grits"],
+    "spotsTr": ["Grace Bay Plajı (Providenciales)", "Chalk Sound Milli Parkı", "Grand Turk Kruvaziyer Limanı & Resif"],
+    "spotsEn": ["Grace Bay Beach", "Chalk Sound National Park", "Grand Turk Barrier Reef"]
+  },
+  "TW": {
+    "plug": "Type A / B",
+    "cur": "TWD (NT$)",
+    "em": "110 / 119",
+    "foodsTr": ["Beef Noodle Soup", "Xiao Long Bao", "Bubble Tea & Gece Pazarı Atıştırmalıkları"],
+    "foodsEn": ["Taiwanese Beef Noodle Soup", "Xiao Long Bao", "Bubble Tea & Night Market Snacks"],
+    "spotsTr": ["Taipei 101 Gökdeleni", "Taroko Boğazı Milli Parkı", "Jiufen Fenerli Dağ Köyü & Sun Moon Gölü"],
+    "spotsEn": ["Taipei 101", "Taroko Gorge", "Jiufen Old Street & Sun Moon Lake"]
+  },
+  "JP": {
+    "plug": "Type A / B (100V)",
+    "cur": "JPY (¥)",
+    "em": "110 / 119",
+    "foodsTr": ["Ramen & Udon", "Taze Suşi & Sashimi", "Kobe Bifteği & Takoyaki"],
+    "foodsEn": ["Ramen & Udon", "Fresh Sushi & Sashimi", "Wagyu Beef & Takoyaki"],
+    "spotsTr": ["Fuji Dağı", "Fushimi Inari Tapınağı (Kyoto)", "Shibuya Kavşağı (Tokyo)"],
+    "spotsEn": ["Mount Fuji", "Fushimi Inari Taisha (Kyoto)", "Shibuya Crossing (Tokyo)"]
+  },
+  "PM": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "15 / 17 / 18",
+    "foodsTr": ["Morina Balığı (Morue)", "Deniz Tarağı (Coquille Saint-Jacques)", "Bask Usulü Pastalar"],
+    "foodsEn": ["Salt Cod (Morue)", "Atlantic Scallops", "French-Basque Pastries"],
+    "spotsTr": ["L'Île-aux-Marins Tarihi Adası", "Miquelon-Langlade Kumul Kıstağı", "Pointe aux Canons Deniz Feneri"],
+    "spotsEn": ["Île-aux-Marins", "Miquelon-Langlade Isthmus", "Pointe aux Canons Lighthouse"]
+  },
+  "IS": {
+    "plug": "Type C / F",
+    "cur": "ISK (kr)",
+    "em": "112",
+    "foodsTr": ["Kjötsúpa (Kuzu Çorbası)", "Rúgbrauð (Çavdar Ekmeği)", "Plokkfiskur & Skyr"],
+    "foodsEn": ["Kjötsúpa (Lamb Soup)", "Rúgbrauð (Volcanic Rye Bread)", "Plokkfiskur & Skyr"],
+    "spotsTr": ["Mavi Lagün (Blue Lagoon)", "Gullfoss Şelalesi & Geysir", "Reynisfjara Siyah Kum Plajı & Aurora"],
+    "spotsEn": ["Blue Lagoon", "Gullfoss Waterfall & Geysir", "Reynisfjara Black Sand Beach & Northern Lights"]
+  },
+  "PN": {
+    "plug": "Type I",
+    "cur": "NZD (NZ$)",
+    "em": "111",
+    "foodsTr": ["Pilhi (Muzlu/Patatesli Tatlı)", "Humpus Bumpus", "Taze Wahoo Balığı"],
+    "foodsEn": ["Pitcairn Pilhi", "Humpus Bumpus", "Fresh Wahoo"],
+    "spotsTr": ["Bounty Körfezi", "Adamstown Meydanı & Bounty Çapası", "Henderson Adası Mercan Atolü"],
+    "spotsEn": ["Bounty Bay", "Adamstown & Bounty Anchor", "Henderson Island Coral Atoll"]
+  },
+  "PF": {
+    "plug": "Type A / B / C / E",
+    "cur": "XPF (₣)",
+    "em": "15 / 17 / 18",
+    "foodsTr": ["Poisson Cru (Tahiti Ceviche)", "Firi Firi", "Po'e (Tropik Meyve Pudingi)"],
+    "foodsEn": ["Poisson Cru (Tahitian Raw Fish)", "Firi Firi", "Po'e Pudding"],
+    "spotsTr": ["Bora Bora Lagünü & Otemanu Dağı", "Moorea Adası", "Tahiti Papeete Çarşısı"],
+    "spotsEn": ["Bora Bora Lagoon & Mount Otemanu", "Moorea Island", "Papeete Market (Tahiti)"]
+  },
+  "TF": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "Cross Réseau / Station VHF",
+    "foodsTr": ["Kerguelen Alabalığı", "Antarktika Buzul Suyu & Sefer Ekmeği", "Fransız Denizci Rasyonu"],
+    "foodsEn": ["Kerguelen Trout", "Sub-Antarctic Expedition Bread", "French Naval Station Cuisine"],
+    "spotsTr": ["Kerguelen Adaları & Port-aux-Français", "Crozet Takımadaları Penguen Kolonileri", "Amsterdam Adası Volkanik Falezleri"],
+    "spotsEn": ["Kerguelen Islands & Port-aux-Français", "Crozet Archipelago King Penguins", "Amsterdam Island"]
+  },
+  "SC": {
+    "plug": "Type G",
+    "cur": "SCR (₨)",
+    "em": "999 / 112",
+    "foodsTr": ["Ahtapot Körisi (Cari Zourit)", "Izgara Red Snapper", "Ladob"],
+    "foodsEn": ["Octopus Curry (Cari Zourit)", "Grilled Red Snapper", "Ladob"],
+    "spotsTr": ["Anse Source d'Argent (La Digue)", "Vallée de Mai Doğa Koruma Alanı (Praslin)", "Anse Lazio Plajı"],
+    "spotsEn": ["Anse Source d'Argent (La Digue)", "Vallée de Mai (Praslin)", "Anse Lazio Beach"]
+  },
+  "KI": {
+    "plug": "Type I",
+    "cur": "AUD (A$) / KID ($)",
+    "em": "994 / 999",
+    "foodsTr": ["Palusami", "Hindistan Cevizli Çiğ Balık", "Te Bua"],
+    "foodsEn": ["Palusami", "Coconut Marinated Raw Fish", "Te Bua"],
+    "spotsTr": ["Phoenix Adaları Koruma Alanı", "Tarawa Lagünü & Tarihi Anıtlar", "Kiritimati (Christmas Adası)"],
+    "spotsEn": ["Phoenix Islands Protected Area", "Tarawa Lagoon", "Kiritimati (Christmas Island)"]
+  },
+  "MH": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Macadamia Somonu & Resif Balığı", "Bwiro (Fermente Ekmek Ağacı)", "Pandanus Meyvesi"],
+    "foodsEn": ["Grilled Reef Fish", "Bwiro (Preserved Breadfruit)", "Pandanus Fruit"],
+    "spotsTr": ["Bikini Atolü", "Majuro Lagünü & Laura Plajı", "Arno Atolü"],
+    "spotsEn": ["Bikini Atoll", "Majuro Lagoon & Laura Beach", "Arno Atoll"]
+  },
+  "TT": {
+    "plug": "Type A / B",
+    "cur": "TTD (TT$)",
+    "em": "999 / 990",
+    "foodsTr": ["Doubles", "Bake and Shark", "Callaloo & Pelau"],
+    "foodsEn": ["Trinidad Doubles", "Bake and Shark", "Callaloo & Pelau"],
+    "spotsTr": ["Maracas Körfezi (Trinidad)", "Pigeon Point & Nylon Havuzu (Tobago)", "Asa Wright Doğa Merkezi"],
+    "spotsEn": ["Maracas Bay (Trinidad)", "Pigeon Point & Nylon Pool (Tobago)", "Asa Wright Nature Centre"]
+  },
+  "GD": {
+    "plug": "Type G",
+    "cur": "XCD (EC$)",
+    "em": "911",
+    "foodsTr": ["Oil Down", "Hindistan Cevizli Dondurma (Nutmeg)", "Callaloo Çorbası"],
+    "foodsEn": ["Oil Down", "Nutmeg Ice Cream", "Callaloo Soup"],
+    "spotsTr": ["Grand Anse Plajı", "Sualtı Heykel Parkı (Molinere Bay)", "Annandale Şelaleleri"],
+    "spotsEn": ["Grand Anse Beach", "Molinere Underwater Sculpture Park", "Annandale Falls"]
+  },
+  "VC": {
+    "plug": "Type A / C / E / G / I / K",
+    "cur": "XCD (EC$)",
+    "em": "999 / 911",
+    "foodsTr": ["Kızarmış Ekmek Ağacı & Jackfish", "Madongo Dumplings", "Arrowroot Bisküvisi"],
+    "foodsEn": ["Roasted Breadfruit & Jackfish", "Madongo Dumplings", "Arrowroot Biscuits"],
+    "spotsTr": ["Tobago Cays Deniz Parkı", "La Soufrière Yanardağı", "Bequia Adası"],
+    "spotsEn": ["Tobago Cays Marine Park", "La Soufrière Volcano", "Bequia Island"]
+  },
+  "BB": {
+    "plug": "Type A / B",
+    "cur": "BBD (Bds$)",
+    "em": "211 / 511",
+    "foodsTr": ["Cou-Cou & Uçan Balık", "Macaroni Pie", "Pudding and Souse"],
+    "foodsEn": ["Cou-Cou & Flying Fish", "Bajan Macaroni Pie", "Pudding and Souse"],
+    "spotsTr": ["Harrison Mağarası", "Bathsheba Sahili & Soup Bowl", "Bridgetown Tarihi Garnizonu"],
+    "spotsEn": ["Harrison's Cave", "Bathsheba Coast", "Historic Bridgetown & Garrison"]
+  },
+  "LC": {
+    "plug": "Type G",
+    "cur": "XCD (EC$)",
+    "em": "999 / 911",
+    "foodsTr": ["Green Fig and Saltfish", "Bouyon", "Accra"],
+    "foodsEn": ["Green Fig and Saltfish", "St. Lucian Bouyon", "Accra Fritters"],
+    "spotsTr": ["Piton İkiz Zirveleri (Gros & Petit Piton)", "Sulphur Springs Volkanik Çamur Banyosu", "Marigot Körfezi"],
+    "spotsEn": ["The Pitons (Gros & Petit Piton)", "Sulphur Springs (Soufrière)", "Marigot Bay"]
+  },
+  "DM": {
+    "plug": "Type D / G",
+    "cur": "XCD (EC$)",
+    "em": "999",
+    "foodsTr": ["Callaloo Çorbası", "Bakes & Saltfish", "Sancocho"],
+    "foodsEn": ["Dominica Callaloo Soup", "Bakes & Saltfish", "Sancocho"],
+    "spotsTr": ["Kaynayan Göl (Boiling Lake)", "Trafalgar İkiz Şelaleleri", "Morne Trois Pitons Milli Parkı"],
+    "spotsEn": ["Boiling Lake", "Trafalgar Falls", "Morne Trois Pitons National Park"]
+  },
+  "UM": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911 / USCG VHF 16",
+    "foodsTr": ["Pasifik Ton Balığı", "Tropik Hindistan Cevizi", "Ada Araştırma İstasyonu Rasyonu"],
+    "foodsEn": ["Pacific Ahi Tuna", "Tropical Coconut", "Field Station Provisions"],
+    "spotsTr": ["Midway Atolü Yaban Hayatı Sığınağı", "Palmyra Atolü Mercan Resifleri", "Wake Adası Tarihi Anıtları"],
+    "spotsEn": ["Midway Atoll National Wildlife Refuge", "Palmyra Atoll Reefs", "Wake Island Historic District"]
+  },
+  "MS": {
+    "plug": "Type A / B",
+    "cur": "XCD (EC$)",
+    "em": "999 / 911",
+    "foodsTr": ["Keçi Suyu Güveci (Goat Water)", "Duckna", "Saltfish & Cassava"],
+    "foodsEn": ["Goat Water Stew", "Duckna", "Saltfish & Cassava"],
+    "spotsTr": ["Soufrière Hills Yanardağı Gözlemevi", "Plymouth Gömülü Eski Başkent", "Rendezvous Koyu"],
+    "spotsEn": ["Montserrat Volcano Observatory", "Buried City of Plymouth", "Rendezvous Bay"]
+  },
+  "AG": {
+    "plug": "Type A / B",
+    "cur": "XCD (EC$)",
+    "em": "911 / 999",
+    "foodsTr": ["Fungee & Pepperpot", "Ducana", "Antigua Siyah Ananası"],
+    "foodsEn": ["Fungee & Pepperpot", "Ducana", "Antigua Black Pineapple"],
+    "spotsTr": ["Nelson Tersanesi (English Harbour)", "Shirley Heights Seyir Noktası", "Half Moon Bay Plajı"],
+    "spotsEn": ["Nelson's Dockyard (English Harbour)", "Shirley Heights Lookout", "Half Moon Bay"]
+  },
+  "KN": {
+    "plug": "Type D / G",
+    "cur": "XCD (EC$)",
+    "em": "911",
+    "foodsTr": ["Keçi Suyu Güveci (Goat Water)", "Conch Fritters", "Hindistan Cevizli Tart"],
+    "foodsEn": ["Goat Water Stew", "Conch Fritters", "Coconut Sugar Cake"],
+    "spotsTr": ["Brimstone Hill Kalesi Milli Parkı", "Liamuiga Yanardağı Krateri", "Pinney's Beach (Nevis)"],
+    "spotsEn": ["Brimstone Hill Fortress National Park", "Mount Liamuiga Crater", "Pinney's Beach (Nevis)"]
+  },
+  "VI": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Kallaloo", "Pate (Etli Börek)", "Fungi & Balık"],
+    "foodsEn": ["Virgin Islands Kallaloo", "Pate", "Fungi & Boiled Fish"],
+    "spotsTr": ["Trunk Bay (St. John)", "Magens Bay Plajı (St. Thomas)", "Buck Island Resifi (St. Croix)"],
+    "spotsEn": ["Trunk Bay (St. John)", "Magens Bay (St. Thomas)", "Buck Island Reef (St. Croix)"]
+  },
+  "BL": {
+    "plug": "Type C / E",
+    "cur": "EUR (€)",
+    "em": "112 / 15 / 17",
+    "foodsTr": ["Accras de Morue", "Izgara Mahi-Mahi", "Fransız Tartları"],
+    "foodsEn": ["Accras de Morue", "Grilled Mahi-Mahi", "French Tropézienne Tart"],
+    "spotsTr": ["Gustavia Limanı", "Colombier Plajı", "St. Jean Koyu"],
+    "spotsEn": ["Gustavia Harbor", "Colombier Beach", "St. Jean Bay"]
+  },
+  "PR": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Mofongo", "Arroz con Gandules", "Lechón Asado"],
+    "foodsEn": ["Mofongo", "Arroz con Gandules", "Lechón Asado"],
+    "spotsTr": ["Eski San Juan & El Morro Kalesi", "El Yunque Ulusal Yağmur Ormanı", "Vieques Biyolüminesans Koyu"],
+    "spotsEn": ["Old San Juan & Castillo San Felipe del Morro", "El Yunque National Forest", "Mosquito Bioluminescent Bay (Vieques)"]
+  },
+  "AI": {
+    "plug": "Type A",
+    "cur": "XCD (EC$)",
+    "em": "911",
+    "foodsTr": ["Izgara Kerevit (Crayfish)", "Johnny Cakes", "Pigeon Peas and Rice"],
+    "foodsEn": ["Grilled Crayfish", "Anguillian Johnny Cakes", "Pigeon Peas and Rice"],
+    "spotsTr": ["Shoal Bay East Plajı", "Rendezvous Körfezi", "Sandy Island Mercan Adacığı"],
+    "spotsEn": ["Shoal Bay East", "Rendezvous Bay", "Sandy Island"]
+  },
+  "VG": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911 / 999",
+    "foodsTr": ["Roti", "Fungi & Balık", "Conch Fritters"],
+    "foodsEn": ["BVI Roti", "Fungi & Fish", "Conch Fritters"],
+    "spotsTr": ["The Baths Kaya Oluşumları (Virgin Gorda)", "White Bay (Jost Van Dyke)", "Anegada Mercan Resifi"],
+    "spotsEn": ["The Baths (Virgin Gorda)", "White Bay (Jost Van Dyke)", "Anegada Horseshoe Reef"]
+  },
+  "JM": {
+    "plug": "Type A / B",
+    "cur": "JMD (J$)",
+    "em": "119 / 110",
+    "foodsTr": ["Jerk Chicken", "Ackee and Saltfish", "Jamaika Patty"],
+    "foodsEn": ["Jamaican Jerk Chicken", "Ackee and Saltfish", "Jamaican Beef Patty"],
+    "spotsTr": ["Dunn's River Şelaleleri (Ocho Rios)", "Seven Mile Plajı (Negril)", "Mavi Dağlar & Bob Marley Müzesi"],
+    "spotsEn": ["Dunn's River Falls (Ocho Rios)", "Seven Mile Beach (Negril)", "Blue Mountains & Bob Marley Museum"]
+  },
+  "KY": {
+    "plug": "Type A / B",
+    "cur": "KYD (CI$)",
+    "em": "911",
+    "foodsTr": ["Kaplumbağa Yahnisi (Turtle Stew)", "Cayman Style Beef", "Conch Fritters"],
+    "foodsEn": ["Cayman Turtle Stew", "Cayman-Style Beef", "Conch Fritters"],
+    "spotsTr": ["Seven Mile Plajı (Grand Cayman)", "Stingray City (Vatoz Kum Sığlığı)", "Kristal Mağaralar"],
+    "spotsEn": ["Seven Mile Beach", "Stingray City", "Cayman Crystal Caves"]
+  },
+  "BM": {
+    "plug": "Type A / B",
+    "cur": "BMD ($)",
+    "em": "911",
+    "foodsTr": ["Bermuda Balık Çorbası (Fish Chowder)", "Morina & Patates Kahvaltısı", "Rum Swizzle"],
+    "foodsEn": ["Bermuda Fish Chowder", "Codfish & Potatoes", "Bermuda Rum Swizzle"],
+    "spotsTr": ["Horseshoe Bay Pembe Kumsalı", "St. George's Tarihi Şehri", "Kristal & Fantazi Mağaraları"],
+    "spotsEn": ["Horseshoe Bay Pink Sand Beach", "Historic Town of St. George", "Crystal & Fantasy Caves"]
+  },
+  "HM": {
+    "plug": "Type I",
+    "cur": "AUD (A$)",
+    "em": "000 / VHF 16",
+    "foodsTr": ["Güney Okyanusu Morinası", "Sefer Ekmeği (Damper)", "Sıcak Yulaf Lapası"],
+    "foodsEn": ["Sub-Antarctic Toothfish", "Expedition Damper Bread", "Warm Expedition Porridge"],
+    "spotsTr": ["Big Ben (Mawson Zirvesi) Aktif Yanardağı", "Atlas Koyu Penguen Kolonisi", "Gotley Buzulu"],
+    "spotsEn": ["Big Ben (Mawson Peak)", "Atlas Cove", "Gotley Glacier"]
+  },
+  "SH": {
+    "plug": "Type G",
+    "cur": "SHP (£)",
+    "em": "999 / 911",
+    "foodsTr": ["Plo (Baharatlı Pilav)", "Balık Köftesi (Fishcakes)", "Hindistan Cevizli Parmak Tatlısı"],
+    "foodsEn": ["St. Helena Plo", "Tuna Fishcakes", "Coconut Fingers"],
+    "spotsTr": ["Jacob's Ladder (699 Basamak)", "Longwood House (Napolyon Evi)", "Diana's Peak Milli Parkı"],
+    "spotsEn": ["Jacob's Ladder (Jamestown)", "Longwood House", "Diana's Peak National Park"]
+  },
+  "MU": {
+    "plug": "Type C / G",
+    "cur": "MUR (₨)",
+    "em": "999 / 112",
+    "foodsTr": ["Dholl Puri", "Mine Frit (Kızarmış Erişte)", "Rougaille"],
+    "foodsEn": ["Dholl Puri", "Mine Frit", "Mauritian Rougaille"],
+    "spotsTr": ["Le Morne Brabant & Sualtı Şelalesi", "Chamarel Yedi Renkli Topraklar", "Île aux Cerfs Adası"],
+    "spotsEn": ["Le Morne Brabant", "Chamarel Seven Coloured Earth", "Île aux Cerfs"]
+  },
+  "KM": {
+    "plug": "Type C / E",
+    "cur": "KMF (CF)",
+    "em": "17 / 18",
+    "foodsTr": ["Langouste à la Vanille (Vanilyalı Istakoz)", "Mkatra Foutra", "Pilav & Hindistan Cevizli Balık"],
+    "foodsEn": ["Langouste à la Vanille (Vanilla Lobster)", "Mkatra Foutra", "Coconut Fish & Rice"],
+    "spotsTr": ["Karthala Yanardağı (Grande Comore)", "Mohéli Deniz Parkı", "Lac Salé Krater Gölü"],
+    "spotsEn": ["Mount Karthala", "Mohéli Marine Park", "Lac Salé Crater Lake"]
+  },
+  "ST": {
+    "plug": "Type C / F",
+    "cur": "STN (Db)",
+    "em": "112",
+    "foodsTr": ["Calulu", "Izgara Barakuda & Ekmek Ağacı", "São Tomé Çikolatası"],
+    "foodsEn": ["São Tomé Calulu", "Grilled Barracuda & Breadfruit", "Single-Origin São Tomé Chocolate"],
+    "spotsTr": ["Pico Cão Grande Volkanik İğnesi", "Obo Milli Parkı", "Ilhéu das Rolas (Ekvator Çizgisi)"],
+    "spotsEn": ["Pico Cão Grande", "Ôbo National Park", "Ilhéu das Rolas (Equator Line)"]
+  },
+  "CV": {
+    "plug": "Type C / F",
+    "cur": "CVE ($)",
+    "em": "132 / 130",
+    "foodsTr": ["Cachupa", "Buzio (Deniz Salyangozu Güveci)", "Pastel de Milho"],
+    "foodsEn": ["Cachupa", "Buzio Stew", "Pastel de Milho"],
+    "spotsTr": ["Pico do Fogo Yanardağı", "Pedra de Lume Tuz Krateri (Sal)", "Santo Antão Paul Vadisi"],
+    "spotsEn": ["Pico do Fogo Volcano", "Pedra de Lume Salt Crater (Sal)", "Paul Valley (Santo Antão)"]
+  },
+  "MT": {
+    "plug": "Type G",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Pastizzi", "Fenkata (Tavşan Yahnisi)", "Ftira Ekmeği"],
+    "foodsEn": ["Pastizzi", "Fenkata (Maltese Rabbit Stew)", "Maltese Ftira"],
+    "spotsTr": ["Valletta Eski Şehir & Aziz Yuhanna", "Mdina Sessiz Şehir", "Mavi Lagün (Comino)"],
+    "spotsEn": ["Valletta & St. John's Co-Cathedral", "Mdina (Silent City)", "Blue Lagoon (Comino)"]
+  },
+  "JE": {
+    "plug": "Type G",
+    "cur": "GBP (£) / JEP (£)",
+    "em": "999 / 112",
+    "foodsTr": ["Jersey Royal Patatesi", "Jersey Siyah Tereyağı (Black Butter)", "Jersey İstiridyesi"],
+    "foodsEn": ["Jersey Royal Potatoes", "Jersey Black Butter", "Jersey Oysters"],
+    "spotsTr": ["Mont Orgueil Kalesi", "Corbière Deniz Feneri", "Jersey Savaş Tünelleri"],
+    "spotsEn": ["Mont Orgueil Castle", "La Corbière Lighthouse", "Jersey War Tunnels"]
+  },
+  "GG": {
+    "plug": "Type G",
+    "cur": "GBP (£) / GGP (£)",
+    "em": "999 / 112",
+    "foodsTr": ["Guernsey Gâche", "Bean Jar", "Guernsey Yengeci"],
+    "foodsEn": ["Guernsey Gâche", "Guernsey Bean Jar", "Guernsey Crab"],
+    "spotsTr": ["Castle Cornet Kalesi (St. Peter Port)", "Hauteville House (Victor Hugo Evi)", "Herm & Sark Adaları"],
+    "spotsEn": ["Castle Cornet (St. Peter Port)", "Hauteville House", "Islands of Herm & Sark"]
+  },
+  "IM": {
+    "plug": "Type G",
+    "cur": "GBP (£) / IMP (£)",
+    "em": "999 / 112",
+    "foodsTr": ["Manx Kippers (Füme Ringa)", "Queenies (Kraliçe Tarağı)", "Spuds and Herrin"],
+    "foodsEn": ["Manx Kippers", "Manx Queenies (Scallops)", "Spuds and Herrin"],
+    "spotsTr": ["Laxey Büyük Su Çarkı (Lady Isabella)", "Peel Kalesi", "Snaefell Dağı Raylı Treni"],
+    "spotsEn": ["Great Laxey Wheel", "Peel Castle", "Snaefell Mountain Railway"]
+  },
+  "AX": {
+    "plug": "Type C / F",
+    "cur": "EUR (€)",
+    "em": "112",
+    "foodsTr": ["Åland Pankeki (Ålandspannkaka)", "Baltık Ringası (Strömming)", "Siyah Malt Ekmeği (Svartbröd)"],
+    "foodsEn": ["Åland Pancake (Ålandspannkaka)", "Baltic Herring", "Åland Black Bread (Svartbröd)"],
+    "spotsTr": ["Kastelholm Kalesi", "Pommern Müze Gemisi (Mariehamn)", "Bomarsund Kalesi Harabeleri"],
+    "spotsEn": ["Kastelholm Castle", "Museum Ship Pommern (Mariehamn)", "Bomarsund Fortress Ruins"]
+  },
+  "FO": {
+    "plug": "Type C / E / F / K",
+    "cur": "DKK (kr)",
+    "em": "112",
+    "foodsTr": ["Ræst Kjøt (Fermente Kuzu)", "Skerpikjøt", "Kuzey Atlantik Somonu"],
+    "foodsEn": ["Ræst Kjøt (Fermented Lamb)", "Skerpikjøt", "Faroese Salmon"],
+    "spotsTr": ["Múlafossur Şelalesi (Gásadalur)", "Kallur Deniz Feneri (Kalsoy)", "Tinganes Tarihi Yarımadası (Tórshavn)"],
+    "spotsEn": ["Múlafossur Waterfall (Gásadalur)", "Kallur Lighthouse (Kalsoy)", "Tinganes (Tórshavn)"]
+  },
+  "IO": {
+    "plug": "Type G",
+    "cur": "USD ($)",
+    "em": "911 / Base Ops",
+    "foodsTr": ["Chagos Hindistan Cevizli Köri", "Izgara Sarı Yüzgeçli Orkinos", "Ekmek Ağacı Kızartması"],
+    "foodsEn": ["Chagossian Coconut Curry", "Grilled Yellowfin Tuna", "Fried Breadfruit"],
+    "spotsTr": ["Diego Garcia Lagünü", "Peros Banhos Atolü", "Chagos Deniz Koruma Alanı"],
+    "spotsEn": ["Diego Garcia Lagoon", "Peros Banhos Atoll", "Chagos Marine Reserve"]
+  },
+  "SG": {
+    "plug": "Type G",
+    "cur": "SGD (S$)",
+    "em": "999 / 995",
+    "foodsTr": ["Chilli Crab", "Hainanese Chicken Rice", "Kaya Toast"],
+    "foodsEn": ["Chilli Crab", "Hainanese Chicken Rice", "Kaya Toast"],
+    "spotsTr": ["Marina Bay Sands", "Gardens by the Bay & Supertree", "Sentosa Adası"],
+    "spotsEn": ["Marina Bay Sands", "Gardens by the Bay", "Sentosa Island"]
+  },
+  "NF": {
+    "plug": "Type I",
+    "cur": "AUD (A$)",
+    "em": "000",
+    "foodsTr": ["Norfolk Muzlu Pilhi", "Taze Trumpeter Balığı", "Porpay (Guava Turtası)"],
+    "foodsEn": ["Norfolk Island Pilhi", "Fresh Trumpeter Fish", "Porpay (Guava Pie)"],
+    "spotsTr": ["Kingston & Arthur's Vale Tarihi Alanı", "Norfolk Adası Milli Parkı (Kaptan Cook Anıtı)", "Emily Bay Lagünü"],
+    "spotsEn": ["Kingston & Arthur's Vale Historic Area", "Norfolk Island National Park", "Emily Bay Lagoon"]
+  },
+  "CK": {
+    "plug": "Type I",
+    "cur": "NZD (NZ$)",
+    "em": "999 / 998",
+    "foodsTr": ["Ika Mata (Hindistan Cevizli Çiğ Balık)", "Rukau", "Poke (Muz Pudingi)"],
+    "foodsEn": ["Ika Mata", "Rukau", "Cook Islands Poke"],
+    "spotsTr": ["Aitutaki Lagünü & One Foot Adası", "Muri Lagünü (Rarotonga)", "Te Vara Nui Kültür Köyü"],
+    "spotsEn": ["Aitutaki Lagoon & One Foot Island", "Muri Lagoon (Rarotonga)", "Cross-Island Track (Rarotonga)"]
+  },
+  "TO": {
+    "plug": "Type I",
+    "cur": "TOP (T$)",
+    "em": "911",
+    "foodsTr": ["Ota Ika (Marine Çiğ Balık)", "Lu Pulu", "Umu Şöleni"],
+    "foodsEn": ["Ota Ika", "Lu Pulu", "Tongan Umu Feast"],
+    "spotsTr": ["Ha'amonga 'a Maui Trilithon", "Anahulu Mağarası (Tongatapu)", "Vava'u Adaları Kambur Balina Dalışı"],
+    "spotsEn": ["Ha'amonga 'a Maui Trilithon", "Anahulu Cave (Tongatapu)", "Vava'u Islands"]
+  },
+  "WF": {
+    "plug": "Type C / E",
+    "cur": "XPF (₣)",
+    "em": "15 / 17 / 18",
+    "foodsTr": ["Umu Toprak Fırın Domuzu", "Fafa (Taro Yaprağı)", "Po'e Muz Tatlısı"],
+    "foodsEn": ["Polynesian Umu", "Fafa (Taro Leaves)", "Po'e Banana Pudding"],
+    "spotsTr": ["Lalolalo Krater Gölü", "Mata-Utu Katedrali", "Talietumu Arkeolojik Kalesi"],
+    "spotsEn": ["Lake Lalolalo Crater", "Mata-Utu Cathedral", "Talietumu Fortified Site"]
+  },
+  "WS": {
+    "plug": "Type I",
+    "cur": "WST (WS$)",
+    "em": "911 / 995",
+    "foodsTr": ["Oka I'a", "Palusami", "Umu Kök Sebze & Balık"],
+    "foodsEn": ["Oka I'a", "Samoan Palusami", "Umu Feast"],
+    "spotsTr": ["To Sua Okyanus Çukuru (Upolu)", "Lalomanu Plajı", "Alofaaga Hava Delikleri (Savai'i)"],
+    "spotsEn": ["To Sua Ocean Trench (Upolu)", "Lalomanu Beach", "Alofaaga Blowholes (Savai'i)"]
+  },
+  "SB": {
+    "plug": "Type G / I",
+    "cur": "SBD (SI$)",
+    "em": "999 / 911",
+    "foodsTr": ["Poi", "Cassava Pudingi", "Hindistan Cevizli Bonito Balığı"],
+    "foodsEn": ["Solomon Poi", "Cassava Pudding", "Coconut-Simmered Bonito"],
+    "spotsTr": ["Marovo Lagünü", "Rennell Adası & Tegano Gölü", "Kennedy Adası (Gizo)"],
+    "spotsEn": ["Marovo Lagoon", "East Rennell & Lake Tegano", "Kennedy Island (Gizo)"]
+  },
+  "TV": {
+    "plug": "Type I",
+    "cur": "AUD (A$) / TVD ($)",
+    "em": "911",
+    "foodsTr": ["Pulaka (Bataklık Tarosu)", "Hindistan Cevizli Uçan Balık", "Palusami"],
+    "foodsEn": ["Pulaka", "Coconut Flying Fish", "Palusami"],
+    "spotsTr": ["Funafuti Koruma Alanı", "Funafala Adacığı", "Fongafale Lagünü"],
+    "spotsEn": ["Funafuti Conservation Area", "Funafala Islet", "Fongafale Lagoon"]
+  },
+  "MV": {
+    "plug": "Type D / G / J / K / L",
+    "cur": "MVR (Rf)",
+    "em": "119 / 102",
+    "foodsTr": ["Mas Huni (Ton Balıklı Kahvaltı)", "Garudhiya Balık Çorbası", "Bis Keemiya"],
+    "foodsEn": ["Mas Huni", "Garudhiya (Maldivian Fish Soup)", "Bis Keemiya"],
+    "spotsTr": ["Maafushi & Baa Atolü Manta Resifleri", "Vaadhoo Biyolüminesans Plajı", "Malé Cuma Camii"],
+    "spotsEn": ["Baa Atoll Biosphere Reserve", "Vaadhoo Glowing Beach", "Old Friday Mosque (Malé)"]
+  },
+  "NR": {
+    "plug": "Type I",
+    "cur": "AUD (A$)",
+    "em": "110 / 111",
+    "foodsTr": ["Hindistan Cevizli Ton Balığı", "Nauru Usulü Kızarmış Balık", "Pandanus Meyveli Kek"],
+    "foodsEn": ["Coconut-Crusted Tuna", "Nauruan Fried Fish", "Pandanus Cake"],
+    "spotsTr": ["Anibare Körfezi", "Buada Lagünü", "Command Ridge Zirvesi"],
+    "spotsEn": ["Anibare Bay", "Buada Lagoon", "Command Ridge"]
+  },
+  "FM": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Sashimi & Resif Balığı", "Ekmek Ağacı & Taro", "Sakau (Kava) İçeceği"],
+    "foodsEn": ["Island Sashimi", "Roasted Breadfruit & Taro", "Sakau"],
+    "spotsTr": ["Nan Madol Antik Bazalt Şehri (Pohnpei)", "Chuuk Lagünü Batık Dalışı", "Kepirohi Şelalesi"],
+    "spotsEn": ["Nan Madol Ruins (Pohnpei)", "Chuuk Lagoon Shipwrecks", "Kepirohi Waterfall"]
+  },
+  "GS": {
+    "plug": "Type G",
+    "cur": "GBP (£)",
+    "em": "VHF 16 / Base Ops",
+    "foodsTr": ["Güney Atlantik Deniz Levreği", "İngiliz Usulü Etli Turta", "Sıcak Çay & Scone"],
+    "foodsEn": ["Patagonian Toothfish", "British Meat Pie", "Hot Tea & Scones"],
+    "spotsTr": ["Grytviken Balina İstasyonu & Shackleton Mezarı", "Salisbury Ovası Kral Penguenleri", "St. Andrews Körfezi"],
+    "spotsEn": ["Grytviken & Shackleton's Grave", "Salisbury Plain King Penguins", "St. Andrews Bay"]
+  },
+  "FK": {
+    "plug": "Type G",
+    "cur": "FKP (£)",
+    "em": "999 / 112",
+    "foodsTr": ["Falkland Kuzusu", "Diddle-Dee Meyve Reçeli", "Balık ve Patates (Smolt & Chips)"],
+    "foodsEn": ["Falkland Lamb", "Diddle-Dee Berry Jam", "Fish and Chips"],
+    "spotsTr": ["Volunteer Point Penguen Kolonisi", "Stanley Katedrali & Balina Kemiği Kemeri", "Saunders Adası"],
+    "spotsEn": ["Volunteer Point", "Christ Church Cathedral (Stanley)", "Saunders Island"]
+  },
+  "VU": {
+    "plug": "Type I",
+    "cur": "VUV (VT)",
+    "em": "112",
+    "foodsTr": ["Lap Lap", "Tuluk", "Simboro"],
+    "foodsEn": ["Laplap", "Tuluk", "Simboro"],
+    "spotsTr": ["Yasur Dağı Aktif Yanardağı (Tanna)", "Mavi Lagün (Efate)", "Champagne Plajı (Espiritu Santo)"],
+    "spotsEn": ["Mount Yasur Volcano (Tanna)", "Blue Lagoon (Efate)", "Champagne Beach (Espiritu Santo)"]
+  },
+  "NU": {
+    "plug": "Type I",
+    "cur": "NZD (NZ$)",
+    "em": "999",
+    "foodsTr": ["Takihi", "Nane Soslu Uga (Hindistan Cevizi Yengeci)", "Pitako"],
+    "foodsEn": ["Takihi", "Coconut Crab (Uga)", "Pitako"],
+    "spotsTr": ["Avaiki Mağarası", "Matapa Uçurumu (Chasm)", "Togo Chasm Mercan Kanyonu"],
+    "spotsEn": ["Avaiki Cave", "Matapa Chasm", "Togo Chasm"]
+  },
+  "AS": {
+    "plug": "Type A / B / F / I",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Palusami", "Oka (Marine Çiğ Balık)", "Fa'ausi (Karamelli Taro)"],
+    "foodsEn": ["Palusami", "Samoan Oka", "Fa'ausi"],
+    "spotsTr": ["Amerikan Samoası Milli Parkı", "Pago Pago Limanı & Rainmaker Dağı", "Fagatele Körfezi Ulusal Deniz Koruma Alanı"],
+    "spotsEn": ["National Park of American Samoa", "Pago Pago Harbor & Rainmaker Mountain", "Fagatele Bay"]
+  },
+  "PW": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Taro & Hindistan Cevizi Çorbası", "Izgara Mangrov Yengeci", "Tama (Tatlı Taro)"],
+    "foodsEn": ["Taro & Coconut Soup", "Grilled Mangrove Crab", "Palauan Tama"],
+    "spotsTr": ["Rock Islands Güney Lagünü", "Denizanası Gölü (Jellyfish Lake)", "Ngardmau Şelalesi"],
+    "spotsEn": ["Rock Islands Southern Lagoon", "Jellyfish Lake", "Ngardmau Waterfall"]
+  },
+  "GU": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Kelaguen (Chamorro Salatası)", "Kırmızı Pirinç (Hineksa' Aga'ga')", "Kadon Pika"],
+    "foodsEn": ["Chicken Kelaguen", "Chamorro Red Rice", "Kadon Pika"],
+    "spotsTr": ["Two Lovers Point (Puntan Dos Amantes)", "Tumon Körfezi Plajı", "Pasifik Savaşı Ulusal Tarih Parkı"],
+    "spotsEn": ["Two Lovers Point", "Tumon Bay", "War in the Pacific National Historical Park"]
+  },
+  "MP": {
+    "plug": "Type A / B",
+    "cur": "USD ($)",
+    "em": "911",
+    "foodsTr": ["Kelaguen", "Apigigi", "Kırmızı Pirinç & Chamorro BBQ"],
+    "foodsEn": ["Chamorro Kelaguen", "Apigigi", "Red Rice & Island BBQ"],
+    "spotsTr": ["The Grotto Sualtı Mağarası (Saipan)", "Mañagaha Adası", "Banzai & Suicide Kayalıkları"],
+    "spotsEn": ["The Grotto (Saipan)", "Mañagaha Island", "Banzai Cliff"]
+  },
+  "BH": {
+    "plug": "Type G",
+    "cur": "BHD (.د.ب)",
+    "em": "999",
+    "foodsTr": ["Machboos", "Muhammar (Hurmalı Tatlı Pilav)", "Bahreyn Helvası (Halwa Showaiter)"],
+    "foodsEn": ["Bahraini Machboos", "Muhammar", "Bahraini Halwa"],
+    "spotsTr": ["Bahreyn Kalesi (Qal'at al-Bahrain)", "Hayat Ağacı (Tree of Life)", "Al-Fateh Ulu Camii & Bab Al Bahrain"],
+    "spotsEn": ["Bahrain Fort (Qal'at al-Bahrain)", "Tree of Life", "Al-Fateh Grand Mosque & Bab Al Bahrain"]
+  },
+  "MO": {
+    "plug": "Type G",
+    "cur": "MOP (MOP$)",
+    "em": "999",
+    "foodsTr": ["Portekiz Usulü Yumurta Tartı (Pastel de Nata)", "Minchi", "Afrika Usulü Tavuk (Galinha à Africana)"],
+    "foodsEn": ["Macanese Egg Tart", "Minchi", "African Chicken"],
+    "spotsTr": ["Aziz Paul Harabeleri (Ruins of St. Paul's)", "Senado Meydanı", "A-Ma Tapınağı & Cotai Strip"],
+    "spotsEn": ["Ruins of St. Paul's", "Senado Square", "A-Ma Temple & Cotai Strip"]
+  }
+}
