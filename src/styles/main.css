@@ -23125,6 +23125,36 @@ body[data-theme="pure_oled"] #passport-picker-search {
   flex-shrink: 0;
 }
 
+.theme-app-icon-sync-row {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.2));
+}
+
+.theme-app-icon-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.theme-app-icon-preview-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--theme-ui-border, rgba(148, 163, 184, 0.28));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.theme-app-icon-preview-img.is-pixel {
+  image-rendering: pixelated;
+  border-radius: 6px;
+}
+
 .settings-blocked-row {
   margin-top: 12px;
   padding-top: 12px;

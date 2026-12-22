@@ -31,6 +31,15 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
     private let firebaseRedirectUri = "https://gezgin-app-c269d.firebaseapp.com/__/auth/handler"
     private var googleModalNav: UINavigationController?
 
+    private static let allowedAlternateIcons: Set<String> = [
+        "AppIconSketch",
+        "AppIconPixel",
+        "AppIconNeon",
+        "AppIconVintage",
+        "AppIconBlueprint",
+        "AppIconCutout"
+    ]
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         self.webView?.configuration.userContentController.removeScriptMessageHandler(forName: "nativeAuth")
@@ -47,8 +56,20 @@ class AuthBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler,
                 self.startAppleSignIn(nonce: body["nonce"] as? String)
             } else if action == "signInWithGoogle" {
                 self.startGoogleOAuthSheet()
+            } else if action == "setAppIcon" {
+                self.applyAlternateAppIcon(iconName: body["iconName"] as? String)
             }
         }
+    }
+
+    private func applyAlternateAppIcon(iconName: String?) {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let trimmed = iconName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let target: String? = AuthBridgeViewController.allowedAlternateIcons.contains(trimmed) ? trimmed : nil
+        if UIApplication.shared.alternateIconName == target {
+            return
+        }
+        UIApplication.shared.setAlternateIconName(target) { _ in }
     }
 
     // MARK: - Native iOS Sign in with Apple (Face ID / Touch ID)

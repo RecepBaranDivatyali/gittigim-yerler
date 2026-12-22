@@ -1,5 +1,13 @@
 // theme.js - Artistic Map Styles, Classic Themes & Custom Status Colors
 import { getLanguage } from './i18n.js';
+import {
+  syncAppIconWithTheme,
+  isAppIconSyncEnabled,
+  setAppIconSyncEnabled,
+  resolveAppIconSpec
+} from './appIconSync.js';
+
+export { isAppIconSyncEnabled, setAppIconSyncEnabled, resolveAppIconSpec };
 
 const STORAGE_KEY = 'gv_theme';
 const COLOR_STORAGE_PREFIX = 'gv_color_';
@@ -413,7 +421,8 @@ export function setTheme(themeId) {
   try {
     localStorage.setItem(STORAGE_KEY, themeId);
   } catch {}
-  applyTheme(themeId);
+  applyTheme(themeId, { skipIconSync: true });
+  syncAppIconWithTheme(themeId, { userInitiated: true });
   themeListeners.forEach(fn => {
     try { fn(currentTheme); } catch {}
   });
@@ -727,7 +736,7 @@ export function getThemeBorderTraits(themeCfg = getThemeConfig(), { zoomed = fal
   };
 }
 
-export function applyTheme(themeId) {
+export function applyTheme(themeId, { skipIconSync = false } = {}) {
   const cfg = getThemeConfig(themeId);
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -857,6 +866,9 @@ export function applyTheme(themeId) {
   }
 
   syncMapArtisticSvgDefs(cfg);
+  if (!skipIconSync) {
+    syncAppIconWithTheme(cfg.id);
+  }
 }
 
 const UI_SIZE_STORAGE_KEY = 'gv_ui_size';

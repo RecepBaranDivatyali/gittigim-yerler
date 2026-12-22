@@ -4,9 +4,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -56,6 +58,26 @@ public class MainActivity extends BridgeActivity {
         "272484411443-ooum1jv00m9ih5do7s9htevmc0vrvn69.apps.googleusercontent.com";
     private static final String FIREBASE_REDIRECT_URI =
         "https://gezgin-app-c269d.firebaseapp.com/__/auth/handler";
+    private static final String APP_ICON_PREFS_NAME = "roamo_app_icon_prefs";
+    private static final String APP_ICON_KEY_DESIRED_VARIANT = "desired_variant";
+    private static final String[] APP_ICON_VARIANTS = {
+        "default",
+        "sketch",
+        "pixel",
+        "neon",
+        "vintage",
+        "blueprint",
+        "cutout"
+    };
+    private static final String[] APP_ICON_ALIASES = {
+        ".LauncherDefault",
+        ".LauncherSketch",
+        ".LauncherPixel",
+        ".LauncherNeon",
+        ".LauncherVintage",
+        ".LauncherBlueprint",
+        ".LauncherCutout"
+    };
 
     private Dialog oauthDialog;
     private GoogleSignInClient googleSignInClient;
@@ -103,6 +125,22 @@ public class MainActivity extends BridgeActivity {
     public void onStart() {
         super.onStart();
         attachNativeAuthBridge();
+    }
+
+    private boolean suppressIconSwapForChildIntent = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        suppressIconSwapForChildIntent = false;
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations() && !suppressIconSwapForChildIntent) {
+            applyPendingLauncherAliasIfNeeded();
+        }
     }
 
     private void attachNativeAuthBridge() {
@@ -490,9 +528,12 @@ public class MainActivity extends BridgeActivity {
                 MainActivity.this.runOnUiThread(() -> {
                     try {
                         if (!MainActivity.this.isFinishing() && !MainActivity.this.isDestroyed()) {
+                            suppressIconSwapForChildIntent = true;
                             MainActivity.this.startActivity(chooser);
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                        suppressIconSwapForChildIntent = false;
+                    }
                 });
                 return true;
             } catch (IOException | IllegalArgumentException e) {
@@ -547,9 +588,10 @@ public class MainActivity extends BridgeActivity {
                         .build();
                     googleSignInClient = GoogleSignIn.getClient(MainActivity.this, gso);
                     // signOut first so the real Google account chooser is always shown
-                    googleSignInClient.signOut().addOnCompleteListener(t ->
-                        startActivityForResult(googleSignInClient.getSignInIntent(), RC_GOOGLE_ACCOUNT_PICKER)
-                    );
+                    googleSignInClient.signOut().addOnCompleteListener(t -> {
+                        suppressIconSwapForChildIntent = true;
+                        startActivityForResult(googleSignInClient.getSignInIntent(), RC_GOOGLE_ACCOUNT_PICKER);
+                    });
                 } catch (Exception e) {
                     openGoogleOAuthWebViewDialog();
                 }
@@ -574,6 +616,114 @@ public class MainActivity extends BridgeActivity {
                 return "{\"install_source\":\"android_unknown\",\"has_gms\":true}";
             }
         }
+
+        @JavascriptInterface
+        public void setAppIconVariant(String variant) {
+            try {
+                String normalized = normalizeAppIconVariant(variant);
+                SharedPreferences prefs = getSharedPreferences(APP_ICON_PREFS_NAME, MODE_PRIVATE);
+                prefs.edit().putString(APP_ICON_KEY_DESIRED_VARIANT, normalized).apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public String getAppIconVariant() {
+            try {
+                SharedPreferences prefs = getSharedPreferences(APP_ICON_PREFS_NAME, MODE_PRIVATE);
+                return normalizeAppIconVariant(prefs.getString(APP_ICON_KEY_DESIRED_VARIANT, "default"));
+            } catch (Exception e) {
+                return "default";
+            }
+        }
+    }
+
+    private static String normalizeAppIconVariant(String variant) {
+        if (variant == null) {
+            return "default";
+        }
+        String normalized = variant.trim().toLowerCase(Locale.ROOT);
+        for (String allowed : APP_ICON_VARIANTS) {
+            if (allowed.equals(normalized)) {
+                return allowed;
+            }
+        }
+        return "default";
+    }
+
+    private static int resolveAppIconVariantIndex(String normalizedVariant) {
+        for (int i = 0; i < APP_ICON_VARIANTS.length; i++) {
+            if (APP_ICON_VARIANTS[i].equals(normalizedVariant)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean isAliasEffectivelyEnabled(
+        PackageManager pm,
+        ComponentName cn,
+        boolean manifestDefaultEnabled
+    ) {
+        int state = pm.getComponentEnabledSetting(cn);
+        if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            return true;
+        }
+        if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+            return false;
+        }
+        return manifestDefaultEnabled;
+    }
+
+    private void applyPendingLauncherAliasIfNeeded() {
+        try {
+            SharedPreferences prefs = getSharedPreferences(APP_ICON_PREFS_NAME, MODE_PRIVATE);
+            String desiredVariant = prefs.getString(APP_ICON_KEY_DESIRED_VARIANT, null);
+            if (desiredVariant == null) {
+                return;
+            }
+            PackageManager pm = getPackageManager();
+            String packageName = getPackageName();
+            if (pm == null || packageName == null) {
+                return;
+            }
+
+            String normalized = normalizeAppIconVariant(desiredVariant);
+            int targetIdx = resolveAppIconVariantIndex(normalized);
+            ComponentName[] components = new ComponentName[APP_ICON_ALIASES.length];
+            boolean[] enabledStates = new boolean[APP_ICON_ALIASES.length];
+
+            boolean alreadyConsistent = true;
+            for (int i = 0; i < APP_ICON_ALIASES.length; i++) {
+                components[i] = new ComponentName(packageName, packageName + APP_ICON_ALIASES[i]);
+                boolean manifestDefaultEnabled = (i == 0);
+                enabledStates[i] = isAliasEffectivelyEnabled(pm, components[i], manifestDefaultEnabled);
+                boolean shouldBeEnabled = (i == targetIdx);
+                if (enabledStates[i] != shouldBeEnabled) {
+                    alreadyConsistent = false;
+                }
+            }
+            if (alreadyConsistent) {
+                return;
+            }
+
+            // Enable target alias first so there are never 0 launcher entries
+            if (!enabledStates[targetIdx]) {
+                pm.setComponentEnabledSetting(
+                    components[targetIdx],
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                );
+            }
+            for (int i = 0; i < components.length; i++) {
+                if (i != targetIdx && enabledStates[i]) {
+                    pm.setComponentEnabledSetting(
+                        components[i],
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    );
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     private String resolveInstallerPackageName() throws PackageManager.NameNotFoundException {

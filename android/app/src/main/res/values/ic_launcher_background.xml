@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#243B64</color>
+    <color name="ic_launcher_sketch_background">#F3ECE0</color>
+    <color name="ic_launcher_pixel_background">#1D2B53</color>
+    <color name="ic_launcher_neon_background">#070414</color>
+    <color name="ic_launcher_vintage_background">#DFC398</color>
+    <color name="ic_launcher_blueprint_background">#0E2D52</color>
+    <color name="ic_launcher_cutout_background">#193152</color>
 </resources>

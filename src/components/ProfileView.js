@@ -27,7 +27,7 @@ import { ensureGlobalVisaMatrixLoaded, getPassportVisualMeta } from '../data/wor
 import { TURKEY_PROVINCES } from '../data/turkeyData.js';
 import { getAirlineCountryLabel } from '../data/airlineData.js';
 import { t, getLanguage, setLanguage, applyDocumentLanguage, getCountryDisplayName, getCountryFlagHtml } from '../utils/i18n.js';
-import { THEMES, ARTISTIC_THEME_IDS, CLASSIC_THEME_IDS, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme } from '../utils/theme.js';
+import { THEMES, ARTISTIC_THEME_IDS, CLASSIC_THEME_IDS, getTheme, setTheme, COLOR_PALETTES, getStatusColor, setStatusColor, getUiSize, setUiSize, getThemeConfig, isLightTheme, isAppIconSyncEnabled, setAppIconSyncEnabled, resolveAppIconSpec } from '../utils/theme.js';
 import { toPng } from 'html-to-image';
 import { escapeHtml, sanitizeText, sanitizePhotoUrl } from '../utils/security.js';
 import { 
@@ -1980,6 +1980,37 @@ export function renderProfileView(container, onBack, options = {}) {
               `;
             }).join('')}
           </div>
+
+          ${(() => {
+            const iconSpec = resolveAppIconSpec(currentTheme);
+            const syncEnabled = isAppIconSyncEnabled();
+            return `
+              <label class="settings-toggle-row theme-app-icon-sync-row" for="toggle-sync-app-icon">
+                <div class="theme-app-icon-preview-wrap">
+                  <img
+                    id="settings-app-icon-preview"
+                    src="${escapeHtml(iconSpec.web192)}"
+                    alt=""
+                    width="40"
+                    height="40"
+                    class="theme-app-icon-preview-img ${iconSpec.variant === 'pixel' ? 'is-pixel' : ''}"
+                  />
+                  <div class="settings-toggle-text">
+                    <div class="settings-toggle-label">${escapeHtml(t('syncAppIconTitle'))}</div>
+                    <div class="settings-toggle-desc">${escapeHtml(t('syncAppIconDesc'))}</div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  id="toggle-sync-app-icon"
+                  class="settings-toggle-checkbox"
+                  role="switch"
+                  aria-checked="${syncEnabled ? 'true' : 'false'}"
+                  ${syncEnabled ? 'checked' : ''}
+                />
+              </label>
+            `;
+          })()}
         </div>
 
         <!-- 3. UI & Font Scale -->
@@ -2462,12 +2493,43 @@ export function renderProfileView(container, onBack, options = {}) {
     // 2. Theme Selection
     contentArea.querySelectorAll('.theme-card-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        const prevVariant = resolveAppIconSpec(getTheme()).variant;
         const tid = btn.getAttribute('data-theme');
         setTheme(tid);
+        const nextSpec = resolveAppIconSpec(getTheme());
+        const previewImg = document.getElementById('settings-app-icon-preview');
+        if (previewImg) {
+          previewImg.src = nextSpec.web192;
+          previewImg.classList.toggle('is-pixel', nextSpec.variant === 'pixel');
+        }
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.NativeAuthBridge?.setAppIconVariant === 'function' &&
+          isAppIconSyncEnabled() &&
+          nextSpec.variant !== prevVariant
+        ) {
+          showAppToast(t('syncAppIconHomeNote'), { type: 'info' });
+        }
         setAnalyticsUserProperties({ app_theme: tid });
         trackEvent('change_theme', { theme: tid });
         render();
       });
+    });
+
+    // 2B. App Icon Theme Sync Toggle
+    const syncAppIconToggle = document.getElementById('toggle-sync-app-icon');
+    syncAppIconToggle?.addEventListener('change', (e) => {
+      const checked = Boolean(e.target?.checked);
+      const nextSpec = setAppIconSyncEnabled(checked, getTheme());
+      syncAppIconToggle.setAttribute('aria-checked', checked ? 'true' : 'false');
+      const previewImg = document.getElementById('settings-app-icon-preview');
+      if (previewImg) {
+        previewImg.src = nextSpec.web192;
+        previewImg.classList.toggle('is-pixel', nextSpec.variant === 'pixel');
+      }
+      if (typeof window !== 'undefined' && typeof window.NativeAuthBridge?.setAppIconVariant === 'function') {
+        showAppToast(t('syncAppIconHomeNote'), { type: 'info' });
+      }
     });
 
     // 3. UI Scale Selection
