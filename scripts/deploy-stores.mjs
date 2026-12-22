@@ -37,6 +37,7 @@ const IOS_CERTS_DIR = path.join(ROOT_DIR, 'ios-certs');
 const ANDROID_DIR = path.join(ROOT_DIR, 'android');
 const RELEASE_AAB_PATH = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
 const RELEASE_APK_PATH = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+const RELEASE_MAPPING_PATH = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'mapping', 'release', 'mapping.txt');
 
 const STORE_METADATA_PATH = path.join(ROOT_DIR, 'store-metadata.json');
 const STORE_ASSETS_DIR = path.join(ROOT_DIR, 'store-assets');
@@ -437,6 +438,85 @@ async function deployGooglePlay({ name, notes }) {
 
     const uploadedVersionCode = uploadRes.data.versionCode;
     console.log(`  ✓ Paket başarıyla yüklendi. VersionCode: ${uploadedVersionCode}`);
+
+    // Opsiyonel: R8 mapping.txt (deobfuscation) dosyası yükle (non-fatal)
+    if (fs.existsSync(RELEASE_MAPPING_PATH)) {
+      try {
+        const mappingBuffer = fs.readFileSync(RELEASE_MAPPING_PATH);
+        const mappingSizeMb = (mappingBuffer.length / (1024 * 1024)).toFixed(2);
+        console.log(`  2b. R8 mapping.txt yükleniyor (resumable, ${mappingSizeMb} MB)...`);
+        const mapInitRes = await httpRequest(
+          `https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${GOOGLE_PACKAGE_NAME}/edits/${editId}/apks/${uploadedVersionCode}/deobfuscationFiles/proguard?uploadType=resumable`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json; charset=UTF-8',
+              'X-Upload-Content-Type': 'application/octet-stream',
+              'X-Upload-Content-Length': String(mappingBuffer.length)
+            },
+            timeoutMs: 60000
+          },
+          Buffer.from('{}')
+        );
+        const mapSessionUrl = mapInitRes.headers?.location;
+        if (mapInitRes.statusCode !== 200 || !mapSessionUrl) {
+          throw new Error(`Resumable oturumu başlatılamadı (${mapInitRes.statusCode}): ${mapInitRes.rawString}`);
+        }
+        const MAP_CHUNK_SIZE = 2 * 1024 * 1024;
+        let mapFinalRes = null;
+        for (let start = 0; start < mappingBuffer.length; start += MAP_CHUNK_SIZE) {
+          const end = Math.min(start + MAP_CHUNK_SIZE, mappingBuffer.length) - 1;
+          const chunk = mappingBuffer.subarray(start, end + 1);
+          let chunkRes = null;
+          let lastErr = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              chunkRes = await httpRequest(
+                mapSessionUrl,
+                {
+                  method: 'PUT',
+                  headers: {
+                    'Content-Type': 'application/octet-stream',
+                    'Content-Range': `bytes ${start}-${end}/${mappingBuffer.length}`
+                  },
+                  timeoutMs: 120000
+                },
+                chunk
+              );
+              if (chunkRes.statusCode >= 500 && attempt < 3) {
+                lastErr = new Error(`Sunucu hatası (${chunkRes.statusCode})`);
+                await new Promise((r) => setTimeout(r, 2000));
+                continue;
+              }
+              break;
+            } catch (err) {
+              lastErr = err;
+              if (attempt < 3) {
+                await new Promise((r) => setTimeout(r, 2000));
+              } else {
+                throw lastErr;
+              }
+            }
+          }
+          const isFinalChunk = end + 1 >= mappingBuffer.length;
+          if (!isFinalChunk && chunkRes?.statusCode === 308) {
+            continue;
+          }
+          if (isFinalChunk && (chunkRes?.statusCode === 200 || chunkRes?.statusCode === 201)) {
+            mapFinalRes = chunkRes;
+            break;
+          }
+          throw new Error(`mapping.txt parça yükleme başarısız (${chunkRes?.statusCode}): ${chunkRes?.rawString || lastErr?.message}`);
+        }
+        if (!mapFinalRes || (mapFinalRes.statusCode !== 200 && mapFinalRes.statusCode !== 201)) {
+          throw new Error(`mapping.txt yükleme başarısız (${mapFinalRes?.statusCode}): ${mapFinalRes?.rawString || 'Yanıt yok'}`);
+        }
+        console.log(`  ✓ R8 mapping.txt (deobfuscation) yüklendi (${mappingSizeMb} MB).`);
+      } catch (mapErr) {
+        console.warn(`  ⚠️ R8 mapping.txt yüklenemedi: ${mapErr?.message || mapErr}`);
+      }
+    }
 
     console.log('  3. Production yayın hattı (track) güncelleniyor...');
     const metadata = loadStoreMetadata();
