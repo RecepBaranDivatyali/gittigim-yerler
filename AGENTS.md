@@ -52,7 +52,7 @@ Aşağıdakiler sağlanmadan kullanıcıya **"bitti" deme**, kendiliğinden deva
 1. İstenen tüm adımlar yapıldı.
 2. `npm run check` (vite build + ESLint) yeşil.
 3. Gerekliyse güvenlik denetimi temiz (kritik/yüksek bulgu yok).
-4. Commit + `git push origin main`; ikinci çalışma alanı senkron: `C:\Users\90536\Desktop\GittigimYerler` → `git pull origin main`.
+4. Commit + `git push origin main`.
 5. Android'e giden değişiklikte: `npx cap sync android`; mağazaya çıkacaksa `android/app/build.gradle` → `versionCode` +1, `versionName` +0.1.
 6. `STATE.md` ve `BACKLOG.md` güncellendi.
 7. Görsel/CSS değişikliği yapıldıysa kullanıcıya canlıda veya telefonda nasıl göründüğü 1 cümleyle belirtildi (göz kontrolü).
